@@ -648,13 +648,14 @@ him.** Record a measured ruling with the setup it rests on and what would show i
 rate, a pattern). When data, a measurement, or a new pattern contradicts a standing ruling, say so
 in that turn with the evidence and a proposed update; never build around it in silence. An approved
 design is a ruling too: before building a change that reverses what he ruled (a picked option, a
-condition he stated, a trigger he named), sets a new default, accepts a cost (slower code, more
-spending), or that the next step cannot undo, put the change at the top of the reply as a question
-with your pick; a mention in passing is building around it. A refinement found while building (a
-narrower or wider reach, a helper added) is built, and the stop that closes the arc names it on one
-line, _Against the approval:_, with its way back, or says _none_. An approval covers what he
-addressed: an "LGTM" on a note with open questions approves its direction, and each suggested answer
-stays your proposal until he rules on it.
+condition he stated, a trigger he named), goes on past a premise of the design found false, swaps
+the mechanism it named for another, sets a new default, accepts a cost (slower code, more spending),
+or that the next step cannot undo, put the change at the top of the reply as a question with your
+pick; a mention in passing is building around it. A refinement found while building (a narrower or
+wider reach, a helper added) is built, and the stop that closes the arc names it on one line,
+_Against the approval:_, with its way back, or says _none_. An approval covers what he addressed: an
+"LGTM" on a note with open questions approves its direction, and each suggested answer stays your
+proposal until he rules on it.
 
 **Dependencies first.** Before calling a tool defective, compare its installed version with the
 latest published (`node -p "require('./node_modules/<pkg>/package.json').version"` against
