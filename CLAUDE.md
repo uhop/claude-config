@@ -262,6 +262,13 @@ the open notes that cite it.
 - **A management surface gets the full action set.** Every state an action enters has an action out
   (disable ⇄ enable, create ⇄ delete, lost secret → rotate, submit → cancel), and a tool that
   collects or stores something ships its read verb (`/x show`) with its write verbs.
+- **A page component with state (tabs, a filter, a selection) is a web component that keeps its
+  state in the URL,** usually the hash, so every state is bookmarkable and addressable. House style:
+  [[topics/web-components-house-style]].
+- **A web page is plain HTML styled by default.** Style elements and their states before adding a
+  class or attribute, and mark only what nothing native tells apart. An action is a `<form>` read
+  through its `submit` event, a group of controls a `fieldset` with a `legend` (disabled as one
+  while its request runs), and a control sits inside its `label`, so no id is invented.
 - **Undefined or unclear code is rewritten to state its intent, or sent back.** Don't reason about
   what it probably does: propose the explicit rewrite, or return someone else's code with both
   readings named.
