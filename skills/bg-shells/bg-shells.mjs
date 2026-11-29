@@ -177,6 +177,7 @@ for (const sessionPath of sessionPaths) {
             kind: b.name === 'Bash' ? 'shell' : 'agent',
             command: b.input?.command ?? '',
             description: b.input?.description ?? '',
+            agent_type: b.name === 'Bash' ? null : (b.input?.subagent_type ?? null),
             started_iso: row.timestamp ?? null,
             line: lineNo,
             shell_id: null

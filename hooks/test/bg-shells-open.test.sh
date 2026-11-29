@@ -167,10 +167,11 @@ user 'next'; stopped bshell12; say 'Stopped it.'
 stop 'Stopped it.'; quiet 'a stopped shell is not raised'
 
 # ── a background agent with no timer is raised once, by its description (reflect 2026-11-11, M1) ──
-# agent <id> [description]: an async Agent launch and its result; the id is never quoted to him.
+# agent <id> [description] [subagent_type]: an async Agent launch and its result; the id is never
+# quoted to him.
 agent() {
-  jq -nc --arg u "use-$1" --arg d "${2:-Read the vault-storage turns}" \
-    '{type: "assistant", message: {role: "assistant", content: [{type: "tool_use", id: $u, name: "Agent", input: {description: $d, prompt: "x"}}]}}' >>"$T"
+  jq -nc --arg u "use-$1" --arg d "${2:-Read the vault-storage turns}" --arg t "${3:-}" \
+    '{type: "assistant", message: {role: "assistant", content: [{type: "tool_use", id: $u, name: "Agent", input: ({description: $d, prompt: "x"} + (if $t == "" then {} else {subagent_type: $t} end))}]}}' >>"$T"
   jq -nc --arg u "use-$1" --arg b "Async agent launched successfully.
 agentId: $1 (internal ID - do not mention to user.)" \
     '{type: "user", toolUseResult: {status: "async_launched"}, message: {role: "user", content: [{type: "tool_result", tool_use_id: $u, content: [{type: "text", text: $b}]}]}}' >>"$T"
@@ -185,6 +186,17 @@ fresh; user 'go'; agent a7b8c9; notify a7b8c9; say 'The reader finished.'
 stop 'The reader finished.'; quiet 'a finished agent is not raised'
 fresh; user 'go'; agent a7b8d0; stopped a7b8d0; say 'Stopped the reader.'
 stop 'Stopped the reader.'; quiet 'a stopped agent is not raised'
+# The two kinds that report within a minute are not raised (reflect 2026-11-29, P4).
+fresh; user 'go'; agent a9c1d2 'Fresh read of question 30' design-reader; say 'A fresh reader is checking them.'
+stop 'A fresh reader is checking them.'; quiet 'a design-reader agent is not raised'
+fresh; user 'go'; agent a9c1d3 'Regroup a learnings piece' program-clerk:sweep; say 'The sweep runs.'
+stop 'The sweep runs.'; quiet 'a program-clerk:sweep agent is not raised'
+fresh; user 'go'; agent a9c1d5 'Fresh read of question 31' design-reader; timer btimer8; say 'Reading, with a timer.'
+stop 'Reading, with a timer.'; quiet 'first turn, for the timer beside a design-reader'
+user 'next'; say 'Later.'
+stop 'Later.'; quiet 'a timer beside a live design-reader is not raised'
+fresh; user 'go'; agent a9c1d4 'Survey C front ends' general-purpose; say 'A survey runs.'
+stop 'A survey runs.'; raised 'a general-purpose agent is still raised' 'Survey C front ends'
 fresh; user 'go'
 jq -nc '{type: "assistant", message: {role: "assistant", content: [{type: "tool_use", id: "use-fg", name: "Agent", input: {description: "Look it up", prompt: "x"}}]}}' >>"$T"
 jq -nc '{type: "user", toolUseResult: {status: "completed"}, message: {role: "user", content: [{type: "tool_result", tool_use_id: "use-fg", content: [{type: "text", text: "The answer is 4."}]}]}}' >>"$T"

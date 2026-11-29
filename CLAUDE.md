@@ -54,8 +54,7 @@ git-recoverable operations (`reset --hard`, `git rm`, `branch -D`). The hook is 
 for exact coverage.
 
 **The gate covers the verbs, not the bookkeeping.** Vault writes (queue → archive after a ship,
-`state.md`, logs, decision notes) are never gated; move a shipped item when it ships. A deferral
-stated once is a claim about current state: re-check it before restating it.
+`state.md`, logs, decision notes) are never gated; move a shipped item when it ships.
 
 Git is the system of record; don't keep a prose ledger of it. Run `git status` or `git log` when a
 decision needs the state, use the answer, and discard it; never carry "N ahead/behind" across turns.
@@ -267,8 +266,9 @@ the open notes that cite it.
   [[topics/web-components-house-style]].
 - **A web page is plain HTML styled by default.** Style elements and their states before adding a
   class or attribute, and mark only what nothing native tells apart. An action is a `<form>` read
-  through its `submit` event, a group of controls a `fieldset` with a `legend` (disabled as one
-  while its request runs), and a control sits inside its `label`, so no id is invented.
+  through its `submit` event; a `fieldset` goes where a group wants a frame and a `legend`, or must
+  be disabled as one while its request runs (its frame and legend hidden when only that is wanted);
+  and a control sits inside its `label`, so no id is invented.
 - **Undefined or unclear code is rewritten to state its intent, or sent back.** Don't reason about
   what it probably does: propose the explicit rewrite, or return someone else's code with both
   readings named.
@@ -609,6 +609,10 @@ reads every form the rule names and says what it measures. A step called harmles
 things it takes (user IDs, ports, names, roles) and what happens when it runs before their owner
 does.
 
+**A queue item's trigger or deferral is a claim about current state.** Before a docket, a resume, or
+a stop restates one, check whether it has fired since it was written, and list an item that waits
+only on our own work in the backlog. Full: [[topics/stale-vault-narrative-causes-phantoms]].
+
 **A message he types while you work is an `attachment` row of type `queued_command`, not a `user`
 row.** Answer each one, record a ruling it carries, and include them in any transcript search for
 his words.
@@ -643,13 +647,14 @@ project docs and code comments included.
 him.** Record a measured ruling with the setup it rests on and what would show it wrong (a size, a
 rate, a pattern). When data, a measurement, or a new pattern contradicts a standing ruling, say so
 in that turn with the evidence and a proposed update; never build around it in silence. An approved
-design is a ruling too: before building a change to it (a swapped mechanism, a narrower cut, a wider
-reach that drops an exception the ruling kept, a new rank or default, a cost accepted, a named
-trigger crossed, a premise found false), put the change at the top of the reply as a question with
-your pick; a mention in passing is building around it. The stop that closes an arc built from an
-approved design carries one line, _Against the approval:_, naming each departure or _none_. An
-approval covers what he addressed: an "LGTM" on a note with open questions approves its direction,
-and each suggested answer stays your proposal until he rules on it.
+design is a ruling too: before building a change that reverses what he ruled (a picked option, a
+condition he stated, a trigger he named), sets a new default, accepts a cost (slower code, more
+spending), or that the next step cannot undo, put the change at the top of the reply as a question
+with your pick; a mention in passing is building around it. A refinement found while building (a
+narrower or wider reach, a helper added) is built, and the stop that closes the arc names it on one
+line, _Against the approval:_, with its way back, or says _none_. An approval covers what he
+addressed: an "LGTM" on a note with open questions approves its direction, and each suggested answer
+stays your proposal until he rules on it.
 
 **Dependencies first.** Before calling a tool defective, compare its installed version with the
 latest published (`node -p "require('./node_modules/<pkg>/package.json').version"` against
@@ -819,7 +824,10 @@ whether those reasons still hold; mark each historical claim checked or recalled
   waiting on a run starts a background `sleep` that ends at the estimate; when it fires with the run
   still going, say how far along it is and how long is left, or stop the run if the rest is not
   needed; stop the timer when the run reports first. An investigation he waits on counts: every few
-  minutes, say what you ruled out and what you read next.
+  minutes, say what you ruled out and what you read next. A run that loads the machine (every core,
+  or most of its memory) is announced to the peer sessions `ListAgents` names before it starts,
+  since their timings run beside it; prefer a reproduction that needs no load. Full:
+  [[topics/cpu-load-on-a-shared-fleet-machine]].
 - **Classifier outage ≠ command failure.** "_\<model\> is temporarily unavailable, so auto mode
   cannot determine the safety of …_" means the safety classifier is down. After ~2 spaced retries,
   switch to work that doesn't need it (reads, searches, analysis), batch the blocked mutations, tell
@@ -836,9 +844,10 @@ whether those reasons still hold; mark each historical claim checked or recalled
   and look up what you don't know first. A handed command carries no placeholder the session can
   fill (`hooks/handed-command-check.sh` sends back a `<word>` or a scratch path): look the value up,
   or, when only he can know it, have the block read it, for a terminal of his own, since a `!`
-  command gets no keyboard input, or say on its first line where it comes from. A tool the work
-  needs and the machine lacks is such a step: ask him to install it, naming the packages, before
-  working around its absence.
+  command gets no keyboard input, or say on its first line where it comes from. A command written
+  into a document for him (a cheatsheet, `OPERATIONS.md`) names beside each placeholder what the
+  value is and where he finds it. A tool the work needs and the machine lacks is such a step: ask
+  him to install it, naming the packages, before working around its absence.
 - **A command that must wait for something says so before the command.** When a handed command works
   only after another step (a pull, a deploy, a daily update), lead with that order in one sentence
   naming what must run and on which machines, and hand the command once.

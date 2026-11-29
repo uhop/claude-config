@@ -24,6 +24,8 @@
 # 2026-11-05 P1: four overruns he had to ask about, in three sessions). A background
 # agent still running at a Stop with no timer live costs one block too, named by its
 # description, since its id is never quoted to him (D87; reflect 2026-11-11, M1).
+# A `design-reader` or `program-clerk:sweep` agent is not raised: a week's 27 of them
+# reported within two minutes (D87, reflect 2026-11-29 P4).
 # A `sleep` timer is not raised while a run or agent it can time is live beside it,
 # and a re-entry Stop records the ids its closing message names without blocking:
 # the hook had been blocking on the timer it had just asked for (reflect 2026-11-13, P1).
@@ -59,7 +61,7 @@ lister="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../skills/bg-shells/bg-s
 [[ -f "$lister" ]] || exit 0
 
 live=$(node "$lister" --json --live --session="$transcript" 2>/dev/null |
-  jq -r '.[].shells[] | "\(.shell_id)\t\(.launched_this_turn)\t\(.command | test("^\\s*(command\\s+)?sleep\\s+[0-9]"))\t\(if .description == "" then .command else .description end)\t\(.kind // "shell")"' 2>/dev/null) || exit 0
+  jq -r '.[].shells[] | "\(.shell_id)\t\(.launched_this_turn)\t\(.command | test("^\\s*(command\\s+)?sleep\\s+[0-9]"))\t\(if .description == "" then .command else .description end)\t\(if .kind == "agent" and ((.agent_type // "") | IN("design-reader", "program-clerk:sweep")) then "agent-quick" else .kind // "shell" end)"' 2>/dev/null) || exit 0
 [[ -n "$live" ]] || exit 0
 
 state_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-bg-shells"
@@ -99,6 +101,9 @@ agents=""
 while IFS=$'\t' read -r id this_turn timer desc kind || [[ -n "$id" ]]; do
   [[ -n "$id" ]] || continue
   command grep -qxF "$id" "$marker" && continue
+  # These two kinds report within a minute, so they cost no block; they still keep a timer quiet
+  # (reflect 2026-11-29, P4).
+  [[ "$kind" == "agent-quick" ]] && continue
   # An agent's id is never quoted to him, so no closing message declares it: one block
   # when no timer is live, in the turn that launched it too (reflect 2026-11-11, M1).
   if [[ "$kind" == "agent" ]]; then
