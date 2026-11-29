@@ -122,7 +122,7 @@ rewraps a call reads as a rewrite.
    | Finding shape | Destination |
    | --- | --- |
    | A lag that a rule would have prevented, cutting across projects | claude-config `CLAUDE.md` |
-   | A lag specific to one project's layout (N ports, N docs) | vault `projects/<name>/feedback.md` |
+   | A lag specific to one project's layout (N ports, N docs) | a proposal for vault `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
    | A concrete missed change still un-applied | that project's vault queue, Backlog (`queue-items.mjs file <name>`) |
    | A repeated shape worth a named pattern | vault `topics/<slug>.md` |
    | Ambiguous — thrash or legitimate iteration? | `projects/agent-workflow/clarify-queue.md` |

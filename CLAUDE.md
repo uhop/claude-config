@@ -467,7 +467,7 @@ never the surface.
 referent is the repository the session runs in, never a project the sentence mentions in passing. A
 coding or process practice he states in one session is a fleet rule unless he scopes it; only a fact
 about that repository stays in its own notes. A fleet rule gets a line in this file, with any long
-form in [[projects/agent-workflow/feedback]] or a topic.
+form in a topic, or proposed for [[projects/agent-workflow/feedback]] with `propose_rule`.
 
 **An anecdote in design talk is context, not an instruction.** A past-tense story about a system he
 worked on or saw informs the design; a current action turns it into an instruction ("In the past I

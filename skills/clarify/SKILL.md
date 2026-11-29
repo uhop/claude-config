@@ -72,7 +72,7 @@ The helper also files: `clarify-queue.mjs file --question="…?" --context=@ctx.
 
    | Promoted as | Destination |
    | --- | --- |
-   | Single-project feedback rule | vault `projects/<name>/feedback.md` (append section) |
+   | Single-project feedback rule | a proposal for vault `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
    | Cross-project rule | claude-config `~/Open/claude-config/CLAUDE.md` (append section) |
    | Workflow improvement (skill / hook / queue item) | vault `projects/agent-workflow/queue.md` Backlog |
    | Vault topic note | vault `topics/<slug>.md` (new note, born-enriched, as `/ingest` step 6 writes one) |

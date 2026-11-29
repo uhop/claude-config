@@ -46,7 +46,10 @@ the text before the first heading in `_lead.md`, and archives the note
 with its `record_id`. The path still reads whole, a wikilink to it
 resolves to the folder's `_about.md`, and `append` to the path
 files each `## ` section of its text as a new piece after the last, so a
-new feedback rule or lesson appended as a section lands as before.
+lesson appended as a section lands as before. A project's rules note,
+`projects/<name>/feedback.md` whole or split, is a person's to write: an
+agent proposes a rule with `propose_rule`, and its writes there are
+refused 403 `person_only`; `split` and its regroup stay open to any key.
 `replace` and `replace_section` on the path reach the piece
 holding their text or section, and `read_span` reads a section,
 item, or row from the composed view (server from 2026-11-01,
