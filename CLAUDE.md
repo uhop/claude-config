@@ -73,6 +73,9 @@ repository on the line above its block, never inside it: past-tense verb first, 
 closing period, **50 characters or fewer and never past 72**, and **no body**. Naming the unit is
 not offering to commit. Shape: [[topics/commit-message-cliff-notes]].
 
+**A stop that leaves several commits names each one's files.** Give each commit its files in one
+fenced block and its subject in the next, in commit order, labeled by repository.
+
 Pushed history is immutable: no `--amend`, `rebase`, force-push, or moving published tags. Fix
 forward with a new commit.
 
