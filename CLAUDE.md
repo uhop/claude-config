@@ -257,7 +257,9 @@ the open notes that cite it.
   the change redesigns together with the structure. A change that already fits needs no refactor
   commit. Review the refactor commit for one property, that what it keeps did not change: tests
   unchanged and green, rewritten conditions and control flow checked with apodict's `equivalent` and
-  `skeletonEquivalent`. The report says which path the arc took and why.
+  `skeletonEquivalent`. The report says which path the arc took and why. **When the refactor and the
+  change touch the same files, stage the refactor once its unchanged tests pass and leave the change
+  unstaged, so the first commit is the index as it stands.**
 - **A shared interface is shaped by drafts of every implementation.** While one implementation is
   built, the signatures stay provisional: sketch the others' major operations as drafts, and take
   the arguments and call granularity from what they need. When they pull different ways, the one the
