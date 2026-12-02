@@ -109,6 +109,25 @@ passes 'a paste in a heredoc body' "$(block bash "cat > a.md <<'EOF'
 'paste here'
 EOF")"
 
+# ── a block that reads its value, and Markdown in a longer fence (the 2026-12-02 reflect report, P5) ──
+passes 'the prompt of a hidden read' "$(block bash "read -rs -p 'Paste the token it printed: ' t && echo")"
+passes 'the prompt of read -rp' "$(block bash "read -rp 'Paste the key the Keys page showed: ' k")"
+passes 'a prompt in double quotes, after a count' "$(block bash 'read -n 40 -p "Paste the id: " id')"
+blocks 'a read behind !, where nobody can type' "$(block '' "! read -rp 'Paste the address: ' a")" 'Paste the address'
+blocks 'and on a later line of a ! block' "$(block '' "! cd ~/Open/x
+read -rp 'Paste the address: ' a")" 'Paste the address'
+blocks 'an instruction beside a read prompt' "$(block bash "read -rp 'Paste the key: ' k; URL='paste the address here'")" 'paste the address here'
+blocks 'a word that ends in read' "$(block bash "spread -p 'paste the address here'")" 'paste the address here'
+passes 'a rule quoted in an unlabeled longer fence' "\`\`\`\`
+read api.example.com/<handle>/status/<id>
+\`\`\`\`"
+passes 'and in a longer tilde fence' '~~~~
+see <handle>
+~~~~'
+blocks 'a longer fence labeled as a shell' "\`\`\`\`bash
+deploy <host>
+\`\`\`\`" '<host>'
+
 # ── a re-entry, a sub-agent, and no message all pass ──
 M="$(block bash 'deploy <host>')"
 out=$(jq -nc --arg m "$M" '{last_assistant_message: $m, stop_hook_active: true}' | bash "$HOOK" 2>/dev/null); rc=$?

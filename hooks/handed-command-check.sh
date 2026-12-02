@@ -45,6 +45,8 @@ FENCE = re.compile(r'^(?P<ind> {0,3})(?P<f>`{3,}|~{3,})(?P<lang>[^\n`]*)\n(?P<bo
 PLACEHOLDER = re.compile(r'(?:^|[^<\w])(<[A-Za-z][A-Za-z0-9_.-]*(?: [A-Za-z0-9_.-]+)*>)')
 BANG_PUSH = re.compile(r'^\s*!\s*(?:\S+=\S*\s+)*(?:command\s+)?git(?:\s+-[Cc]\s+\S+)*\s+push\b')
 INSTRUCTION = re.compile(r"'[^'\n]*(?:\bpaste\b|\bfill in\b|…)[^'\n]*'" r'|"[^"\n]*(?:\bpaste\b|\bfill in\b|…)[^"\n]*"', re.I)
+# A prompt of `read` is the block reading the value, as the rule asks; behind `!` nobody can type it.
+READ_PROMPT = re.compile(r'''\bread(?:\s+-\w+(?:\s+\d+)?)*?\s+-\w*p\s+(?:'[^'\n]*'|"[^"\n]*")''')
 SCRATCH = re.compile(r'''[^\s'"=;&|()]*/claude-[^/\s]+/[^\s'"=;&|()]*/scratchpad[^\s'"=;&|()]*|[^\s'"=;&|()]*/(?:tmp|T)/tmp\.[A-Za-z0-9]+[^\s'"=;&|()]*''')
 
 seen = []
@@ -54,7 +56,8 @@ def note(kind, what):
 
 for m in FENCE.finditer(os.environ.get('MESSAGE', '')):
     lang = m.group('lang').strip().split(' ')[0].lower()
-    if lang not in LANGS:
+    # An unlabeled fence of four or more marks holds Markdown he reads or pastes, never a command.
+    if lang not in LANGS or (not lang and len(m.group('f')) > 3):
         continue
     text, _ = strip_heredocs(m.group('body'))
     lines = text.split('\n')
@@ -68,9 +71,10 @@ for m in FENCE.finditer(os.environ.get('MESSAGE', '')):
             note('placeholder', p.group(1))
         if BANG_PUSH.match(line):
             note('bangpush', line.strip())
-        for q in INSTRUCTION.finditer(line):
+        bang = at_once or line.lstrip().startswith('!')
+        for q in INSTRUCTION.finditer(line if bang else READ_PROMPT.sub('read', line)):
             note('instruction', q.group(0))
-        if at_once or line.lstrip().startswith('!'):
+        if bang:
             continue
         for s in SCRATCH.findall(line):
             note('scratch', s)
