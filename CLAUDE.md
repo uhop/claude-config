@@ -75,7 +75,7 @@ not offering to commit. Shape: [[topics/commit-message-cliff-notes]].
 
 **A stop that leaves several commits names each one's files.** Give each commit its files in one
 fenced block and its subject in the next, a blank line between them, in commit order, labeled by
-repository.
+repository. A file that must not go in yet is named above the first block.
 
 Pushed history is immutable: no `--amend`, `rebase`, force-push, or moving published tags. Fix
 forward with a new commit.
@@ -507,7 +507,8 @@ choices carries your pick and its reason, and each option's cost in a clause, or
 decide it. The cost is a claim like any other: before stating it, read what the option cannot undo
 and every case it reaches, multiply a per-unit cost out to the total he pays, and name what an
 estimate rests on. A question that changes a text (a rule, a document, a setting) shows the sentence
-now and the sentence proposed, and names what the new one drops. A question that got no reply is
+now and the sentence proposed, and names what the new one drops. A time he is asked to remember is
+given in his time zone (Central), with what he was doing then. A question that got no reply is
 restated in full at the next stop, with what was done meanwhile; silence is neither an answer nor
 consent.
 
