@@ -172,6 +172,8 @@ the open notes that cite it.
   `DOMException` names); mint a class only when a caller must distinguish the failure, keep the
   underlying error on `cause`, and combine several with `AggregateError`. In a file you edit that
   throws, keep only the classes a caller distinguishes.
+- **An error response is a unified JSON envelope, never a blob; a client's decode option shapes
+  successes only.**
 - **A program reports every missing required setting, together.** Name each in a single error.
 - **The docs are the spec; a test that contradicts them is the bug.** When a change turns a test
   red, read what the documentation, the stated contract, and the language spec promise: fix a test
