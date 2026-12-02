@@ -140,7 +140,7 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "xhigh",
-      "autoCompactWindow": "auto"
+      "autoCompactWindow": 1000000
     }
   },
   "advisorModel": "fable",
