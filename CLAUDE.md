@@ -188,6 +188,10 @@ the open notes that cite it.
   latest verified data; when it doesn't, warn and fall back to the data recorded last, if any, and
   say which it is: "that's the difference", "no difference", or "cannot get the latest data". An
   outage is never an empty answer and never overwrites the last record.
+- **Never rely on an implementation detail, and never hand out a link that doesn't work.** Two
+  addresses that one server answers are still two: read each from the setting that names it, never
+  build one from the other. Before an address stops answering, move every link to it, release that,
+  and install it.
 - **No call outside the database runs inside a database transaction.** An object store's request, a
   fetch, or another process's answer comes before or after the transaction. A write that must agree
   with the database uses short transactions around its outside call: an update conditioned on what
@@ -502,8 +506,10 @@ paragraph at the end of the reply; "next is your ruling on X" asks nothing. A qu
 choices carries your pick and its reason, and each option's cost in a clause, or says what would
 decide it. The cost is a claim like any other: before stating it, read what the option cannot undo
 and every case it reaches, multiply a per-unit cost out to the total he pays, and name what an
-estimate rests on. A question that got no reply is restated in full at the next stop, with what was
-done meanwhile; silence is neither an answer nor consent.
+estimate rests on. A question that changes a text (a rule, a document, a setting) shows the sentence
+now and the sentence proposed, and names what the new one drops. A question that got no reply is
+restated in full at the next stop, with what was done meanwhile; silence is neither an answer nor
+consent.
 
 **A design note's questions reach him after a fresh read.** Before a message asks him to rule on a
 design note's questions, spawn the `design-reader` agent with the note's path and the message as it
@@ -837,10 +843,13 @@ whether those reasons still hold; mark each historical claim checked or recalled
   waiting on a run starts a background `sleep` that ends at the estimate; when it fires with the run
   still going, say how far along it is and how long is left, or stop the run if the rest is not
   needed; stop the timer when the run reports first. An investigation he waits on counts: every few
-  minutes, say what you ruled out and what you read next. A run that loads the machine (every core,
-  or most of its memory) is announced to the peer sessions `ListAgents` names before it starts,
-  since their timings run beside it; prefer a reproduction that needs no load. Full:
-  [[topics/cpu-load-on-a-shared-fleet-machine]].
+  minutes, say what you ruled out and what you read next. A dispatch of agents states its tokens
+  too, from the last run of its kind, and its report says what it used. An agent reads its tools and
+  instructions again on every call, from about 6,000 tokens for a short tool list to over 60,000 for
+  every server tool, so a job of one to three items stays in the session. A run that loads the
+  machine (every core, or most of its memory) is announced to the peer sessions `ListAgents` names
+  before it starts, since their timings run beside it; prefer a reproduction that needs no load.
+  Full: [[topics/cpu-load-on-a-shared-fleet-machine]].
 - **Classifier outage ≠ command failure.** "_\<model\> is temporarily unavailable, so auto mode
   cannot determine the safety of …_" means the safety classifier is down. After ~2 spaced retries,
   switch to work that doesn't need it (reads, searches, analysis), batch the blocked mutations, tell
@@ -861,6 +870,13 @@ whether those reasons still hold; mark each historical claim checked or recalled
   into a document for him (a cheatsheet, `OPERATIONS.md`) names beside each placeholder what the
   value is and where he finds it. A tool the work needs and the machine lacks is such a step: ask
   him to install it, naming the packages, before working around its absence.
+- **A deploy is such a step.** The stop whose commits need one names each host or stage in order,
+  with its command in a block that runs from any folder; a stop whose commits need none says so. A
+  `!` command that could stop at a prompt carries the flag that answers it, checked before it is
+  handed.
+- **A test he drives is walked first.** Run every part of it the session can, then hand steps that
+  say where each runs, how long a code or a link in them lives, which prompt each step answers, what
+  the screen shows (hidden input says so), and the output that means go on.
 - **A command that must wait for something says so before the command.** When a handed command works
   only after another step (a pull, a deploy, a daily update), lead with that order in one sentence
   naming what must run and on which machines, and hand the command once.
