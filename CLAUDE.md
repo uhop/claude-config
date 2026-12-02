@@ -184,6 +184,10 @@ the open notes that cite it.
   never stands in for one. A step that reaches the network or another process expects stalls: cap it
   at a silence since its last progress, and restart it a bounded number of times with growing waits,
   each restart safe to repeat. An unmeasured duration ("N minutes") is a question for him.
+- **A third-party service that is down is said, and its last record kept.** When it answers, use its
+  latest verified data; when it doesn't, warn and fall back to the data recorded last, if any, and
+  say which it is: "that's the difference", "no difference", or "cannot get the latest data". An
+  outage is never an empty answer and never overwrites the last record.
 - **No call outside the database runs inside a database transaction.** An object store's request, a
   fetch, or another process's answer comes before or after the transaction. A write that must agree
   with the database uses short transactions around its outside call: an update conditioned on what
