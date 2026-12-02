@@ -5,11 +5,15 @@
 // the exact shape the parser reads, and executes the two-file archive move;
 // the Q&A and routing judgment stay with the agent.
 //
-//   clarify-queue.mjs list                       # pending items as JSON
+//   clarify-queue.mjs list [--from=PERSON]       # pending items as JSON: yours, or one teammate's
 //   clarify-queue.mjs file --question="…?" --context=@ctx.md --candidates=@cands.md \
 //                          --source="project `x`, session `y`, ts N; report [[…]]" [--created="…"] [--id=Q-…] [--dry-run]
 //   clarify-queue.mjs file --body=@block.md      # a whole body (the lines after the ### Q-id heading)
-//   clarify-queue.mjs archive Q-ID --resolution="text" [--rejected]
+//   clarify-queue.mjs archive Q-ID --resolution="text" [--rejected] [--from=PERSON]
+//
+// An item asks one person what their words meant, so `file` names the person the key belongs to,
+// `list` shows theirs and the items that name nobody, and `archive` takes a teammate's only with
+// `--from` naming them.
 //
 // `file` allocates the next `Q-YYYY-MM-DD-NNN`, validates the five lines the
 // walk needs (Created, Source, Question ending in "?", Context, Candidates
@@ -37,7 +41,7 @@ if (!import.meta.main)
 const QUEUE = 'projects/agent-workflow/clarify-queue.md';
 const ARCHIVE = 'projects/agent-workflow/clarify-queue-archive.md';
 const USAGE =
-  'Usage: clarify-queue.mjs list | clarify-queue.mjs file --question="…?" --context=@f --candidates=@f --source="…" [--created="…"] [--id=Q-…] [--dry-run] | clarify-queue.mjs file --body=@block.md [--dry-run] | clarify-queue.mjs archive Q-ID --resolution="text" [--rejected]';
+  'Usage: clarify-queue.mjs list [--from=PERSON] | clarify-queue.mjs file --question="…?" --context=@f --candidates=@f --source="…" [--created="…"] [--id=Q-…] [--dry-run] | clarify-queue.mjs file --body=@block.md [--dry-run] | clarify-queue.mjs archive Q-ID --resolution="text" [--rejected] [--from=PERSON]';
 
 const fail = (code, message) => {
   console.error(message);
@@ -109,8 +113,25 @@ const parsePending = text => {
   return {items, unparsed};
 };
 
+const personOf = body => body.match(/^- \*\*Person:\*\* (.+?)\s*$/m)?.[1] ?? null;
+
+const from = value('from');
+if (from === true || from === '') fail(2, '--from needs a name: --from=PERSON');
+
+// The person the key belongs to, or null for a key that names nobody.
+const whoAmI = async () => {
+  const response = await vaultFetch(`${base}/keys/me`, {headers});
+  if (!response.ok) fail(1, `GET /keys/me: ${response.status} ${response.statusText}`);
+  return (await response.json())?.name ?? null;
+};
+
 const queue = await get(QUEUE);
 const {items, unparsed} = parsePending(queue.text);
+const me = await whoAmI();
+const isMine = item => {
+  const person = personOf(item.body);
+  return !person || !me || person === me;
+};
 
 if (unparsed.length) {
   process.stderr.write(
@@ -121,9 +142,21 @@ if (unparsed.length) {
 }
 
 if (command === 'list') {
+  const shown = items.filter(from ? item => personOf(item.body) === from : isMine);
+  const others = {};
+  for (const item of items) {
+    if (shown.includes(item)) continue;
+    const person = personOf(item.body) ?? '(nobody)';
+    others[person] = (others[person] ?? 0) + 1;
+  }
   console.log(
     JSON.stringify(
-      {pending: items.length, items: items.map(({id, body}) => ({id, body})), unparsed},
+      {
+        pending: shown.length,
+        items: shown.map(({id, body}) => ({id, body})),
+        others,
+        unparsed
+      },
       null,
       2
     )
@@ -167,6 +200,8 @@ if (command === 'file') {
     ].join('\n');
   }
   body = body.replace(/\s+$/, '');
+  if (me && !personOf(body))
+    body = body.replace(/^- \*\*Created:\*\* .*$/m, line => `${line}\n- **Person:** ${me}`);
   // the five lines the walk reads, in the shape the parser and /clarify expect
   const problems = [];
   if (!/^- \*\*Created:\*\* \S/m.test(body)) problems.push('a "- **Created:** …" line');
@@ -233,6 +268,11 @@ if (!item)
     3,
     `${id} is not in ## Pending (${items.length} pending: ${items.map(i => i.id).join(', ') || 'none'})`
   );
+
+const person = personOf(item.body);
+if (from && person !== from) fail(2, `${id} asks ${person ?? 'nobody by name'}, not ${from}`);
+if (!from && !isMine(item))
+  fail(2, `${id} asks ${person}: --from='${person}' takes a teammate's item`);
 
 const annotated = `${item.block}\n\n**${rejected ? 'Rejected' : 'Resolved'}** (${stamp}): ${resolution}\n`;
 

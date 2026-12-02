@@ -40,6 +40,7 @@ shape exactly:
 ### Q-2026-07-20-001
 
 - **Created:** YYYY-MM-DD (reflect, <host> <HHMM>)
+- **Person:** <whose words they are; the helper writes the key's person>
 - **Source:** project `<dir>`, session `<id>`, ts <epoch_ms>; report
   [[projects/agent-workflow/reports/<name>]]
 - **Question:** <one sentence, ends with a question mark>

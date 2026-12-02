@@ -16,7 +16,8 @@ Resolved items move to `projects/agent-workflow/clarify-queue-archive.md` so the
 /clarify                # walk up to 5 pending items
 /clarify --limit=N      # walk up to N items
 /clarify --id=Q-XXX     # walk one specific item
-/clarify --all          # walk every pending item (no cap)
+/clarify --all          # walk every pending item of yours (no cap)
+/clarify --from=PERSON  # read a teammate's items; only they can say what they meant
 ```
 
 Manual cadence — no scheduling. One item per turn, so there is no minimum sitting; stop whenever.
@@ -28,10 +29,13 @@ The helper also files: `clarify-queue.mjs file --question="…?" --context=@ctx.
 1. **List pending items** via the bundled helper:
 
    ```bash
-   ~/.claude/skills/clarify/clarify-queue.mjs list   # {pending, items: [{id, body}]}
+   ~/.claude/skills/clarify/clarify-queue.mjs list   # {pending, items: [{id, body}], others: {person: count}}
    ```
 
-   Each item's body carries Created / Source / Question / Candidates lines.
+   Each item's body carries Created / Person / Source / Question / Candidates lines.
+   `list` shows the items of the person whose key this is, and the ones that name
+   nobody. Say the `others` counts in one line. `--from=PERSON` lists a teammate's:
+   show them, and settle one only on that person's word.
    A GET 404 on the queue → the agent-workflow scaffolding is missing:
    stop and tell the user, don't auto-create. Iterate top-to-bottom
    (oldest first); `--id=Q-XXX` jumps to one; stop after `--limit=N`
