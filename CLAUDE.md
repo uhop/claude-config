@@ -518,6 +518,10 @@ will be sent. Fix what it read wrong, raise each commitment the goal may not nee
 question or cut it, and open the message with its paraphrase. Run it again only when the design
 changed.
 
+**A design opens with who it is for, the use case, and the whole sequence a person follows,** each
+step with what they type and where. Routes, rows, and trade-offs come after it. A command in the
+sequence is one the person can type as written.
+
 **A reply answers only what it names.** "next" or "#229: your pick" waives no step the stop promised
 and answers no question it left out: do the step, restate the question at the next stop, and check
 both before a pass over many notes or projects. A design-change question at the top of a reply also
