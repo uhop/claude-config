@@ -397,6 +397,10 @@ signal"_ the first time; the number alone can carry the rest of the paragraph. A
 for a part or an operation (the front, the tenants, a propose) gets the same clause the first time a
 message to him uses it.
 
+**A vault note is cited in chat by its bare path, never by a URL.** He often reads in a remote
+session and types the path into the browse page's box, which opens a path or a file name that one
+note has. Give the path once, in backticks, without `.md`.
+
 **A task label with parents is explained down its chain.** Before using a label like `7ap-8e-5`, say
 in a sentence or two the goal its top level serves and where the work stands, then what this step
 does: _"We are switching the vault from SQLite to Postgres. We already did it, but still fixing
