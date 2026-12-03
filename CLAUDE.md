@@ -192,6 +192,9 @@ the open notes that cite it.
   addresses that one server answers are still two: read each from the setting that names it, never
   build one from the other. Before an address stops answering, move every link to it, release that,
   and install it.
+- **A host refuses what it doesn't serve; it never redirects a bad request to where it might
+  belong.** A path or a caller outside a host's job gets the answer any unknown path gets: a
+  redirect hides the bad link that sent it, and is hard to debug.
 - **No call outside the database runs inside a database transaction.** An object store's request, a
   fetch, or another process's answer comes before or after the transaction. A write that must agree
   with the database uses short transactions around its outside call: an update conditioned on what
@@ -900,6 +903,9 @@ whether those reasons still hold; mark each historical claim checked or recalled
 - **A `WebFetch` 403 is the fetcher being blocked, not the source being unavailable.** Retry once
   with `curl -sSL -A '<a current browser UA>'`; if that fails too, say the source was **not read**,
   and never present a substitute as equivalent.
+- **A fetch answer cut to short quotes or a summary is the fetcher's limit, as a 403 is.** Read the
+  page raw with `curl -sSL` and a browser User-Agent before quoting it, and never quote the summary
+  as the page.
 - **Kill background work the moment its decision lands.** Once he rules, stop in-flight research for
   that decision and say it is abandoned. Evidence with a shelf life (prices, benchmarks,
   version-dependent facts) is re-gathered when next needed.
