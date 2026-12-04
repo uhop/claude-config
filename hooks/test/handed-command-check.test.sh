@@ -128,6 +128,15 @@ blocks 'a longer fence labeled as a shell' "\`\`\`\`bash
 deploy <host>
 \`\`\`\`" '<host>'
 
+# ── a block that is not a command: the message says how it passes, and the label does it (reports/2026-12-04 M2) ──
+ANSWER='200 OK
+etag: "4e3523d2…"'
+blocks 'an unlabeled HTTP answer' "$(block '' "$ANSWER")" 'A block that is not a command takes a label, such as `http` or `json`.'
+passes 'the same answer labeled http' "$(block http "$ANSWER")"
+blocks 'a placeholder names the label too' "$(block '' 'see <handle>')" 'takes a label'
+run "$(block bash '! git push')"
+[[ "$out" == *'"block"'* && "$out" != *'takes a label'* ]] && ok || bad "a push behind ! says nothing of labels (out=$out)"
+
 # ── a re-entry, a sub-agent, and no message all pass ──
 M="$(block bash 'deploy <host>')"
 out=$(jq -nc --arg m "$M" '{last_assistant_message: $m, stop_hook_active: true}' | bash "$HOOK" 2>/dev/null); rc=$?

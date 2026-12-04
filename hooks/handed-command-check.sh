@@ -108,6 +108,8 @@ fi
 if [[ -n "$pushes" ]]; then
   reason+=" ${also}runs a push behind \`!\`, $pushes, which runs it in this session, where the dotfiles' pre-push hook stops an agent session's push: hand it without \`!\`, for his own terminal."
 fi
+[[ -z "$places$paths$asks" ]] ||
+  reason+=" A block that is not a command takes a label, such as \`http\` or \`json\`."
 reason+=" Then finish."
 
 jq -n --arg r "$reason" '{decision: "block", reason: $r}'

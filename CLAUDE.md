@@ -678,8 +678,10 @@ engine shows a defect that yours do not, before a second fix, put an opt-in inst
 a URL, never a file path. A desktop with `~/servers/nginx` serves files over the LAN: hand him
 `http://<host>.lan:<port>/<prefix>/<repo>/<path>`, with the port and the prefix that serves `~/Open`
 from that folder's `README.md`, and `<host>` from `hostname`; a machine without `~/servers/nginx`
-has no server. A page outside `~/Open` needs a `volumes:` line in that stack first. Fleet names live
-in `~/.config/playbash/inventory.json`, never in this public file.
+has no server. A page outside `~/Open` needs a `volumes:` line in that stack first. A sample that
+sits in a repository so the server reaches it goes into `.git/info/exclude` first, so `git status`
+shows only what he commits. Fleet names live in `~/.config/playbash/inventory.json`, never in this
+public file.
 
 **Captures keep provenance.** A durable record says who proposed and who endorsed: an agent proposal
 stays unverified until he verifies it, silence is not endorsement, a recorded position without a
