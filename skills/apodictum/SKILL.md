@@ -198,6 +198,14 @@ asked by hand, and file the note.
   ~/Open/apodict/dev-docs/campaign/records/<repo>.json "$WORK/batch.json"`. The key
   rides in the environment, never on the command line; with no `APODICTUM_API_URL`
   the pinned copy answers in-process, the same commit.
+  A finding of kind `if`, in JavaScript and TypeScript, prints as code a simpler
+  form of the `if`s the change touched, in Eugene's style, with its tactics and
+  the post that teaches them. It is a `clarify (mechanical)`, never a bug: take it
+  unless the code is clearer as it stands, then run the tests. `[assumed]` marks a
+  premise the summary states once; for a reversed `>` written `<=` it is that
+  neither side is `NaN` or missing, and where one can be, write `!(a > b)`. Every
+  `if` of a file named on the command line is asked, so name the files before an
+  edit to see their simpler forms first (global § Code, refactor first).
   The gate's last line says how many of the files given it read, and each file
   it did not read is listed with why. Exit 3 from the gate (code went unread:
   a shell or other script it has no reader for, a file opening with `#!`, a
