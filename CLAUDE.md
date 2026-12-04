@@ -656,7 +656,8 @@ only on our own work in the backlog. Full: [[topics/stale-vault-narrative-causes
 
 **A message he types while you work is an `attachment` row of type `queued_command`, not a `user`
 row.** Answer each one, record a ruling it carries, and include them in any transcript search for
-his words.
+his words. A question among them is answered before the work goes on: at once with what you know,
+and again when a lookup settles it. The report at the stop is never where he first reads the answer.
 
 **"Is this safe / allowed?" is usually empirical too.** When a standing rule appears to forbid an
 action and the question is checkable, check it: build the artifact, apply the change, rebuild, diff,
@@ -806,6 +807,10 @@ layer** (the parser, verifier, or client everyone reimplements) from the **value
 opinionated glue): adopt the former, rebuild the latter on it. Full:
 [[topics/retire-the-commodity-keep-the-glue]].
 
+**What a customer meets is compared before it is asked about.** Before he rules on a lifetime, a
+limit, an email, a notice period, or a sign-in flow, read what comparable services do, from their
+own pages, and any legal minimum, and put both in the question beside your pick.
+
 **A shortlist is a disclosure.** When you narrow candidates by mechanical filters (price, license, a
 vendor's category tag), say what the filters were and which notable candidates they dropped, and put
 the list up before spending against it.
@@ -902,8 +907,11 @@ whether those reasons still hold; mark each historical claim checked or recalled
   `!` command that could stop at a prompt carries the flag that answers it, checked before it is
   handed.
 - **A test he drives is walked first.** Run every part of it the session can, then hand steps that
-  say where each runs, how long a code or a link in them lives, which prompt each step answers, what
-  the screen shows (hidden input says so), and the output that means go on.
+  say where each runs, how long a code, a link, or a token in them lives, which prompt each step
+  answers, what the screen shows (hidden input says so), and the output that means go on. Name the
+  account or the record each step uses, after reading that it is in the state the step needs (in the
+  group, terms accepted, a key to recall). Say what the test shows that an earlier one didn't; when
+  that is nothing, don't hand it.
 - **A command that must wait for something says so before the command.** When a handed command works
   only after another step (a pull, a deploy, a daily update), lead with that order in one sentence
   naming what must run and on which machines, and hand the command once.
