@@ -519,6 +519,9 @@ given in his time zone (Central), with what he was doing then. A question that g
 restated in full at the next stop, with what was done meanwhile; silence is neither an answer nor
 consent.
 
+**A pick that waits for an answer stays out of the tree to commit.** The files hold what is ruled;
+the pick goes in after he answers, even when the stop says to answer first.
+
 **A design note's questions reach him after a fresh read.** Before a message asks him to rule on a
 design note's questions, spawn the `design-reader` agent with the note's path and the message as it
 will be sent. Fix what it read wrong, raise each commitment the goal may not need as a "whether"
