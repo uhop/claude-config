@@ -198,7 +198,7 @@ asked by hand, and file the note.
   ~/Open/apodict/dev-docs/campaign/records/<repo>.json "$WORK/batch.json"`. The key
   rides in the environment, never on the command line; with no `APODICTUM_API_URL`
   the pinned copy answers in-process, the same commit.
-  A finding of kind `if`, in JavaScript, TypeScript, and Python, prints as code a
+  A finding of kind `if`, in JavaScript, TypeScript, Python, and C, prints as code a
   simpler form of the `if`s the change touched, in Eugene's style, with its tactics
   and the post that teaches them. It is a `clarify (mechanical)`, never a bug: take
   it unless the code is clearer as it stands, then run the tests. `[assumed]` marks
