@@ -33,8 +33,9 @@ the root documents (`AGENTS.md`, this file, `README.md`) stay out of it.
 
 - **PreToolUse:** `destructive-op-gate.sh` and `git-commit-gate.sh` gate commands;
   `vault-lease-gate.sh` blocks a Bash write into a repository another session holds.
-- **SessionStart:** `fleet-brief.sh` prints the brief's fleet-only lines; the `herdr-*` hooks label
-  the terminal multiplexer's pane.
+- **SessionStart:** `fleet-brief.sh` prints the brief's fleet-only lines; `agent-aliases.sh` drops
+  the aliases that ask first from the Bash tool's shell; the `herdr-*` hooks label the terminal
+  multiplexer's pane.
 - **Stop:** `bg-shells-open.sh` names a background shell still running.
 
 The Program Clerk plugin (`apodictum/program-clerk`) runs the session's lease, brief, notices,

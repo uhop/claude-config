@@ -21,7 +21,7 @@ command cp src dst     # runs original cp, not cp -iv
 command mkdir dir      # runs original mkdir, not mkdir -pv
 ```
 
-**For agents the `cp` / `mv` / `rm` / `ln` aliases are the biggest hazard**: they add interactive `-i` / `-I` flags that prompt on overwrite or bulk delete. In a non-interactive tool runner the prompt has no TTY to answer it — the command stalls or fails. Always use `command cp` / `command mv` / `command rm` / `command ln` in tool-run shells and scripts.
+**The `cp`, `mv`, `rm`, and `ln` aliases ask first**: their `-i` and `-I` flags prompt on overwrite or bulk delete. In a tool runner nobody can answer, so the command hangs until its timeout, or it keeps the old file and goes on. In Claude Code's Bash tool, `hooks/agent-aliases.sh` drops these four at session start, and a bare `cp` overwrites. In any other runner, use `command cp`, `command mv`, `command rm`, and `command ln`. A command handed to the user meets the aliases.
 
 > **AI agents:** Prefer `command cmd` — it is the POSIX-standard alias bypass and works in **every** tool-based command runner.
 >
@@ -65,7 +65,7 @@ These aliases replace standard commands with enhanced versions:
 
 ## Safety-enhanced commands
 
-These aliases add confirmation or safety flags — **the main reason agents must use `command`**:
+These aliases add confirmation or safety flags. The first four, `rm` through `ln`, are absent from Claude Code's Bash tool (`hooks/agent-aliases.sh`):
 
 | Command | Alias behavior |
 |---|---|

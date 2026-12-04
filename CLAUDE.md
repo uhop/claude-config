@@ -89,8 +89,10 @@ question; an open question goes into the log for the next session.
 
 ## Shell
 
-Many basics (`cp`, `mv`, `rm`, `ls`, `cat`, `grep`, `du`, `mkdir`, `cd`) are aliased on this machine
-— bypass with `command cmd`. Full table: skill `shell-env`.
+Many basics (`ls`, `cat`, `grep`, `du`, `mkdir`, `cd`) are aliased on this machine — bypass with
+`command cmd`. `hooks/agent-aliases.sh` drops the `cp`, `mv`, `ln`, and `rm` aliases from the Bash
+tool's shell; his terminal keeps them, and they ask before overwriting. Full table: skill
+`shell-env`.
 
 **PyYAML is installed** on the system python (`/usr/bin/python3`), not on brew's `python3` that
 shadows it on `$PATH`. A brew-python `ModuleNotFoundError: No module named 'yaml'` does not mean

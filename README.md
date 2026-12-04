@@ -93,6 +93,10 @@ ignored. Anything else in `~/.claude/` (per-host `settings.local.json`, runtime 
   gating shell writes at all is settled (D759). It keys a lease by the remote alone, the repository
   mode of Eugene's account (D760). **Fails open on every unknown**, a refused lookup included. A
   10-second per-repository cache keeps a burst of commands to one request.
+- `agent-aliases.sh` — a `SessionStart` hook: drops the dotfiles' `cp`, `mv`, `ln`, and `rm`
+  aliases, which ask before they act, from the Bash tool's shell, where nobody can answer. It writes
+  one `unalias` line to the file `CLAUDE_ENV_FILE` names, which Claude Code runs before each Bash
+  command. A person's own terminal keeps the aliases.
 - `fleet-brief.sh` — a `SessionStart` hook for the brief's lines that only this fleet needs, which
   the plugin leaves out (vault-storage D761): agent-workflow's Active items, the count waiting for
   `/clarify`, and the queue's finished titles (`hooks/lib/queue-lint.mjs`), as one `[pc] fleet:`
