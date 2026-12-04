@@ -177,7 +177,10 @@ the open notes that cite it.
 - **A program reports every missing required setting, together.** Name each in a single error.
 - **The docs are the spec; a test that contradicts them is the bug.** When a change turns a test
   red, read what the documentation, the stated contract, and the language spec promise: fix a test
-  that contradicts them; never bend the code or keep a wrong test for compatibility. Full:
+  that contradicts them; never bend the code or keep a wrong test for compatibility. Docs written
+  after the code, as agents tend to write them, only describe it and can record its defect. When
+  such a passage looks wrong, look for the intent in his words and the project's decisions, ask him
+  when they don't say, and fix the code and the docs together. Full:
   [[topics/ai-written-tests-can-encode-bugs]].
 - **A timeout caps a runaway; a state machine drives the logic.** Sequence work by the events it
   waits for. A timeout, anchored at an event, stops a process that never reaches its next event and
@@ -597,6 +600,11 @@ with the id, and put your own `ListAgents` name in the body as `Ring back: <name
 peer, say in the stop report that it waits for a session there. The owner sends that name the
 outcome when it resolves. Record first, ring second (vault skill `references/coordination.md` § Ring
 the bell, and ring back).
+
+**A filing on another project's queue rings the same peers only when it changes what a live session
+there is doing now:** a defect in what it is building or about to run, or an answer it waits for.
+The message names the item's path and asks for no reply. Any other filing waits for that project's
+next `/pickup`.
 
 **The lease holder reads its handoff inbox at every breather:**
 `handoff_list({project: "<name>", status: "open"})` on a ring, during a long run's wait, between a
