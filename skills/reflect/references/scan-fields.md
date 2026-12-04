@@ -126,7 +126,8 @@ four sessions, some under directories other than `~/Open`. The signature is the 
 line — ANSI stripped, `/tmp/tmp.*` and the session scratchpad normalized, the harness's
 `Exit code N` line and stack frames dropped — so an agent's `echo` lines and a `mktemp` path no
 longer split one failure into five (2026-09-13 P1). A result that is only `Exit code N` has no
-signature and is not counted.
+signature and is not counted. A command that waited at a prompt until its timeout is no error row;
+it counts here as `stopped at a prompt: …`, with the file names dropped (2026-12-04 M3).
 
 **The window under-sizes a stable signature.** A repeated failure with a fixed error line recurs
 outside the window too: on 2026-09-22 the scan showed 3 and 4 occurrences of two signatures, and one

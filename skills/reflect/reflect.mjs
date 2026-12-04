@@ -44,6 +44,7 @@ import {
   classifyUserTurn,
   stripSyntheticBlocks,
   errorSignature,
+  promptOf,
   isSuppressed,
   isAutomatedEntrypoint,
   firstLine,
@@ -236,8 +237,9 @@ const firstRowMs = fp => {
 //   - `userText`: user-authored prose only (string content or text blocks),
 //     with synthetic blocks stripped. Empty for pure tool_result rows.
 //   - `toolResultText`: all tool_result bodies, used for excerpt context.
-//   - `errorResults`: [{id, text}] for tool_results with is_error=true,
-//     used to compute per-error signatures (don't mix with success bodies).
+//   - `errorResults`: [{id, text}] for tool_results with is_error=true, and
+//     for a command that hung at a prompt, whose text is the prompt; used to
+//     compute per-error signatures (don't mix with success bodies).
 //   - hasToolUse / toolNames / toolInputs: structural.
 const flatten = row => {
   const out = {
@@ -280,8 +282,9 @@ const flatten = row => {
     } else if (block.type === 'tool_result') {
       const body = extractBody(block);
       if (body) out.toolResultText += (out.toolResultText ? '\n' : '') + body;
-      if (block.is_error === true) {
-        out.errorResults.push({id: block.tool_use_id, text: body});
+      const prompt = promptOf(body);
+      if (block.is_error === true || prompt) {
+        out.errorResults.push({id: block.tool_use_id, text: prompt || body});
       }
     }
   }

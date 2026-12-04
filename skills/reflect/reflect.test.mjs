@@ -26,6 +26,7 @@ import {
   isHumanUserRow,
   asHumanRow,
   parseSideNote,
+  promptOf,
   USER_TURN_LINE_MAX
 } from './reflect-lib.mjs';
 
@@ -293,6 +294,75 @@ test('error signature: one failure signs one way whatever the agent echoed in fr
     errorSignature('File has not been read yet. Read it first before writing to it.'),
     'file has not been read yet. read it first before writing to it.'
   );
+});
+
+const hung = (out, s = 300) =>
+  `${out}\nCommand did not complete within its ${s}s timeout and was moved to the background (ID: b6x3cjhc6). Output is being written to: /tmp/x.output.`;
+
+test('a command that hung at a prompt signs as its prompt, whatever file it names (reports/2026-12-04 M3)', () => {
+  const cp = [
+    hung("'config/a.js' -> '/tmp/claude-1000/s/7/scratchpad/a.js'\ncp: overwrite 'config/a.js'?"),
+    hung("\x1b[32mtime: 26\x1b[0m\ncp: overwrite 'bin/gate.js'? ", 600)
+  ];
+  assert.deepEqual(cp.map(promptOf), Array(2).fill("stopped at a prompt: cp: overwrite '…'?"));
+  assert.equal(
+    promptOf(hung('rm: remove 5 arguments recursively?')),
+    promptOf(hung('rm: remove 12 arguments recursively?'))
+  );
+  assert.equal(errorSignature(promptOf(cp[0])), "stopped at a prompt: cp: overwrite '…'?");
+});
+
+test('a slow command, an answered prompt, and a quoted timeout line are not hung prompts', () => {
+  assert.equal(promptOf(hung('37 stores, 18001 records')), '');
+  assert.equal(promptOf(hung('')), '');
+  assert.equal(promptOf("cp: overwrite 'b.txt'? exit=1\ntwo"), '');
+  assert.equal(promptOf('Is it done?\n  "Command did not complete within its 300s timeout"'), '');
+  assert.equal(promptOf(null), '');
+});
+
+test('three commands hung at one kind of prompt are a repeated failure, though no row is an error', t => {
+  const home = mkdtempSync(path.join(tmpdir(), 'reflect-hung-'));
+  t.after(() => rmSync(home, {recursive: true, force: true}));
+  const dir = path.join(home, '.claude/projects/-x');
+  mkdirSync(dir, {recursive: true});
+  const base = Date.now() - 3600e3;
+  const row = (type, content, i) => ({
+    type,
+    timestamp: new Date(base + i * 1000).toISOString(),
+    sessionId: 's',
+    cwd: home,
+    entrypoint: 'cli',
+    message: {role: type, content}
+  });
+  const rows = [row('user', 'run them', 0)];
+  for (const [i, file] of ['a.js', 'b.js', 'c.js'].entries()) {
+    const id = `t${i}`;
+    rows.push(
+      row(
+        'assistant',
+        [{type: 'tool_use', id, name: 'Bash', input: {command: `cp x ${file}`}}],
+        2 * i + 1
+      ),
+      row(
+        'user',
+        [{type: 'tool_result', tool_use_id: id, content: hung(`cp: overwrite '${file}'?`)}],
+        2 * i + 2
+      )
+    );
+  }
+  const file = path.join(dir, 's.jsonl');
+  writeFileSync(file, rows.map(r => `${JSON.stringify(r)}\n`).join(''));
+  utimesSync(file, new Date(base), new Date(base));
+  const r = spawnSync('node', [new URL('reflect.mjs', import.meta.url).pathname, '--since=1d'], {
+    encoding: 'utf8',
+    env: {...process.env, HOME: home}
+  });
+  const {totals, signals} = JSON.parse(r.stdout);
+  assert.equal(totals.repeated_failures, 1);
+  const [failure] = signals.repeated_failures;
+  assert.equal(failure.occurrences, 3);
+  assert.equal(failure.tool, 'Bash');
+  assert.equal(failure.error_text, "stopped at a prompt: cp: overwrite '…'?");
 });
 
 test('short-turn gates read the first line: a short ask over a paste still fires', () => {

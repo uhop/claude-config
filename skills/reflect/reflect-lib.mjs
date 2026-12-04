@@ -244,6 +244,19 @@ export const errorSignature = text => {
   return line.replace(/\s+/g, ' ').slice(0, 120).toLowerCase();
 };
 
+// A Bash command that waits at a prompt runs into its timeout, and the harness moves it to the
+// background with no error mark (reports/2026-12-04 M3). Its last line before the timeout is the
+// prompt; names and counts are dropped, so one kind of prompt signs one way.
+const TIMEOUT_LINE = /^Command did not complete within its \d+s timeout/m;
+export const promptOf = text => {
+  const t = normalizeErrorText(text);
+  const at = t.search(TIMEOUT_LINE);
+  if (at < 0) return '';
+  const line = t.slice(0, at).trim().split(/\r?\n/).pop().trim();
+  if (!line.endsWith('?')) return '';
+  return `stopped at a prompt: ${line.replace(/'[^']*'/g, "'…'").replace(/\d+/g, 'N')}`;
+};
+
 // Known accepted-as-noise error signatures — suppressed from repeated_failures
 // to keep reports actionable. Each entry resolved via /clarify with explicit
 // "accept as noise" decision; pattern is the tool-internal error message
