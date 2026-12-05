@@ -674,7 +674,9 @@ const notesFor = version => {
     const added = [...plus].filter(name => !minus.has(name));
     const changed = [...plus].filter(name => minus.has(name));
     const removed = [...minus].filter(name => !plus.has(name));
-    const notes = tag.endsWith(pkg.version) ? new Set() : notesFor(pkg.version);
+    // With no version in package.json (a plugin's lives in its manifest) there are no notes to find.
+    const notes =
+      pkg.version === undefined || tag.endsWith(pkg.version) ? new Set() : notesFor(pkg.version);
     const unmentioned = [...plus].filter(name => !notes.has(name));
     const fixes = [];
     const log = run('git', ['log', '--format=%h%x09%s', `${tag}..HEAD`, '--', ...TYPE_PATHS]).out;

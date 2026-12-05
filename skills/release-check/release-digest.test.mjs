@@ -117,6 +117,20 @@ test('a legacy `v` tag is still found, and still flagged', t => {
   assert.equal(g.tag_is_bare_semver, false);
 });
 
+test('a package.json with no version, as a plugin repository has, still gets a digest', t => {
+  const {git, write, commit, dir} = repo(t);
+  write('package.json', '{"name": "plugins", "private": true}\n');
+  git('add', '-A');
+  git('commit', '-qm', 'no version');
+  git('tag', '0.5.0');
+  commit('a.txt', 'one');
+  const r = spawnSync('node', [DIGEST, dir, '--no-network'], {encoding: 'utf8'});
+  assert.equal(r.stderr, '');
+  const {type_surface} = JSON.parse(r.stdout).checks;
+  assert.equal(type_surface.status, 'ok');
+  assert.deepEqual(type_surface.unmentioned, []);
+});
+
 test('a repository with no tag reads all of it', t => {
   const {commit, digest} = repo(t);
   commit('a.txt', 'one');
