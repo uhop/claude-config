@@ -58,17 +58,24 @@ TTL=10
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-vault-lease"
 now=$(date +%s)
 
-# The same rewrite as the plugin's normalizeRemote, so both compute one key for one repository.
+# An address in the form the plugin's addressOf gives it, so both compute one key for one repository:
+# host/path in lowercase, with no scheme, user, port, or .git. An SSH alias stays as written.
+address_of() {
+  tr '[:upper:]' '[:lower:]' <<<"$1" | sed -E \
+    -e 's#^([a-z][a-z0-9+.-]*://([^/]*@)?[^/:]+):[0-9]*/#\1/#' \
+    -e 's#^[a-z][a-z0-9+.-]*://##' -e 's#^[^/]*@##' -e 's#^([^/:]+):/*#\1/#' \
+    -e 's#^ssh\.github\.com/#github.com/#' -e 's#^altssh\.gitlab\.com/#gitlab.com/#' \
+    -e 's#/+$##' -e 's#\.git$##'
+}
+
 resource_of() {
-  local remote normalized
+  local remote
   remote=$(git -C "$1" remote get-url origin 2>/dev/null || true)
   if [[ -n "$remote" ]]; then
-    normalized=$(sed -e 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##' -e 's#^[^/@]*@##' -e 's#:#/#' \
-      -e 's#\.git$##' -e 's#/$##' <<<"$remote")
+    printf 'repo:%s' "$(address_of "$remote")"
   else
-    normalized="$(hostname -s):$1"
+    printf 'repo:%s:%s' "$(hostname -s)" "$1"
   fi
-  printf 'repo:%s' "$normalized"
 }
 
 # Sets holder and kind; an empty holder is "not held". A short-lived cache makes a burst of
