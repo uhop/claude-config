@@ -208,6 +208,10 @@ asked by hand, and file the note.
   `!(a > b)` or `not a > b`. Every `if` of a file named on the command line is asked,
   so name the files before an edit to see their simpler forms first (global § Code,
   refactor first).
+  In JavaScript, TypeScript, and Python a form may be one `return` or one assignment
+  of two values, `return c ? a : b;` or `return a if c else b`, and two `return`s of
+  `true` and `false` become their test, with `!!` or `bool(…)` where the gate cannot
+  show the test is a boolean: drop the coercion where its type says it is one.
   The gate's last line says how many of the files given it read, and each file
   it did not read is listed with why. Exit 3 from the gate (code went unread:
   a shell or other script it has no reader for, a file opening with `#!`, a
