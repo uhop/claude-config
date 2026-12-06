@@ -442,7 +442,7 @@ const confirmFolderSummary = (dir, aboutPath, holder) => {
     `--out=${ws}`
   ]);
   if (prepared.status !== 0) return `prepare exited ${prepared.status}: ${prepared.stderr.trim()}`;
-  writeFileSync(join(dir, 'about-enr.json'), JSON.stringify({[aboutPath]: {summary_holds: true}}));
+  writeFileSync(join(dir, 'about-enr.json'), JSON.stringify({[aboutPath]: {summaryHolds: true}}));
   const applied = run([
     'apply',
     `--worksheet=${ws}`,
