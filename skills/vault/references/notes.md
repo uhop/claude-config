@@ -31,7 +31,7 @@ MCP server surfaced that `mcpServers` had never been a recognized
 | --- | --- |
 | What topics exist? | `list_folder("topics/")` |
 | What projects? | `list_folder("projects/")` |
-| Recent logs / queries | `list_pieces(type=log, updated_since=…)` |
+| Recent logs / queries | `list_pieces(type=log, updatedSince=…)` |
 | Find a note about X | `search(X, mode=semantic)` |
 | What links to / from X? | `backlinks(X)` / `neighborhood(X)` |
 | Tag taxonomy | `list_tags`, `records_by_tag` |
@@ -84,17 +84,17 @@ Rules:
   an `exact` hit (a canonical tag, or an alias resolved to one: use the tag as
   returned) and the nearest existing tags, each with a `score` and how it
   matched (`exact`, `alias`, `name`, `embedding`); take an existing tag whose
-  description covers the note. Then write with `strict_tags: true` on
+  description covers the note. Then write with `strictTags: true` on
   `write_file`, `update_piece`, or `supersede`: a name still
-  outside the taxonomy is a 409 `unknown_tags` carrying the same candidates in
+  outside the taxonomy is a 409 `unknownTags` carrying the same candidates in
   `details.unknown`, and nothing is written or filed, so fix the list and write
   again. Mint with `tag_create` (a description saying what a note
   carrying the tag is about) only when no candidate fits, then write. A write
-  without `strict_tags` still lands, but an unknown tag then files a `new_tag`
-  suggestion for the sweep to triage and the answer carries `unknown_tags`:
+  without `strictTags` still lands, but an unknown tag then files a `newTag`
+  suggestion for the sweep to triage and the answer carries `unknownTags`:
   that is the slow path this rule exists to avoid. On an adapter without the
   tool, `vault-curl /tags/nearest -X POST` with `{"tags": [...]}` is the same
-  lookup, and `strict_tags: true` goes in the JSON body of `PUT /vault/{path}`.
+  lookup, and `strictTags: true` goes in the JSON body of `PUT /notes/{path}`.
 - **A project declares its trackers in its queue's frontmatter** (vault-storage
   D95, 2026-09-28): `trackers:` is a list of `{kind, ref, role, create, intake,
   write, url}`, `kind` one of `vault`, `github`, `linear`, `jira`; `ref` the
@@ -130,11 +130,11 @@ Rules:
   `rejected-because`, which the server still accepts as `cites`). The server stores each entry as an edge whether or not the
   body links the target, so the map is the declaration, not only an override
   of a body link's default `cites`; `related:` stays for "related, no
-  stronger claim". A type outside the vocabulary is a 400 `invalid_enum_value`
-  naming the value, the target, and the vocabulary. Write with `strict_edges: true` beside
-  `strict_tags: true`: a target that resolves to no note is then a 409
-  `unresolved_edges` carrying `details.unresolved`, and nothing is written;
-  without it the write lands and the answer carries `unresolved_edges`.
+  stronger claim". A type outside the vocabulary is a 400 `invalidEnumValue`
+  naming the value, the target, and the vocabulary. Write with `strictEdges: true` beside
+  `strictTags: true`: a target that resolves to no note is then a 409
+  `unresolvedEdges` carrying `details.unresolved`, and nothing is written;
+  without it the write lands and the answer carries `unresolvedEdges`.
   Check a target with `read_meta` or `/resolve?wikilink=` when unsure
   of its path.
 - **A ticket is named by a short reference, and anything else outside the

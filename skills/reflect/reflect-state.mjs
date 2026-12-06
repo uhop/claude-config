@@ -97,7 +97,7 @@ writeFileSync(
 );
 
 const STATE = 'projects/agent-workflow/state.md';
-const url = `${base}/vault/${STATE}`;
+const url = `${base}/notes/${STATE}`;
 const headers = {Authorization: `Bearer ${token}`};
 
 const get = await vaultFetch(url, {headers});

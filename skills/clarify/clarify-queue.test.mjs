@@ -8,8 +8,8 @@ import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./clarify-queue.mjs', import.meta.url));
-const QUEUE = '/vault/projects/agent-workflow/clarify-queue.md';
-const ARCHIVE = '/vault/projects/agent-workflow/clarify-queue-archive.md';
+const QUEUE = '/notes/projects/agent-workflow/clarify-queue.md';
+const ARCHIVE = '/notes/projects/agent-workflow/clarify-queue-archive.md';
 
 const block = (id, person) => `### ${id}
 

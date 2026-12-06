@@ -153,7 +153,7 @@ const listRecords = async (prefix, fields) => {
   const records = [];
   for (let offset = 0; ;) {
     const query = new URLSearchParams({limit: '100', offset: String(offset), fields});
-    if (prefix) query.set('file_prefix', prefix);
+    if (prefix) query.set('filePrefix', prefix);
     const page = await api('GET', `/sections?${query}`);
     if (!page.items.length) break;
     records.push(...page.items);
@@ -166,10 +166,10 @@ const listRecords = async (prefix, fields) => {
 const measure = async () => {
   const lint = await api('GET', '/system/lint');
   const prefix = opts.prefix ?? 'projects/';
-  const over = (lint.checks?.size_bound?.samples ?? [])
-    .filter(n => n.file_path.startsWith(prefix))
+  const over = (lint.checks?.sizeBound?.samples ?? [])
+    .filter(n => n.filePath.startsWith(prefix))
     .map(n => ({
-      path: n.file_path,
+      path: n.filePath,
       role: n.role,
       kb: kb(n.bytes),
       bound_kb: kb(n.bound),
@@ -193,7 +193,7 @@ const measure = async () => {
 const snapshot = async (dir, project, exclude) => {
   const paths = [];
   const walk = async folder => {
-    const {files} = await api('GET', `/vault/${encodePath(folder)}/`);
+    const {files} = await api('GET', `/notes/${encodePath(folder)}/`);
     for (const name of files) {
       if (name.endsWith('/')) {
         if (name !== 'archive/') await walk(`${folder}/${name.slice(0, -1)}`);
@@ -206,7 +206,7 @@ const snapshot = async (dir, project, exclude) => {
   const wanted = paths.filter(p => !exclude(p));
   const written = await pool(
     wanted.map(p => async () => {
-      const answer = await request('GET', `/vault/${encodePath(p)}`);
+      const answer = await request('GET', `/notes/${encodePath(p)}`);
       if (!answer.ok) return false;
       mkdirSync(dirname(join(dir, 'ref', p)), {recursive: true});
       writeFileSync(join(dir, 'ref', p), answer.text);
@@ -221,14 +221,14 @@ const prepare = async () => {
   if (!path || !path.endsWith('.md')) fail(2, `prepare needs a note path ending in .md\n${usage}`);
   const project = /^projects\/([^/]+)\//.exec(path)?.[1];
   if (!project) fail(2, `${path} is not a project note (projects/<name>/…)`);
-  const note = await request('GET', `/vault/${encodePath(path)}`);
+  const note = await request('GET', `/notes/${encodePath(path)}`);
   if (!note.ok) fail(1, `GET ${path}: ${note.status}`);
   if (note.headers.get('x-program-clerk-composed') === 'true')
     fail(
       3,
       `${path} is a folder already: run prepare on the piece past its bound, not on the composed view`
     );
-  const about = await request('GET', `/vault/${encodePath(dirname(path))}/_about.md`);
+  const about = await request('GET', `/notes/${encodePath(dirname(path))}/_about.md`);
   const mode =
     about.ok && splitFrontmatter(about.text).body.trimStart().startsWith(ATOMIZED)
       ? 'piece'
@@ -452,9 +452,9 @@ const confirmFolderSummary = (dir, aboutPath, holder) => {
 };
 
 const verify = async (folder, expected) => {
-  const composed = await request('GET', `/vault/${encodePath(folder)}.md`);
-  const listing = await listRecords(`${folder}/`, 'file_path,agent_summary');
-  const direct = listing.filter(r => !r.file_path.slice(folder.length + 1).includes('/'));
+  const composed = await request('GET', `/notes/${encodePath(folder)}.md`);
+  const listing = await listRecords(`${folder}/`, 'filePath,agentSummary');
+  const direct = listing.filter(r => !r.filePath.slice(folder.length + 1).includes('/'));
   const resolved = await request('GET', `/resolve?${new URLSearchParams({wikilink: folder})}`);
   const lint = await api('GET', '/system/lint');
   return {
@@ -462,9 +462,9 @@ const verify = async (folder, expected) => {
     composed_kb: kb(Buffer.byteLength(composed.text)),
     records: direct.length,
     expected,
-    without_summary: direct.filter(r => !r.agent_summary).map(r => r.file_path),
-    resolves_to: resolved.json?.file_path ?? null,
-    lint: {ok: lint.ok, total_issues: lint.total_issues}
+    without_summary: direct.filter(r => !r.agentSummary).map(r => r.filePath),
+    resolves_to: resolved.json?.filePath ?? null,
+    lint: {ok: lint.ok, totalIssues: lint.totalIssues}
   };
 };
 
@@ -528,11 +528,11 @@ const write = async () => {
   const claim = await api('POST', '/leases/claim', {
     holder,
     resources: items.map(item => `note:${item}`),
-    ttl_seconds: 3600
+    ttlSeconds: 3600
   });
-  const release = () => api('POST', '/leases/release', {holder, claim_token: claim.claim_token});
+  const release = () => api('POST', '/leases/release', {holder, claimToken: claim.claimToken});
   if (claim.held.length) {
-    if (claim.claim_token) await release();
+    if (claim.claimToken) await release();
     fail(3, `another pass holds: ${claim.held.map(h => `${h.resource} (${h.holder})`).join(', ')}`);
   }
   let written = 0;
@@ -540,24 +540,24 @@ const write = async () => {
   try {
     const superseded = await api(
       'POST',
-      '/vault/supersede',
+      '/notes/supersede',
       {
-        old_path: units.path,
-        new_path: successor.path,
+        oldPath: units.path,
+        newPath: successor.path,
         frontmatter: successor.frontmatter,
         body: successor.body,
-        claim_token: claim.claim_token,
-        strict_tags: true
+        claimToken: claim.claimToken,
+        strictTags: true
       },
       units.etag ? {'If-Match': units.etag} : {}
     );
     archived = superseded.old.path;
     console.log(`archived ${units.path} at ${archived}; ${superseded.new.path} written`);
     for (const p of rest) {
-      await api('PUT', `/vault/${encodePath(p.path)}`, {
+      await api('PUT', `/notes/${encodePath(p.path)}`, {
         frontmatter: p.frontmatter,
         body: p.body,
-        strict_tags: true
+        strictTags: true
       });
       written++;
       console.log(`  wrote ${p.path}`);
@@ -604,7 +604,7 @@ const rebase = async () => {
       3,
       `${join(dir, 'units.json')} carries no tag, from a prepare before the fence: run prepare again`
     );
-  const note = await request('GET', `/vault/${encodePath(units.path)}`);
+  const note = await request('GET', `/notes/${encodePath(units.path)}`);
   if (!note.ok) fail(1, `GET ${units.path}: ${note.status}`);
   const etag = note.headers.get('etag');
   if (etag === units.etag) {

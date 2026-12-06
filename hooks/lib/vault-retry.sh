@@ -38,7 +38,7 @@ vault_retry() {
     if [[ $code == 7 ]]; then
       repeat=1
     elif [[ $status == 503 ]] &&
-      grep -Eq '"code" *: *"(tenant_unavailable|verification_unavailable|writes_paused)"' "$out"; then
+      grep -Eq '"code" *: *"(tenantUnavailable|verificationUnavailable|writesPaused)"' "$out"; then
       repeat=1
     elif ((is_read)) && [[ $code =~ ^(28|52|56)$ || $status =~ ^50[234]$ ]]; then
       repeat=1

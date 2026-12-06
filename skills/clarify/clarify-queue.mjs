@@ -75,13 +75,13 @@ if (problem) fail(2, problem);
 
 const headers = {Authorization: `Bearer ${token}`};
 const get = async (path, {optional = false} = {}) => {
-  const response = await vaultFetch(`${base}/vault/${path}`, {headers});
+  const response = await vaultFetch(`${base}/notes/${path}`, {headers});
   if (response.status === 404 && optional) return null;
   if (!response.ok) fail(1, `GET ${path}: ${response.status} ${response.statusText}`);
   return {text: await response.text(), etag: response.headers.get('etag')};
 };
 const put = async (path, body, etag, contentType = 'text/markdown') => {
-  const response = await vaultFetch(`${base}/vault/${path}`, {
+  const response = await vaultFetch(`${base}/notes/${path}`, {
     method: 'PUT',
     headers: {...headers, 'Content-Type': contentType, ...(etag ? {'If-Match': etag} : {})},
     body

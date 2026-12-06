@@ -307,7 +307,6 @@ const compactJson = value =>
 // A project's baselines as data files (vault-storage 10g-2, question 228): the GitHub
 // snapshot and the npm one, each written whole by `commit`; before that server, the
 // `## GitHub` and `## Packages` blocks of its `state.md`, which the server takes in.
-const githubDataPath = project => `projects/${project}/data/github.json`;
 const packagesDataPath = project => `projects/${project}/data/packages.json`;
 const baselineFolder = project => `projects/${project}/data/`;
 
@@ -332,22 +331,14 @@ const dataPut = async (dataPath, text) => {
     throw new Error(`PUT /data/${dataPath}: ${r.status} ${(await r.text()).slice(0, 300)}`);
 };
 
-const parseObject = text => {
-  if (text === null) return null;
-  try {
-    const value = JSON.parse(text);
-    return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null;
-  } catch {
-    return null;
-  }
-};
-
+// Read through the server, which answers a baseline stored before the camelCase cut in the new
+// names (vault-storage D921, question 682).
 const readBaseline = async project => {
-  const [github, packages] = await Promise.all([
-    dataGet(githubDataPath(project)),
-    dataGet(packagesDataPath(project))
-  ]);
-  return {baseline: parseObject(github), packages: parseObject(packages)};
+  const path = `/fleet/status?project=${encodeURIComponent(project)}&runs=0`;
+  const r = await vaultFetch(path);
+  if (!r.ok) throw new Error(`GET ${path}: ${r.status} ${r.statusText}`);
+  const [found] = (await r.json()).baselines;
+  return {baseline: found?.github ?? null, packages: found?.packages ?? null};
 };
 
 const sameRepo = (a, b) => a?.toLowerCase() === b?.toLowerCase();
@@ -370,8 +361,8 @@ const isTrackedBy = async (project, repo) =>
 
 // Every declaration in the vault, in project order: one read per project.
 const trackedRepos = async () => {
-  const r = await vaultFetch('/vault/projects/');
-  if (!r.ok) throw new Error(`GET /vault/projects/: ${r.status} ${r.statusText}`);
+  const r = await vaultFetch('/notes/projects/');
+  if (!r.ok) throw new Error(`GET /notes/projects/: ${r.status} ${r.statusText}`);
   const projects = ((await r.json()).files ?? [])
     .filter(f => f.endsWith('/'))
     .map(f => f.slice(0, -1))
@@ -392,7 +383,7 @@ const parseGithubRemote = url => {
 
 const resolveCwd = () => {
   const top = run('git', ['rev-parse', '--show-toplevel']);
-  if (!top.ok) return {skipped: true, reason: 'not_a_git_repo'};
+  if (!top.ok) return {skipped: true, reason: 'notAGitRepo'};
   const root = top.out;
   const remote = run('git', ['-C', root, 'config', '--get', 'remote.origin.url']);
   if (!remote.ok || !remote.out) return {skipped: true, reason: 'no_remote', root};
@@ -641,8 +632,8 @@ const fleetRelations = (graph, projectOf) => {
       repo: graph.owners?.[key]?.owner ?? null,
       level: levelOf.get(key) ?? null,
       uses: forward.map(e => [nameOf(e.key), e.kind]),
-      used_by: reverse.map(e => [nameOf(e.key), e.kind]),
-      dependents_in_order: inOrder.map(nameOf),
+      usedBy: reverse.map(e => [nameOf(e.key), e.kind]),
+      dependentsInOrder: inOrder.map(nameOf),
       projects: Object.fromEntries(named.map(k => [nameOf(k), projectOfKey(k)]))
     });
   }
@@ -911,7 +902,7 @@ const packageStats = ({
     dependents = {
       source: 'deps.dev',
       direct: counted.direct,
-      by_version: Object.fromEntries(
+      byVersion: Object.fromEntries(
         Object.entries(counted.byVersion).sort((a, b) => compareVersions(b[0], a[0]))
       ),
       history
@@ -934,15 +925,15 @@ const packageStats = ({
 
   return {
     latest: listing.version ?? current?.versionKey.version ?? null,
-    published_at: listing.date ?? current?.publishedAt ?? null,
+    publishedAt: listing.date ?? current?.publishedAt ?? null,
     deprecated: Boolean(current?.isDeprecated),
     versions: versions.length || null,
     week,
     weekly,
     publishes,
-    top_versions: counts.slice(0, TOP_VERSIONS),
-    versions_total: perVersion ? counts.reduce((s, [, n]) => s + n, 0) : null,
-    by_major: perVersion ? byMajor : null,
+    topVersions: counts.slice(0, TOP_VERSIONS),
+    versionsTotal: perVersion ? counts.reduce((s, [, n]) => s + n, 0) : null,
+    byMajor: perVersion ? byMajor : null,
     dependents,
     total
   };
@@ -1076,9 +1067,9 @@ const collectPackages = async ({mode, targets, ghUser, jobs, baselines}) => {
           message: 'not in the npm search this run; the stored numbers are kept'
         });
     const snapshot = {
-      collected_at: collectedAt,
+      collectedAt: collectedAt,
       graph: graph
-        ? {fetched_at: graph.fetchedAt ?? null, orgs: graph.orgs ?? []}
+        ? {fetchedAt: graph.fetchedAt ?? null, orgs: graph.orgs ?? []}
         : (previous?.graph ?? null),
       packages: [
         ...g.members.map(p => ({
@@ -1095,7 +1086,7 @@ const collectPackages = async ({mode, targets, ghUser, jobs, baselines}) => {
     result.set(g.project, {
       repo,
       snapshot,
-      first_run: !previous,
+      firstRun: !previous,
       events: diffPackages(previous, snapshot, repo),
       errors: g.errors
     });
@@ -1217,11 +1208,11 @@ const collect = async () => {
       }
       if (packagesOnly && !entry.error) continue;
       const s = entry.summary ?? {};
-      const kinds = Object.entries(s.by_kind ?? {})
+      const kinds = Object.entries(s.byKind ?? {})
         .map(([k, n]) => `${k}×${n}`)
         .join(', ');
       console.error(
-        `${entry.repo}: ${entry.error ? `ERROR ${entry.error.message}` : `${s.events} event${s.events === 1 ? '' : 's'}${entry.first_run ? ` (first run — baseline only${entry.replaced_baseline ? `, replacing ${entry.replaced_baseline}'s` : ''})` : ''}${kinds ? ` [${kinds}]` : ''}`}${entry.errors?.length ? ` — ${entry.errors.length} partial error(s)` : ''}`
+        `${entry.repo}: ${entry.error ? `ERROR ${entry.error.message}` : `${s.events} event${s.events === 1 ? '' : 's'}${entry.firstRun ? ` (first run — baseline only${entry.replacedBaseline ? `, replacing ${entry.replacedBaseline}'s` : ''})` : ''}${kinds ? ` [${kinds}]` : ''}`}${entry.errors?.length ? ` — ${entry.errors.length} partial error(s)` : ''}`
       );
     }
   };
@@ -1274,36 +1265,36 @@ const collect = async () => {
         repos.push(entry);
       }
       entry.packages = g.snapshot;
-      entry.packages_first_run = g.first_run;
+      entry.packagesFirstRun = g.firstRun;
       entry.errors = [...(entry.errors ?? []), ...g.errors];
       if (g.events.length) {
         entry.events = [...entry.events, ...g.events];
         entry.summary = {
           ...entry.summary,
           events: entry.events.length,
-          by_kind: countBy(entry.events, e => e.kind)
+          byKind: countBy(entry.events, e => e.kind)
         };
       }
       const published = g.snapshot.packages.filter(p => p.published).length;
       console.error(
-        `${entry.repo}: ${plural(g.snapshot.packages.length, 'package')} (${published} published)${g.first_run ? ' — first packages run, baseline only' : ''}${g.events.length ? ` [${plural(g.events.length, 'package event')}]` : ''}${g.errors.length ? ` — ${g.errors.length} partial error(s)` : ''}`
+        `${entry.repo}: ${plural(g.snapshot.packages.length, 'package')} (${published} published)${g.firstRun ? ' — first packages run, baseline only' : ''}${g.events.length ? ` [${plural(g.events.length, 'package event')}]` : ''}${g.errors.length ? ` — ${g.errors.length} partial error(s)` : ''}`
       );
     }
   }
 
   const digest = {
-    collected_at: new Date().toISOString(),
+    collectedAt: new Date().toISOString(),
     mode,
-    gh_user: ghUser,
-    ...(packagesOnly ? {packages_only: true} : {}),
+    ghUser: ghUser,
+    ...(packagesOnly ? {packagesOnly: true} : {}),
     repos,
-    ...(packageErrors.length ? {package_errors: packageErrors} : {}),
+    ...(packageErrors.length ? {packageErrors: packageErrors} : {}),
     totals: {
       repos: repos.filter(r => r.github !== false).length,
       events: repos.reduce((n, r) => n + r.events.length, 0),
-      first_run: repos.filter(r => r.first_run).length,
+      firstRun: repos.filter(r => r.firstRun).length,
       errors: repos.filter(r => r.error).length,
-      partial_errors: repos.reduce((n, r) => n + (r.errors?.length ?? 0), 0) + packageErrors.length,
+      partialErrors: repos.reduce((n, r) => n + (r.errors?.length ?? 0), 0) + packageErrors.length,
       packages: repos.reduce(
         (n, r) => n + (r.packages?.packages.filter(p => p.published).length ?? 0),
         0
@@ -1311,7 +1302,7 @@ const collect = async () => {
     }
   };
   console.error(
-    `total: repos=${digest.totals.repos} events=${digest.totals.events} first_run=${digest.totals.first_run} errors=${digest.totals.errors} partial=${digest.totals.partial_errors} packages=${digest.totals.packages}`
+    `total: repos=${digest.totals.repos} events=${digest.totals.events} firstRun=${digest.totals.firstRun} errors=${digest.totals.errors} partial=${digest.totals.partialErrors} packages=${digest.totals.packages}`
   );
   const out = JSON.stringify(digest, null, 2);
   if (opts.out) {
@@ -1348,10 +1339,10 @@ const commit = async () => {
   }
   let written = 0;
   for (const entry of digest.repos ?? []) {
-    const github = Boolean(!entry.error && entry.snapshot && !digest.packages_only);
+    const github = Boolean(!entry.error && entry.snapshot && !digest.packagesOnly);
     if (!github && !entry.packages) {
       console.log(
-        `${entry.repo}: not committed (${entry.error?.message ?? (digest.packages_only ? 'no packages' : 'no snapshot')})`
+        `${entry.repo}: not committed (${entry.error?.message ?? (digest.packagesOnly ? 'no packages' : 'no snapshot')})`
       );
       continue;
     }
@@ -1421,16 +1412,16 @@ const packageLines = snapshot => {
   for (const p of snapshot?.packages ?? []) {
     const n = p.npm;
     if (n) {
-      const top = (n.top_versions ?? []).map(([v, c]) => `${v} ${share(c, n.versions_total)}`);
+      const top = (n.topVersions ?? []).map(([v, c]) => `${v} ${share(c, n.versionsTotal)}`);
       lines.push(
-        `  npm ${p.name} ${n.latest ?? '?'}${n.published_at ? ` (${n.published_at.slice(0, 10)})` : ''}${n.deprecated ? ', deprecated' : ''}: ${num(n.week?.downloads)} downloads ${n.week?.start} to ${n.week?.end}${top.length ? `; top ${top.join(', ')}` : ''}; dependents ${num(n.dependents?.direct)}${n.total ? `; all-time ${num(n.total.downloads)} since ${n.total.since}` : ''}`
+        `  npm ${p.name} ${n.latest ?? '?'}${n.publishedAt ? ` (${n.publishedAt.slice(0, 10)})` : ''}${n.deprecated ? ', deprecated' : ''}: ${num(n.week?.downloads)} downloads ${n.week?.start} to ${n.week?.end}${top.length ? `; top ${top.join(', ')}` : ''}; dependents ${num(n.dependents?.direct)}${n.total ? `; all-time ${num(n.total.downloads)} since ${n.total.since}` : ''}`
       );
     } else
       lines.push(`  package ${p.name}: ${p.published ? 'npm stats unavailable' : 'not published'}`);
     const f = p.fleet;
-    if (f?.uses.length || f?.used_by.length)
+    if (f?.uses.length || f?.usedBy.length)
       lines.push(
-        `    fleet level ${f.level ?? '-'}${f.uses.length ? `; uses ${f.uses.map(edgeText).join(', ')}` : ''}${f.used_by.length ? `; used by ${f.used_by.map(edgeText).join(', ')}` : ''}`
+        `    fleet level ${f.level ?? '-'}${f.uses.length ? `; uses ${f.uses.map(edgeText).join(', ')}` : ''}${f.usedBy.length ? `; used by ${f.usedBy.map(edgeText).join(', ')}` : ''}`
       );
   }
   return lines;
@@ -1453,7 +1444,7 @@ const renderRepo = entry => {
     );
   if (!entry.snapshot) {
     const lines = [
-      `${entry.repo} — ${entry.github === false ? 'packages only, no public fleet repository' : 'packages only'}${entry.packages ? `; collected ${short(entry.packages.collected_at)}` : ''}`,
+      `${entry.repo} — ${entry.github === false ? 'packages only, no public fleet repository' : 'packages only'}${entry.packages ? `; collected ${short(entry.packages.collectedAt)}` : ''}`,
       ...packageLines(entry.packages)
     ];
     renderChanges(entry, lines);
@@ -1466,58 +1457,58 @@ const renderRepo = entry => {
   const s = entry.snapshot,
     m = s.meta;
   const open = Object.entries(s.items).filter(([, it]) => it.state === 'open');
-  const openIssues = open.filter(([, it]) => !it.is_pr),
-    openPrs = open.filter(([, it]) => it.is_pr);
+  const openIssues = open.filter(([, it]) => !it.isPr),
+    openPrs = open.filter(([, it]) => it.isPr);
   const openDiscussions = Object.entries(s.discussions).filter(([, d]) => !d.closed);
-  const advisories = Object.entries(s.advisories).sort(byDesc(([, a]) => a.published_at));
+  const advisories = Object.entries(s.advisories).sort(byDesc(([, a]) => a.publishedAt));
   const lines = [];
   lines.push(
-    `${entry.repo} — ${plural(m.stars, 'star')}, ${plural(m.forks, 'fork')}, ${plural(m.watchers, 'watcher')}; ${plural(openIssues.length, 'open issue')}, ${plural(openPrs.length, 'open PR')}${m.has_discussions ? `, ${plural(openDiscussions.length, 'open discussion')}` : ''}; CI ${s.ci ? `${s.ci.conclusion ?? s.ci.status} (${s.ci.name}${s.ci.pull_request ? `, PR #${s.ci.pull_request.number}` : ''}, ${short(s.ci.updated_at)})` : 'none'}`
+    `${entry.repo} — ${plural(m.stars, 'star')}, ${plural(m.forks, 'fork')}, ${plural(m.watchers, 'watcher')}; ${plural(openIssues.length, 'open issue')}, ${plural(openPrs.length, 'open PR')}${m.hasDiscussions ? `, ${plural(openDiscussions.length, 'open discussion')}` : ''}; CI ${s.ci ? `${s.ci.conclusion ?? s.ci.status} (${s.ci.name}${s.ci.pullRequest ? `, PR #${s.ci.pullRequest.number}` : ''}, ${short(s.ci.updatedAt)})` : 'none'}`
   );
   const alertText = kind => {
     const a = s.alerts?.[kind];
     if (!a) return 'n/a';
     if (a.unavailable) return 'off';
-    const bySeverity = Object.entries(a.by_severity ?? {})
+    const bySeverity = Object.entries(a.bySeverity ?? {})
       .map(([k, n]) => `${n} ${k}`)
       .join(', ');
     return `${a.truncated ? '≥' : ''}${a.open}${bySeverity ? ` (${bySeverity})` : ''}`;
   };
   lines.push(
-    `  alerts: dependabot ${alertText('dependabot')}, code scanning ${alertText('code_scanning')}; collected ${short(s.collected_at)}${s.window.first_run && !entry.stored ? ' (first run)' : ''}`
+    `  alerts: dependabot ${alertText('dependabot')}, code scanning ${alertText('codeScanning')}; collected ${short(s.collectedAt)}${s.window.firstRun && !entry.stored ? ' (first run)' : ''}`
   );
   if (advisories.length) {
     lines.push(`  advisories (${advisories.length}):`);
     for (const [id, a] of advisories)
       lines.push(
-        `    ${id}  ${a.state}  ${a.severity ?? '-'}  ${a.cve_id ?? 'no CVE'}  ${short(a.published_at)}  ${a.summary}`
+        `    ${id}  ${a.state}  ${a.severity ?? '-'}  ${a.cveId ?? 'no CVE'}  ${short(a.publishedAt)}  ${a.summary}`
       );
   }
   if (open.length) {
     lines.push(`  open items (${open.length}):`);
-    for (const [n, it] of open.sort(byDesc(([, it]) => it.updated_at)))
+    for (const [n, it] of open.sort(byDesc(([, it]) => it.updatedAt)))
       lines.push(
-        `    ${it.is_pr ? 'PR' : 'issue'} #${n}  ${it.title}  — ${it.author}${it.bot ? ' (bot)' : ''}, ${plural(it.comments + it.review_comments, 'comment')}, ${plural(it.reactions + (it.comment_reactions ?? 0), 'reaction')}${it.last_comment ? `, last comment ${it.last_comment.author} ${short(it.last_comment.at)}` : ''}${it.draft ? ', draft' : ''}`
+        `    ${it.isPr ? 'PR' : 'issue'} #${n}  ${it.title}  — ${it.author}${it.bot ? ' (bot)' : ''}, ${plural(it.comments + it.reviewComments, 'comment')}, ${plural(it.reactions + (it.commentReactions ?? 0), 'reaction')}${it.lastComment ? `, last comment ${it.lastComment.author} ${short(it.lastComment.at)}` : ''}${it.draft ? ', draft' : ''}`
       );
   }
   if (openDiscussions.length) {
     lines.push(`  open discussions (${openDiscussions.length}):`);
-    for (const [n, d] of openDiscussions.sort(byDesc(([, d]) => d.updated_at)))
+    for (const [n, d] of openDiscussions.sort(byDesc(([, d]) => d.updatedAt)))
       lines.push(
-        `    #${n}  ${d.title}  — ${d.author}, ${d.category ?? '-'}, ${plural(d.comments, 'comment')}, ${plural(d.reactions + d.comment_reactions, 'reaction')}${d.last_comment ? `, last comment ${d.last_comment.author} ${short(d.last_comment.at)}` : ''}${d.answered ? ', answered' : ''}`
+        `    #${n}  ${d.title}  — ${d.author}, ${d.category ?? '-'}, ${plural(d.comments, 'comment')}, ${plural(d.reactions + d.commentReactions, 'reaction')}${d.lastComment ? `, last comment ${d.lastComment.author} ${short(d.lastComment.at)}` : ''}${d.answered ? ', answered' : ''}`
       );
   }
-  const release = Object.values(s.releases).sort(byDesc(r => r.published_at))[0];
+  const release = Object.values(s.releases).sort(byDesc(r => r.publishedAt))[0];
   if (release)
     lines.push(
-      `  latest release: ${release.tag_name}${release.name ? ` — ${release.name}` : ''}${release.draft ? ' (draft)' : ''}${release.prerelease ? ' (prerelease)' : ''} ${short(release.published_at)}`
+      `  latest release: ${release.tagName}${release.name ? ` — ${release.name}` : ''}${release.draft ? ' (draft)' : ''}${release.prerelease ? ' (prerelease)' : ''} ${short(release.publishedAt)}`
     );
   lines.push(...packageLines(entry.packages));
   if (entry.stored)
     lines.push(
-      `  stored baseline as collected ${short(s.collected_at)} — run collect for the changes since`
+      `  stored baseline as collected ${short(s.collectedAt)} — run collect for the changes since`
     );
-  else if (entry.first_run)
+  else if (entry.firstRun)
     lines.push('  changes: none — first run; the baseline is recorded on commit');
   else if (!entry.events.length) lines.push(`  changes since ${short(s.window.since)}: none`);
   else {
@@ -1539,7 +1530,7 @@ const renderDigest = digest => {
   if (digest.mode === 'fleet') {
     const t = digest.totals;
     parts.push(
-      `total: ${plural(t.repos, 'repository', 'repositories')}, ${plural(t.events, 'event')}, ${t.first_run} first-run, ${plural(t.errors, 'error')}`
+      `total: ${plural(t.repos, 'repository', 'repositories')}, ${plural(t.events, 'event')}, ${t.firstRun} first-run, ${plural(t.errors, 'error')}`
     );
   }
   return parts.join('\n\n');
@@ -1575,20 +1566,20 @@ const storedMovement = async (repo, defaultDays) => {
     runs = all.filter(r => !repo || r.repos?.some(x => x.repo === repo)).slice(0, n);
   } else {
     cutoff = parseWhen(opts.since ?? `${defaultDays}d`);
-    runs = all.filter(r => r.collected_at >= cutoff);
+    runs = all.filter(r => r.collectedAt >= cutoff);
   }
   const byRepo = new Map();
   let fleetSize = null;
   for (const run of [...runs].reverse()) {
-    if (run.mode === 'fleet' && !run.packages_only && run.totals?.repos)
-      fleetSize = run.totals.repos - (run.totals.first_run ?? 0) - (run.totals.errors ?? 0);
+    if (run.mode === 'fleet' && !run.packagesOnly && run.totals?.repos)
+      fleetSize = run.totals.repos - (run.totals.firstRun ?? 0) - (run.totals.errors ?? 0);
     for (const r of run.repos ?? []) {
       if (repo && r.repo !== repo) continue;
-      if (r.error || r.first_run || r.skipped || !r.events?.length) continue;
+      if (r.error || r.firstRun || r.skipped || !r.events?.length) continue;
       const cur = byRepo.get(r.repo) ?? {
         repo: r.repo,
         project: r.project,
-        first_run: false,
+        firstRun: false,
         since: r.since ?? null,
         events: [],
         errors: []
@@ -1603,9 +1594,9 @@ const storedMovement = async (repo, defaultDays) => {
     runs,
     cutoff,
     digest: {
-      collected_at: runs[0]?.collected_at ?? null,
+      collectedAt: runs[0]?.collectedAt ?? null,
       mode: repo ? 'repo' : 'fleet',
-      gh_user: runs[0]?.gh_user ?? null,
+      ghUser: runs[0]?.ghUser ?? null,
       stored: {runs: runs.length, since: cutoff, fleet_size: fleetSize},
       repos,
       totals: {
@@ -1617,8 +1608,8 @@ const storedMovement = async (repo, defaultDays) => {
 };
 
 const projectFolders = async () => {
-  const r = await vaultFetch('/vault/projects/');
-  if (!r.ok) throw new Error(`GET /vault/projects/: ${r.status} ${r.statusText}`);
+  const r = await vaultFetch('/notes/projects/');
+  if (!r.ok) throw new Error(`GET /notes/projects/: ${r.status} ${r.statusText}`);
   return ((await r.json()).files ?? []).filter(f => f.endsWith('/')).map(f => f.slice(0, -1));
 };
 
@@ -1628,19 +1619,19 @@ const markdownTable = (head, rows) =>
 // A latest major that holds every download (to the printed precision) says
 // nothing, so its cell stays empty.
 const latestMajorCell = n => {
-  if (!n.latest || !n.by_major || !n.versions_total) return '-';
-  const m = n.by_major[majorOf(n.latest)] ?? 0;
-  return Math.round((1000 * m) / n.versions_total) >= 1000 ? '' : share(m, n.versions_total);
+  if (!n.latest || !n.byMajor || !n.versionsTotal) return '-';
+  const m = n.byMajor[majorOf(n.latest)] ?? 0;
+  return Math.round((1000 * m) / n.versionsTotal) >= 1000 ? '' : share(m, n.versionsTotal);
 };
 
 // Outside a full top list the latest version is capped by the last one there;
 // outside a shorter list it had no downloads.
 const latestVersionCell = n => {
-  if (!n.latest || !n.versions_total) return '-';
-  const top = n.top_versions ?? [];
+  if (!n.latest || !n.versionsTotal) return '-';
+  const top = n.topVersions ?? [];
   const hit = top.find(([v]) => v === n.latest);
-  if (hit) return share(hit[1], n.versions_total);
-  return top.length < TOP_VERSIONS ? '' : `≤${share(top[top.length - 1][1], n.versions_total)}`;
+  if (hit) return share(hit[1], n.versionsTotal);
+  return top.length < TOP_VERSIONS ? '' : `≤${share(top[top.length - 1][1], n.versionsTotal)}`;
 };
 
 // Standing npm numbers per published package, heaviest first.
@@ -1659,14 +1650,14 @@ const renderPackagesTable = async () => {
       rows.push([
         p.name,
         project,
-        `${n.latest ?? '?'}${n.published_at ? ` (${n.published_at.slice(0, 10)})` : ''}`,
+        `${n.latest ?? '?'}${n.publishedAt ? ` (${n.publishedAt.slice(0, 10)})` : ''}`,
         n.week?.downloads ?? 0,
         n.week ? `${n.week.start} to ${n.week.end}` : '-',
         latestMajorCell(n),
         latestVersionCell(n),
         num(n.dependents?.direct),
         p.fleet?.level ?? '-',
-        short(snapshot.collected_at)
+        short(snapshot.collectedAt)
       ]);
     }
   rows.sort((a, b) => b[3] - a[3] || a[0].localeCompare(b[0]));
@@ -1698,11 +1689,11 @@ const renderTable = async () => {
     const {baseline: b} = await readBaseline(project);
     if (!b) continue;
     const open = Object.values(b.items ?? {}).filter(i => i.state === 'open');
-    const issues = open.filter(i => !i.is_pr).length,
+    const issues = open.filter(i => !i.isPr).length,
       prs = open.length - issues;
     const discussions = Object.values(b.discussions ?? {}).filter(d => !d.closed).length;
     const published = Object.values(b.advisories ?? {}).filter(a => a.state === 'published');
-    const noCve = published.filter(a => !a.cve_id).length;
+    const noCve = published.filter(a => !a.cveId).length;
     const alert = kind => {
       const a = b.alerts?.[kind];
       return !a || a.unavailable ? 'off' : `${a.truncated ? '≥' : ''}${a.open}`;
@@ -1715,16 +1706,16 @@ const renderTable = async () => {
       b.repo ?? project,
       issues,
       prs,
-      b.meta?.has_discussions ? discussions : '-',
+      b.meta?.hasDiscussions ? discussions : '-',
       b.meta?.stars ?? '-',
       b.meta?.forks ?? '-',
       published.length ? `${published.length}${noCve ? ` (${noCve} no CVE)` : ''}` : '0',
       alert('dependabot'),
-      alert('code_scanning'),
+      alert('codeScanning'),
       b.ci
-        ? `${b.ci.conclusion ?? b.ci.status}${b.ci.pull_request ? ` (PR #${b.ci.pull_request.number})` : ''}`
+        ? `${b.ci.conclusion ?? b.ci.status}${b.ci.pullRequest ? ` (PR #${b.ci.pullRequest.number})` : ''}`
         : 'none',
-      short(b.collected_at)
+      short(b.collectedAt)
     ]);
   }
   rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
@@ -1816,7 +1807,7 @@ const show = async () => {
       repo,
       project,
       stored: true,
-      first_run: false,
+      firstRun: false,
       events: [],
       errors: [],
       snapshot: baseline,

@@ -38,7 +38,7 @@ if [[ $active != true ]]; then
   [[ ${total:-0} =~ ^[0-9]+$ ]] && ((total > 0)) && active=true
 fi
 [[ $active == true ]] && parts+=("agent-workflow Active non-empty")
-clarify=$(jq -r '.workflow.clarify_pending // 0' <<<"$brief" 2>/dev/null)
+clarify=$(jq -r '.workflow.clarifyPending // 0' <<<"$brief" 2>/dev/null)
 [[ ${clarify:-0} =~ ^[0-9]+$ ]] && ((clarify > 0)) && parts+=("$clarify to /clarify")
 
 lint="$here/lib/queue-lint.mjs"

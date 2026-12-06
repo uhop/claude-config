@@ -6,7 +6,7 @@
 //   vault-put PATH --fm FM.json --body BODY.md      # full JSON write (create/replace)
 //   vault-put PATH --append FRAGMENT.md             # round-trip body append, FM verbatim
 //   vault-put PATH --replace OLD NEW [...]          # asserted round-trip body edits
-// Round-trip modes try the server's atomic POST /vault/edit first
+// Round-trip modes try the server's atomic POST /notes/edit first
 // (2026-07-24): the RMW happens server-side in one request — no GET, no
 // If-Match dance, same assert semantics. A pre-edit server answers 405
 // (the path matches the {path} wildcard under other methods), which falls
@@ -99,7 +99,7 @@ if (modes !== 1) fail(1, `exactly one mode required (json write | --append | --r
 if ((fmFile && !bodyFile) || (bodyFile && !fmFile))
   fail(1, 'the JSON write mode needs both --fm and --body');
 
-const url = `${base}/vault/${path}`;
+const url = `${base}/notes/${path}`;
 const headers = {Authorization: `Bearer ${token}`};
 
 const put = async (contentType, payload, etag) => {
@@ -127,7 +127,7 @@ const put = async (contentType, payload, etag) => {
     try {
       const err = JSON.parse(await response.text());
       if (err.error) detail = err.error;
-      if (err.details?.current_etag) detail += ` (current etag "${err.details.current_etag}")`;
+      if (err.details?.currentEtag) detail += ` (current etag "${err.details.currentEtag}")`;
     } catch {}
     fail(2, `412 precondition failed — ${detail}`);
   }
@@ -137,15 +137,15 @@ const put = async (contentType, payload, etag) => {
   console.log(`${response.status} ${path} etag=${response.headers.get('etag') ?? ''}`);
 };
 
-// One op against POST /vault/edit. Returns true when the server handled it
+// One op against POST /notes/edit. Returns true when the server handled it
 // (or dry-run printed it); false only on 405 — a pre-edit server, where the
 // caller falls back to the GET → edit → If-Match PUT round-trip.
 const editOp = async op => {
   if (dryRun) {
-    console.log(`DRY RUN — would POST /vault/edit ${JSON.stringify({path, ...op}).slice(0, 2000)}`);
+    console.log(`DRY RUN — would POST /notes/edit ${JSON.stringify({path, ...op}).slice(0, 2000)}`);
     return true;
   }
-  const response = await vaultFetch(`${base}/vault/edit`, {
+  const response = await vaultFetch(`${base}/notes/edit`, {
     method: 'POST',
     headers: {...headers, 'Content-Type': 'application/json'},
     body: JSON.stringify({path, ...op})
@@ -156,7 +156,7 @@ const editOp = async op => {
   try {
     json = JSON.parse(text);
   } catch {}
-  if (response.status === 409 && json?.code === 'replace_assert_failed')
+  if (response.status === 409 && json?.code === 'replaceAssertFailed')
     fail(3, `replace assert failed — ${json.error}`);
   if (!response.ok) fail(1, `${response.status} ${response.statusText} — ${text.slice(0, 500)}`);
   const replaced = json?.replaced !== undefined ? ` replaced=${json.replaced}` : '';
@@ -202,7 +202,7 @@ const assertDoc = (frontmatter, body) => {
   if (!stripped || stripped === 'null')
     fail(
       1,
-      `refusing write: body is ${stripped ? 'the literal string "null"' : 'empty'} — to remove a document use DELETE (pc-curl /vault/${path} -X DELETE)`
+      `refusing write: body is ${stripped ? 'the literal string "null"' : 'empty'} — to remove a document use DELETE (pc-curl /notes/${path} -X DELETE)`
     );
 };
 

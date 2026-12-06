@@ -565,8 +565,8 @@ answer picks the path** (vault skill `references/coordination.md` § Agent coord
 - **Unclaimed and clean → side-claim it, edit its working tree directly, release when the burst is
   done, and tell him**: "mods done in `<repo>`: review, commit, push."
   `lease_claim({resource, holder: "<host>/<session-prefix>", attestation: "clean at <sha>"})` → edit
-  → run that repo's gates → `lease_release` with the returned `claim_token`. Clean means no
-  modified, staged, or untracked-unignored files.
+  → run that repo's gates → `lease_release` with the returned `claimToken`. Clean means no modified,
+  staged, or untracked-unignored files.
 - **Held by someone else → don't race it**: name the holder, work in a disposable worktree
   (`git -C <sibling> worktree add <scratch> -b <topic>`), commit there, file a handoff addressed to
   the role `repo:<…>` with the patch, and ring the bell (below). Name the worktree and branch in the

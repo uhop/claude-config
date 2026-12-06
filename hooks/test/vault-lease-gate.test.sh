@@ -47,12 +47,12 @@ const server = http.createServer((req, out) => {
     const status = existsSync(`${dir}/status`) ? Number(readFileSync(`${dir}/status`, 'utf8')) : 200;
     if (status !== 200) {
       out.writeHead(status, {'content-type': 'application/json'});
-      return out.end('{"code":"too_many_requests"}');
+      return out.end('{"code":"tooManyRequests"}');
     }
     const url = new URL(req.url, 'http://x');
     const [holder, kind] = readFileSync(`${dir}/holder`, 'utf8').replace(/\r?\n$/, '').split('\t');
     const items = url.pathname === '/leases' && url.searchParams.get('resource') === res && holder
-      ? [{resource: res, holder, holder_kind: kind}] : [];
+      ? [{resource: res, holder, holderKind: kind}] : [];
     out.writeHead(200, {'content-type': 'application/json'});
     out.end(JSON.stringify({count: items.length, items}));
   });

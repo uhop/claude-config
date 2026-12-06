@@ -73,6 +73,6 @@ resume flow.
 
 `resume_bundle` still answers the raw blocks, for `/wrap`'s step 1 and for
 a reader that needs them; its tool description names each one. Before relaying a
-summary it marks stale, read the note, one over 64 KB (its `body_bytes`) by the
+summary it marks stale, read the note, one over 64 KB (its `bodyBytes`) by the
 sections you need, and restate the summary in your next write to it.
 `project_changes` answers what changed since any time or commit.

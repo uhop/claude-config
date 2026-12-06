@@ -42,10 +42,10 @@ Read all three to dedupe; write only to vault + claude-config.
    `mcp__program-clerk__read_file{path: "projects/agent-workflow/queue.md"}` — you need this file's content in step 3 anyway, so the read doubles as the check. Fallback if that tool is absent from your registry (pre-0.1.0 adapter, or a host that has not restarted since it published):
 
    ```bash
-   vault-curl /vault/projects/agent-workflow/queue.md -s -o /dev/null -w "%{http_code}\n"
+   vault-curl /notes/projects/agent-workflow/queue.md -s -o /dev/null -w "%{http_code}\n"
    ```
 
-   `not_found` / 404 → the scaffolding is missing. Stop and tell the user to run the migration (`projects/agent-workflow/` scaffold) before retrying. Don't auto-create — the project carries decisions that should be authored deliberately.
+   `notFound` / 404 → the scaffolding is missing. Stop and tell the user to run the migration (`projects/agent-workflow/` scaffold) before retrying. Don't auto-create — the project carries decisions that should be authored deliberately.
 
 2. **Scan.** Run the scanner with the user's args:
 
@@ -133,7 +133,7 @@ Read all three to dedupe; write only to vault + claude-config.
    | `gate_gaps` — a session wrote a gate spelling that waits on one | an alert naming the item: a real use ends its wait, so place the item in its project's plan; a gate test or a fixture is listed and dismissed (`references/scan-fields.md`) |
    | `multi_release` — two releases within 24 hours | a proposal for vault `projects/<name>/feedback.md` when the fix is project-shaped (local-link workflow for its satellites); `CLAUDE.md` / [[topics/semver-and-release-cadence]] when it is a cadence rule |
 
-   A rule for a project's `feedback.md` is proposed, never written: only a person writes a project's rules note, and the server refuses an agent's write there with 403 `person_only`. The proposal follows [[topics/project-feedback-md-convention]] § When to create or extend: a new rule is a proposal under a heading of its own, and a change to a rule sends its section's `hash` from `read_section` as `base_hash` and goes in its heading or first sentence, the parts the session-start digest shows, checked against the digest's `omitted` count.
+   A rule for a project's `feedback.md` is proposed, never written: only a person writes a project's rules note, and the server refuses an agent's write there with 403 `personOnly`. The proposal follows [[topics/project-feedback-md-convention]] § When to create or extend: a new rule is a proposal under a heading of its own, and a change to a rule sends its section's `hash` from `read_section` as `baseHash` and goes in its heading or first sentence, the parts the session-start digest shows, checked against the digest's `omitted` count.
 
 6. **Write the report.** Path: `projects/agent-workflow/reports/YYYY-MM-DD.md`. If that exact path already exists (another machine's run, or a re-run, on the same day), append `-HHMM` → `YYYY-MM-DD-HHMM.md` rather than clobbering the earlier run: transcripts are local-only, so each host's run is distinct content, not a redundant overwrite. The machine, the short hostname (`hostname -s`), goes in the title and in the frontmatter as `host:`, never in the path, since report names reach public code as citations (Eugene, 2026-10-14). Reports named before that day keep their `-<host>` names. Write it with `mcp__program-clerk__write_file{path, frontmatter, body}` — it takes frontmatter as a JSON object and serializes the YAML server-side, which is what keeps the date fields from shadowing (fallback: the `vault-curl` JSON-PUT path, same reason). Body shape:
 

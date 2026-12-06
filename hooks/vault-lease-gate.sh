@@ -97,7 +97,7 @@ lookup() {
   code=${raw##*$'\n'}
   resp=${raw%$'\n'*}
   [[ $code == 200 ]] || return 1
-  parsed=$(jq -r '(.items[0] // {}) | "\(.holder // "")\n\(.holder_kind // "")"' \
+  parsed=$(jq -r '(.items[0] // {}) | "\(.holder // "")\n\(.holderKind // "")"' \
     <<<"$resp" 2>/dev/null) || return 1
   holder=$(head -n1 <<<"$parsed")
   kind=$(tail -n1 <<<"$parsed")
@@ -118,7 +118,7 @@ A person's lease is never preempted and never expires, so taking work from it is
 Ask before touching this working tree. If you have work for it, put it in a disposable worktree
 and file a handoff addressed to the repository:
 
-  handoff_create({idempotency_key, project, to: "$resource", kind, ref, from, body})
+  handoff_create({idempotencyKey, project, to: "$resource", kind, ref, from, body})
 EOF
     exit 2
   fi

@@ -18,7 +18,7 @@ export XDG_RUNTIME_DIR=$work VAULT_RETRY_DELAYS='0.05 0.05'
 . "$HERE/lib/vault-retry.sh"
 marker=$vault_retry_marker
 
-# Each path answers its script in turn, the last answer repeated: "503:tenant_unavailable" is a 503
+# Each path answers its script in turn, the last answer repeated: "503:tenantUnavailable" is a 503
 # whose body names that code, "503" a body with no code, as the balancer's.
 cat >"$work/server.mjs" <<'EOF'
 import http from 'node:http';
@@ -40,14 +40,14 @@ const server = http.createServer((req, res) => {
 server.listen(0, '127.0.0.1', () => process.stdout.write(`${server.address().port}\n`));
 EOF
 scripts='{
-  "/w-unreached": ["503:tenant_unavailable", "200"],
-  "/w-maybe": ["503:database_unavailable", "200"],
+  "/w-unreached": ["503:tenantUnavailable", "200"],
+  "/w-maybe": ["503:databaseUnavailable", "200"],
   "/w-gateway": ["502", "200"],
   "/w-implied": ["502", "200"],
-  "/r-maybe": ["503:database_unavailable", "200"],
+  "/r-maybe": ["503:databaseUnavailable", "200"],
   "/r-gateway": ["502"],
   "/r-again": ["502", "200"],
-  "/w-hidden": ["503:tenant_unavailable", "200"]
+  "/w-hidden": ["503:tenantUnavailable", "200"]
 }'
 node "$work/server.mjs" "$work/requests" "$scripts" >"$work/port" 2>/dev/null &
 server=$!
@@ -60,7 +60,7 @@ out=$(vault_retry -s -X POST -d '{}' "$base/w-unreached"); rc=$?
 [[ $rc -eq 0 && $out == '{"ok":true}' && $(count /w-unreached) -eq 2 ]] && ok ||
   bad "a write refused with a code that applied nothing goes again (rc=$rc out=$out sent=$(count /w-unreached))"
 out=$(vault_retry -s -X POST -d '{}' "$base/w-maybe")
-[[ $(count /w-maybe) -eq 1 && $out == *database_unavailable* ]] && ok ||
+[[ $(count /w-maybe) -eq 1 && $out == *databaseUnavailable* ]] && ok ||
   bad "a write that may have applied is answered at once (sent=$(count /w-maybe))"
 vault_retry -s -X POST -d '{}' "$base/w-gateway" >/dev/null
 [[ $(count /w-gateway) -eq 1 ]] && ok || bad "a write's 502 is answered at once (sent=$(count /w-gateway))"

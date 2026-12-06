@@ -18,7 +18,7 @@ would drift from the bundle the first time the bundle changes.
   the compliance checklist (inventory order), the application-cadence rule,
   the deviation policy, the project list, adoption snapshots. Read it FIRST:
   `mcp__program-clerk__read_file{path: "topics/fleet-conventions-bundle.md"}`
-  (fallback: `vault-curl /vault/topics/fleet-conventions-bundle.md -s`). Sister repos may
+  (fallback: `vault-curl /notes/topics/fleet-conventions-bundle.md -s`). Sister repos may
   themselves be behind — never infer the standard from a sister; when a
   sister is the sanctioned copy source for a config file, the bundle says so.
 - **`projects/<name>/decisions.md`** — the audited project's documented

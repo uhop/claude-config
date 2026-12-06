@@ -12,24 +12,24 @@ alone:
 
 ```bash
 vault-curl /leases/claim -X POST -H 'Content-Type: application/json' \
-  --data-binary '{"holder": "<host>/<session>", "resources": ["note:<path>", "note:<folder>/"], "ttl_seconds": 1800}'
+  --data-binary '{"holder": "<host>/<session>", "resources": ["note:<path>", "note:<folder>/"], "ttlSeconds": 1800}'
 ```
 
-**Always send `ttl_seconds`,** sized to the run: a batch with none holds for
+**Always send `ttlSeconds`,** sized to the run: a batch with none holds for
 the lease's four hours, so a crashed pass would keep its notes that long. The
 batch is partial: `claimed` is what you got, `held` lists each resource
 another lease holds, with its holder and expiry; work on what you got and
-skip the rest. Keep the `claim_token`, pass it to your own moves, supersedes,
+skip the rest. Keep the `claimToken`, pass it to your own moves, supersedes,
 and deletes of those notes, renew with `POST /leases/renew` and `{holder,
-claim_token, ttl_seconds}` when a run outlasts its TTL, and release with
-`POST /leases/release` and `{holder, claim_token}` when the pass ends. The
-raw inbox's `ready` list and lint's `unenriched_records` already leave
+claimToken, ttlSeconds}` when a run outlasts its TTL, and release with
+`POST /leases/release` and `{holder, claimToken}` when the pass ends. The
+raw inbox's `ready` list and lint's `unenrichedRecords` already leave
 leased notes out, so read a worklist before you lease, never after.
 The plugin's `/sweep` scripts and `reorg-batch.mjs` lease for you; `/ingest`
 and the duplicate merge lease by hand (their procedures say where). Until the adapter's release after 11e-5, the batch form is REST
 only: `lease_claim` takes one `resource`.
 
-**A 409 `claimed_by_other` on a move, supersede, or delete** means another
+**A 409 `claimedByOther` on a move, supersede, or delete** means another
 pass holds that note, or, on a move or a supersede's archive slot, the path
 the note would arrive at (server from 2026-10-21, vault-storage D396;
 `details.item` names the lease's resource, or a work claim's item). Leave
@@ -46,10 +46,10 @@ an agent's key.
 deploy: the server restarts briefly. From adapter 0.18.0 (vault-storage D457,
 D459) a connection never made (refused, timed out, no route or name server)
 is repeated whatever the method, the waits doubling from a quarter second to
-16 s, for two minutes, and the hosted front's 503 `tenant_unavailable` and
-`verification_unavailable`, which applied nothing, are waited out the same
+16 s, for two minutes, and the hosted front's 503 `tenantUnavailable` and
+`verificationUnavailable`, which applied nothing, are waited out the same
 way, so a restart, or a reboot of about a minute, passes unseen. From adapter
-0.19.0 a `tenant_unavailable` whose `details.reason` is `database`, a request
+0.19.0 a `tenantUnavailable` whose `details.reason` is `database`, a request
 that reached no database, is waited out for ten minutes, the time a resize of
 the database takes (vault-storage D491). Once one
 call has waited the two minutes out, later calls try once until the vault
@@ -64,7 +64,7 @@ adapter before 0.18.0 repeats only a refused connection, every half second
 for eight seconds, and one before 0.12.0 reports every case as `network
 error: fetch failed`: treat a failed write there as possibly applied.
 
-**A 400 `secret_detected` means the write carried something key-shaped**
+**A 400 `secretDetected` means the write carried something key-shaped**
 (server from 2026-10-08, vault-storage D171): `details.found` names each find
 as `{field, line, kind}`, never the value. `field` is a JSON pointer into the
 body, `body` for a raw one, `path` for the note path or other path the request
@@ -75,36 +75,36 @@ Eugene's call, never yours**, as `git commit --no-verify` is for the dotfiles
 hook: an override you send on your own judgment stores a value you may have
 misread as a fake. So stop, tell him which field, line, and kind were refused and
 why you believe it is a fake, and send the override only on his word for
-that write. On his word, pass `allow_secret: true` to that one call (adapter ≥
+that write. On his word, pass `allowSecret: true` to that one call (adapter ≥
 0.16.0, on every tool that sends a body). An older adapter refuses the argument
-as undeclared, so there use the `POST /vault/edit` or `PUT /vault/{path}`
+as undeclared, so there use the `POST /notes/edit` or `PUT /notes/{path}`
 fallback through `vault-curl` with `-H 'X-Program-Clerk-Allow-Secret: 1'`.
-**A 400 `unscannable_content`** (server from 2026-10-09, vault-storage D179)
+**A 400 `unscannableContent`** (server from 2026-10-09, vault-storage D179)
 is the same refusal for a handoff artifact the server cannot read, a bundle
 or a patch's binary hunk (kinds `bundle`, `binary-hunk`), and the same rule
-holds: send a text patch, or ask Eugene before `allow_secret`.
+holds: send a text patch, or ask Eugene before `allowSecret`.
 
 **Never rewrite a whole document to change one frontmatter key.** That is the
 single most common reason an agent reaches for a full-document write, and it is
 the highest-risk way to do the lowest-risk edit. Use the atomic FM patch —
-`patch_fm({record_id, ops: [{op: "add", path: "/related", value:
+`patch_fm({recordId, ops: [{op: "add", path: "/related", value:
 "[[projects/x/queue-archive]]"}]})`, or on a pre-0.1.0 adapter:
 
 ```bash
-vault-curl /sections/<record_id>/fm -X PATCH -H 'Content-Type: application/json' \
+vault-curl /sections/<recordId>/fm -X PATCH -H 'Content-Type: application/json' \
   --data-binary '{"ops": [{"op": "add", "path": "/related", "value": "[[projects/x/queue-archive]]"}]}'
 ```
 
 One op per array member; `add` is idempotent on an existing member. The response
 echoes the resulting array, so the effect is visible without a re-read. Get the
-`record_id` from `list_pieces({file_prefix: "<path>"})`. Note the id is a *record* id, not a path.
+`recordId` from `list_pieces({filePrefix: "<path>"})`. Note the id is a *record* id, not a path.
 
 **Conditional writes from an MCP read** work as of adapter 0.1.0:
-`read_file({path, include_etag: true})` returns `{path, etag, composed,
-content}`, and that `etag` goes straight back as `expected_etag` on
+`read_file({path, includeEtag: true})` returns `{path, etag, composed,
+content}`, and that `etag` goes straight back as `expectedEtag` on
 `write_file` / `update_piece` — the write lands only if nobody
-else wrote in between, otherwise 412 `precondition_failed` with
-`details.current_etag` to re-read and retry against. `composed: true` marks an
+else wrote in between, otherwise 412 `preconditionFailed` with
+`details.currentEtag` to re-read and retry against. `composed: true` marks an
 atomized-folder view with no single file behind it; edit its pieces instead.
 On a pre-0.1.0 adapter the read carries no tag at all, so there is nothing to
 seed a conditional write with — use `vault-put --replace`/`--append` there,

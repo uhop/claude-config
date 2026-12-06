@@ -51,7 +51,7 @@ const server = http.createServer((req, res) => {
 server.listen(0, '127.0.0.1', () => process.stdout.write(`${server.address().port}\n`));
 JS
 answer() { printf '%s' "$1" >"$work/answers.json"; }
-answer '{"brief":{"workflow":{"active":false,"clarify_pending":0}},"workflowTotal":0,"items":["A."]}'
+answer '{"brief":{"workflow":{"active":false,"clarifyPending":0}},"workflowTotal":0,"items":["A."]}'
 node "$work/server.mjs" "$work" >"$work/port" 2>/dev/null &
 server=$!
 for _ in $(seq 50); do [[ -s $work/port ]] && break; sleep 0.1; done
@@ -62,12 +62,12 @@ runit
 [[ $rc -eq 0 && -z "$out" ]] && ok || bad "nothing to say prints nothing (rc=$rc out=$out)"
 grep -q 'GET /system/resume-brief?project=p ' "$work/requests" && ok || bad "asks the brief for the cwd project: $(cat "$work/requests")"
 
-answer '{"brief":{"workflow":{"active":false,"clarify_pending":3}},"workflowTotal":1,"items":["A.","F SHIPPED 2026-07-29."]}'
+answer '{"brief":{"workflow":{"active":false,"clarifyPending":3}},"workflowTotal":1,"items":["A.","F SHIPPED 2026-07-29."]}'
 runit
 [[ $rc -eq 0 && "$out" == "[pc] fleet: agent-workflow Active non-empty; 3 to /clarify; queue hygiene 1: \"F SHIPPED 2026-07-29.\": completion marker 'SHIPPED' on an open item; archive it" ]] && ok ||
   bad "all three on one line (rc=$rc out=$out)"
 
-answer '{"brief":{"workflow":{"active":true,"clarify_pending":0}},"workflowTotal":0,"items":[]}'
+answer '{"brief":{"workflow":{"active":true,"clarifyPending":0}},"workflowTotal":0,"items":[]}'
 : >"$work/requests"
 runit
 [[ "$out" == "[pc] fleet: agent-workflow Active non-empty" ]] && ok || bad "the server's own Active flag (out=$out)"

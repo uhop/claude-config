@@ -114,7 +114,7 @@ test('fleet-status --cwd in a worktree reads its main checkout’s project', asy
     {PROGRAM_CLERK_PLUGIN_ROOT: plugin}
   );
   assert.ok(
-    urls.some(url => url.includes('projects/main-name/')),
+    urls.some(url => url.includes('project=main-name')),
     urls.join('\n')
   );
   assert.ok(!urls.some(url => url.includes('other-name')), urls.join('\n'));

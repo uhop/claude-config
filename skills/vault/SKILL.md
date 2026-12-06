@@ -50,8 +50,8 @@ rewriting one.
 **Keep the enrichment current in the same write** (server from 2026-09-27,
 D74; adapter ≥ 0.11.0). `append`, `replace`,
 `replace_section`, `remove_item`, and `insert_item` take an
-optional `agent` patch, and `move_item` takes `from_agent` and
-`to_agent`: the fields given are merged over the stored `agent:` block and
+optional `agent` patch, and `move_item` takes `fromAgent` and
+`toAgent`: the fields given are merged over the stored `agent:` block and
 the block is stamped current for the new body, so the edit files no stale
 suggestion of its own. The server's backstop still files one after ten body
 writes under one summary text, or a week with one (vault-storage D284, kept
@@ -62,13 +62,13 @@ summary is still true after the edit, as on an append to a rolling note
 (queue, archive, decisions, learnings, stack, feedback) of more entries of
 the kind it describes; pass `agent: {summary: "…"}` when your text opens
 something the summary does not cover. **A move or removal out of a note
-always restates its summary** (`from_agent: {summary}` on `move_item`,
+always restates its summary** (`fromAgent: {summary}` on `move_item`,
 `agent: {summary}` on `remove_item`), since the item leaving is often
 what the summary names as next, in flight, or open; the server refuses a
 patch there without a new summary, the stored one sent back included, with a
-400 `summary_required` (server from 2026-10-17, vault-storage D283), and
+400 `summaryRequired` (server from 2026-10-17, vault-storage D283), and
 leaving the patch out marks the summary stale for the sweep instead. **For
-several moves out of one note in a row, leave `from_agent` out on all but
+several moves out of one note in a row, leave `fromAgent` out on all but
 the last and restate on the last:** the summary you would write at the first
 move is often already true after the second, and the server refuses it sent
 again, so writing it early leaves you nothing honest to send later (D287).
@@ -81,24 +81,24 @@ and a subject added when the new entries open one, never a clause per
 write. Every resume ships a project's summaries and every write rewrites
 its note's, and two decision and learnings summaries that grew a clause an
 arc reached 10,000 characters. `/system/lint` counts a summary past 3,000
-characters as `oversized_summaries`; restate one you meet in the rolling
+characters as `oversizedSummaries`; restate one you meet in the rolling
 form on your next write to its note, and `/sweep` restates the ones
 the lint lists. A patch without a summary over a summary that was
 already stale before your edit leaves the block stale, and the answer carries
-`agent_stale: true` (server from 2026-10-01, vault-storage D133): read that
+`agentStale: true` (server from 2026-10-01, vault-storage D133): read that
 summary, and restate it as `summary` if it holds or leave it for the sweep.
 On a note without an `agent:` block, `agent: {}` acts as if left out and
 the write lands (server from 2026-10-29, vault-storage D545). An older
-server answers 409 `no_enrichment`, so send the write again without the
+server answers 409 `noEnrichment`, so send the write again without the
 patch. A patch naming fields there needs a summary (409
-`no_enrichment`). An older server refuses
+`noEnrichment`). An older server refuses
 the field with a 400 for an unknown body field; drop it there. An adapter
 before 0.11.0 accepts `agent` and drops it without a word (it does not
 declare it, and only 0.11.0 refuses undeclared arguments), so the note stays
-stale: there, the same field goes in the `POST /vault/edit` or
-`/vault/move-item` body through `vault-curl`.
+stale: there, the same field goes in the `POST /notes/edit` or
+`/notes/move-item` body through `vault-curl`.
 
-**A write refused 403 `storage_full`** (vault-storage D270): the account's notes
+**A write refused 403 `storageFull`** (vault-storage D270): the account's notes
 are at its limit on stored text, and nothing was written. Tell your person the
 `usedBytes` and `limitBytes` its `details` carry; never delete or shrink notes to
 make room. Writes that add no text, deletes, and reads still work.

@@ -19,15 +19,15 @@ found by opening the repository by hand.
 
 Per repository, all read-only through `gh api`:
 
-- **Security advisories** — `state`, `cve_id`, `severity`, `published_at`. GitHub exposes no
-  "CVE requested" flag; the trackable event is `cve_id` flipping from `null` on a known GHSA.
+- **Security advisories** — `state`, `cveId`, `severity`, `publishedAt`. GitHub exposes no
+  "CVE requested" flag; the trackable event is `cveId` flipping from `null` on a known GHSA.
 - **Issues, PRs, discussions, and movement on them** — new items, state changes (open, closed,
   merged), comments (with who commented last), reactions on the item and on its comments. Bot
   authors are flagged, not dropped: a GitHub App (`dependabot[bot]`, typed `Bot`) and, since
   2026-09-14, the legacy bot accounts that are plain users (`snyk-bot`, `gitter-badger`, and a few
   more in the script's `LEGACY_BOTS`); discussions carry the flag too. Since 2026-09-14 each item also stores
-  its `assignees` and whether the collecting account (the snapshot's `gh_user`) answered it:
-  `owner_commented` (a comment anywhere in the thread) and `owner_reacted` (a reaction on the item
+  its `assignees` and whether the collecting account (the snapshot's `ghUser`) answered it:
+  `ownerCommented` (a comment anywhere in the thread) and `ownerReacted` (a reaction on the item
   itself), each `null` when the run could not tell — a comment scan past the cap, a failed read.
   For an issue or PR the reaction costs one extra read, made only for an open item with any
   reactions; for a discussion the GraphQL query answers both (`viewerDidAuthor`,
@@ -46,8 +46,8 @@ Per repository, all read-only through `gh api`:
   conclusion of the default branch's newest commit with a workflow run that isn't Dependabot's
   updater (those run as `event: dynamic` and are often the newest run) or a fork's pull request
   from a branch of the same name. A pull request merged into the default branch after that run
-  stands in with its runs on its final commit, and `ci.pull_request` names it (`number`,
-  `merged_at`): a repository that tests pull requests alone (vault-storage since its D169) has no
+  stands in with its runs on its final commit, and `ci.pullRequest` names it (`number`,
+  `mergedAt`): a repository that tests pull requests alone (vault-storage since its D169) has no
   run of its own on the branch. A commit's runs read as one: each workflow's newest run counts,
   and one that did not succeed wins, so a passing style check never hides failing tests. With no
   run found, `ci` is null: a repository with no active `.github/workflows/` file has no CI, while
@@ -109,7 +109,7 @@ WORK=$(mktemp -d)
   project holds one GitHub baseline, so a declaration whose project already collects another
   repository is left out with a line on stderr.
 - A stored baseline of another repository (the project moved) counts as none: the run is a first
-  run, and its entry carries `replaced_baseline` with the old repository.
+  run, and its entry carries `replacedBaseline` with the old repository.
 - `--show` prints the full text view after collecting: one block per repository — stars, forks,
   watchers, open counts, CI; alert counts; every advisory with its CVE or `no CVE`; open issues,
   PRs, and discussions with author, comments, reactions, and the last commenter; the latest
@@ -139,8 +139,8 @@ WORK=$(mktemp -d)
   standing npm numbers per published package, heaviest first, with the week's shares of the
   latest major and the latest version; the major's cell is empty when it holds every download.
 - `--since-days N` (default 30) sets the window for closed items on a first run; afterwards the
-  window is the baseline's `collected_at`. Open items are read in full every run, because a
-  reaction doesn't bump `updated_at`.
+  window is the baseline's `collectedAt`. Open items are read in full every run, because a
+  reaction doesn't bump `updatedAt`.
 - `--jobs N` (default 6, 1 to 16) sizes the pool that collects repositories concurrently
   (2026-09-05). Every `gh api` call is a process plus a TLS handshake, so the fleet of 51 took
   5m52s of wall clock for 1m23s of CPU when it ran sequentially; with the default pool the fleet
@@ -188,7 +188,7 @@ stored views render.
    need to know:
 
    ```bash
-   jq 'if .skipped then {skipped, reason, repo} else {totals, repos: [.repos[] | {repo, project, first_run, summary, errors, events}]} end' "$WORK/github.json"
+   jq 'if .skipped then {skipped, reason, repo} else {totals, repos: [.repos[] | {repo, project, firstRun, summary, errors, events}]} end' "$WORK/github.json"
    ```
 
    `--cwd` and `--repo` write a skipped repository (not github.com, no remote, private and not
@@ -199,7 +199,7 @@ stored views render.
    A repository with `error` set could not be read at all (renamed, deleted, or unreachable);
    `errors` lists partial failures inside an otherwise good read (one endpoint, one item's
    comments). Report both.
-3. For a `first_run: true` repository, report the snapshot summary in one line — open items,
+3. For a `firstRun: true` repository, report the snapshot summary in one line — open items,
    stars, forks, published advisories without a CVE — and file nothing. The baseline is the
    deliverable of a first run.
 4. For every other repository, surface **every** event with full detail (for a pickup, the Program Clerk plugin does this mechanically: it lists what moved under `Outside`
@@ -286,7 +286,7 @@ you write the body:
 - **Body = the pre-review**, in this order: what changed (the event lines, with URLs); how
   meaningful it is; your opinion; proposed actions; and, when a reply is warranted, a paste-ready
   draft response in its own fenced block per `topics/paste-ready-markdown-for-markdown-systems`.
-  End with `Last seen: <collected_at>`. Preserve the prose on an update — the item accrues.
+  End with `Last seen: <collectedAt>`. Preserve the prose on an update — the item accrues.
 - **Write the body at column 0; the script indents it.** Every line after the first is indented
   by two spaces (blank lines stay blank), so bullets, a numbered list, and a fenced draft stay
   inside the one item: the queue convention counts every column-0 bullet as an item, and a body
@@ -301,12 +301,12 @@ you write the body:
 The baselines are two data files per project (vault-storage 10g-2, question 228):
 `projects/<name>/data/github.json`, the collected snapshot (metadata counts, advisories, open and
 recently updated items, discussions, fork logins, releases, alert counts, the last CI run, and
-`collected_at`), and `projects/<name>/data/packages.json`, the packages snapshot
-(`{collected_at, graph, packages: [{name, repo, published, npm, fleet}]}`, arrays of scalars on
+`collectedAt`), and `projects/<name>/data/packages.json`, the packages snapshot
+(`{collectedAt, graph, packages: [{name, repo, published, npm, fleet}]}`, arrays of scalars on
 one line). `commit` replaces each whole with `PUT /data/{path}`, and leaves one whose text would
 not change. Before that server they were the `## GitHub` and `## Packages` sections of
 `projects/<name>/state.md`; the server takes a section into its file at a start, when the file is
-missing or older by `collected_at`, and cuts both from the note. A copy of this script that still
+missing or older by `collectedAt`, and cuts both from the note. A copy of this script that still
 reads `state.md` finds no baseline there and reads every repository as a first run, so update
 claude-config on a host before collecting from it.
 
@@ -317,7 +317,7 @@ baseline.
 The stored runs are the second store, written by `commit` for every run that carried events
 (and every fleet run): one JSON line per run and project in the project's data file of the month
 it was collected in, `projects/<name>/data/github-runs/<YYYY-MM>.jsonl`, each
-`{collected_at, mode, gh_user, totals, repos: [{repo, project, first_run, since, events, summary, errors}]}`
+`{collectedAt, mode, ghUser, totals, repos: [{repo, project, firstRun, since, events, summary, errors}]}`
 with that project's entries, events only, no snapshots, and every run kept (vault-storage D763;
 before it, whole runs in `projects/agent-workflow/data/fleet-runs/`, which the server still
 reads). `show --fleet` and `show --repo` read the runs the server joins back
@@ -331,26 +331,26 @@ through `playbash_local` (since 2026-10-10; a hostname test in the template befo
 
 ## Output shape
 
-The digest is `{collected_at, mode, gh_user, repos, totals}`; each entry in `repos` is
-`{repo, project, first_run, collected_at, events, summary, errors, snapshot}` or, when the
+The digest is `{collectedAt, mode, ghUser, repos, totals}`; each entry in `repos` is
+`{repo, project, firstRun, collectedAt, events, summary, errors, snapshot}` or, when the
 repository could not be read, `{repo, project, error, events: [], summary}`. The packages pass
-adds `packages` (the `## Packages` snapshot) and `packages_first_run` to the entry of the
+adds `packages` (the `## Packages` snapshot) and `packagesFirstRun` to the entry of the
 project the packages belong to; a fleet run adds an entry marked `github: false` for a project
 with published packages and no public fleet repository (the heya packages, `koa-compress`),
 which the brief counts for its counters but never as a repository. `totals.packages` counts the
 published packages, and failures of the pass as a whole (`fleet-deps`, the npm search) arrive in
-`package_errors`. A `--packages-only` digest carries `packages_only: true`, and so does its run
+`packageErrors`. A `--packages-only` digest carries `packagesOnly: true`, and so does its run
 record, which the stored views leave out of the fleet size. Event kinds:
 
 | Kind | Meaning |
 | --- | --- |
-| `advisory.new`, `advisory.cve_assigned`, `advisory.state`, `advisory.updated` | An advisory appeared, got its CVE, changed state, or changed otherwise |
-| `issue.*`, `pr.*`, `discussion.*` with `.new`, `.state`, `.comments`, `.reactions`, `.updated` | An item appeared, changed state, gained comments (`delta`, `last_comment`), gained or lost reactions, or changed in another way (labels, edits) |
+| `advisory.new`, `advisory.cveAssigned`, `advisory.state`, `advisory.updated` | An advisory appeared, got its CVE, changed state, or changed otherwise |
+| `issue.*`, `pr.*`, `discussion.*` with `.new`, `.state`, `.comments`, `.reactions`, `.updated` | An item appeared, changed state, gained comments (`delta`, `lastComment`), gained or lost reactions, or changed in another way (labels, edits) |
 | `fork.new`, `fork.removed`, `forks.count` | A fork by `login`; the count alone when the list could not be read |
 | `watcher.new`, `watcher.removed`, `watchers.count` | A watcher by `login` (2026-09-05); the count alone when the list could not be read or the baseline predates the list |
 | `stars.count`, `star.new`, `star.removed` | Count deltas; per-login events only with `--star-logins` |
 | `release.new`, `release.published` | A release object appeared or left draft |
-| `alerts.dependabot`, `alerts.code_scanning` | The open alert count moved |
+| `alerts.dependabot`, `alerts.codeScanning` | The open alert count moved |
 | `ci.conclusion` | The default branch's last run conclusion changed, a merged pull request's run counting as the branch's |
 | `package.dependents` | A package's deps.dev direct dependents count moved (`package`, `from`, `to`, `delta`); downloads raise no event, since small counts are mirror traffic and large ones move with the registry |
 
@@ -358,13 +358,13 @@ Every event carries `kind` and `repo`; item events carry `number`, `title`, `aut
 `url`. An item that is not in the baseline but predates it comes as `.updated` with
 `note: "not in baseline"`, not as `.new`. `.new` and those `.updated` events carry `excerpt` — the
 first meaningful line of the body, Markdown links reduced to their text, HTML comments dropped,
-at most 120 characters — and `.comments` events carry `last_comment: {author, at, excerpt}`;
+at most 120 characters — and `.comments` events carry `lastComment: {author, at, excerpt}`;
 snapshot items and discussions store the same two fields.
 
 ## Limits worth knowing
 
 - Comments are scanned per item for the 60 items with the most comments per run
-  (`summary.comment_scan` is `capped` past that); reactions on comments of the rest are not
+  (`summary.commentScan` is `capped` past that); reactions on comments of the rest are not
   compared that run.
 - A reaction on a closed item older than the window is invisible until something else bumps the
   item.
@@ -404,5 +404,5 @@ snapshot items and discussions store the same two fields.
   packages keep their npm numbers and lose only their relations for that run.
 - Network access to `api.npmjs.org`, `registry.npmjs.org`, and `api.deps.dev` — no keys.
 - `PROGRAM_CLERK_URL` and `PROGRAM_CLERK_KEY`, or the old `VAULT_API_URL` and `VAULT_API_TOKEN` —
-  the baseline, the queue items, and the digest (server ≥ 2026-07-24 for `POST /vault/edit`).
+  the baseline, the queue items, and the digest (server ≥ 2026-07-24 for `POST /notes/edit`).
 - `jq` — reading the digest in the procedure; the script itself doesn't need it.

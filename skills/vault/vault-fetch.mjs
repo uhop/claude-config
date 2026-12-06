@@ -38,10 +38,10 @@ const NO_SUCH_HOST = 'ENOTFOUND';
 
 // A pool server's 503s that applied nothing; the balancer's own carries no code of ours.
 const APPLIED_NOTHING = new Set([
-  'tenant_unavailable',
-  'verification_unavailable',
-  'writes_paused',
-  'data_busy'
+  'tenantUnavailable',
+  'verificationUnavailable',
+  'writesPaused',
+  'dataBusy'
 ]);
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
