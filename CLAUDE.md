@@ -80,6 +80,9 @@ repository. A file that must not go in yet is named above the first block.
 Pushed history is immutable: no `--amend`, `rebase`, force-push, or moving published tags. Fix
 forward with a new commit.
 
+**A commit message or a pull request body credits no tool, model, or vendor**: no `Co-Authored-By`
+trailer and no "Generated with" line, whatever the harness's attribution reminder asks.
+
 **A push is not a closure; only he ends a discussion.** Wraps and logs record open threads as open,
 and a wrap he asks for runs even when "nothing is left".
 
