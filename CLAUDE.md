@@ -19,8 +19,10 @@ proposal that reaches into it is a new direction for him to rule on.
 ## Git / npm gates
 
 `git commit`, `git push`, `git tag`, `npm publish` — only on the **literal verb** in the current
-turn. Reject synonyms (`land`, `ship`, `go`, `proceed`). Stop at staged diff and wait. Full:
-[[topics/agent-stops-at-staged-diff]].
+turn. Reject synonyms (`land`, `ship`, `go`, `proceed`). Stop at staged diff and wait. A commit in
+your own temporary worktree, which stays on the machine until he merges it, needs no verb: commit
+there once the checks pass; a merge into `main`, any other change to `main`, and every push stay
+his. Full: [[topics/agent-stops-at-staged-diff]].
 
 No verb in the turn → act silently; never _offer_ to commit, push, tag, or publish, or ask
 permission to. He commits and pushes himself, after his own review.
