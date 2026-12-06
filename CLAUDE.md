@@ -176,6 +176,10 @@ the open notes that cite it.
   throws, keep only the classes a caller distinguishes.
 - **An error response is a unified JSON envelope, never a blob; a client's decode option shapes
   successes only.**
+- **Every API we build names its JSON fields and codes in camelCase**, a format of our own included
+  (a collector's stored records, a payload). Names a standard fixes (OAuth's, RFC 9728's) and the
+  keys inside data a caller writes keep their spelling. A sweep for leftovers greps every `_` in
+  what the API sends and its clients read, and keeps each one only with a reason.
 - **A program reports every missing required setting, together.** Name each in a single error.
 - **The docs are the spec; a test that contradicts them is the bug.** When a change turns a test
   red, read what the documentation, the stated contract, and the language spec promise: fix a test
