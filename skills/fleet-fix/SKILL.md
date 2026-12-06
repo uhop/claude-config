@@ -17,7 +17,7 @@ would drift from the bundle the first time the bundle changes.
 - **`topics/fleet-conventions-bundle`** — the umbrella note: numbered slices,
   the compliance checklist (inventory order), the application-cadence rule,
   the deviation policy, the project list, adoption snapshots. Read it FIRST:
-  `mcp__program-clerk__read_file{path: "topics/fleet-conventions-bundle.md"}`
+  `mcp__plugin_program-clerk_program-clerk__read_file{path: "topics/fleet-conventions-bundle.md"}`
   (fallback: `vault-curl /notes/topics/fleet-conventions-bundle.md -s`). Sister repos may
   themselves be behind — never infer the standard from a sister; when a
   sister is the sanctioned copy source for a config file, the bundle says so.

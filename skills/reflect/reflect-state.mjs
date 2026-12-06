@@ -41,7 +41,7 @@ const fail = (code, message) => {
   process.exit(code);
 };
 
-const {base, token, problem} = vaultSettings();
+const {base, token, problem} = await vaultSettings();
 if (problem) fail(2, problem);
 
 const extras = {};

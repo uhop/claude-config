@@ -18,7 +18,7 @@ ok()   { ((++pass)); }
 bad()  { ((++fail)); printf 'FAIL  %s\n' "$1"; }
 
 work=$(mktemp -d)
-export XDG_CACHE_HOME="$work/cache" PROGRAM_CLERK_KEY=pck VAULT_RETRY_DELAYS='0.05 0.05'
+export XDG_CACHE_HOME="$work/cache" XDG_STATE_HOME="$work/state" PROGRAM_CLERK_KEY=pck VAULT_RETRY_DELAYS='0.05 0.05'
 # run <payload-json> [env...]; sets rc, out (stdout), err (stderr)
 run() {
   local payload="$1"; shift
@@ -38,12 +38,13 @@ ME1="$(hostname -s)/${S1:0:8}"
 # resources nothing; a status in $work/status, when present, answers every request instead.
 cat >"$work/server.mjs" <<'JS'
 import http from 'node:http';
-import {existsSync, readFileSync, appendFileSync} from 'node:fs';
+import {existsSync, readFileSync, appendFileSync, writeFileSync} from 'node:fs';
 const [dir, res] = process.argv.slice(2);
 const server = http.createServer((req, out) => {
   req.resume();
   req.on('end', () => {
     appendFileSync(`${dir}/requests`, `${req.method} ${req.url}\n`);
+    writeFileSync(`${dir}/auth`, req.headers.authorization ?? '');
     const status = existsSync(`${dir}/status`) ? Number(readFileSync(`${dir}/status`, 'utf8')) : 200;
     if (status !== 200) {
       out.writeHead(status, {'content-type': 'application/json'});
@@ -90,6 +91,18 @@ run "$(bash_payload "command sed -i 's/a/b/' $W/a.txt" /tmp "$S2")"
 [[ $rc -eq 2 && "$err" == *"held by $ME1"* && "$err" == *"to: \"$RES\""* ]] && ok ||
   bad "a write into a held checkout must block, naming the holder and the handoff address (rc=$rc err=$err)"
 [[ -z "$(grep -v '^GET ' "$work/requests")" ]] && ok || bad "the hook sends lookups only: $(cat "$work/requests")"
+[[ $(<"$work/auth") == 'Bearer pck' ]] && ok || bad "with no key file, the variable's key is sent ($(<"$work/auth"))"
+# The plugin's key file, which it renews, comes first; with it, the variable is not needed.
+mkdir -p "$XDG_STATE_HOME/program-clerk" && printf 'file-key\n' >"$XDG_STATE_HOME/program-clerk/key"
+fresh
+run "$(bash_payload "command sed -i 's/a/b/' $W/a.txt" /tmp "$S2")"
+[[ $rc -eq 2 && $(<"$work/auth") == 'Bearer file-key' ]] && ok ||
+  bad "the key file wins over the variable (rc=$rc auth=$(<"$work/auth"))"
+fresh
+run "$(bash_payload "command sed -i 's/a/b/' $W/a.txt" /tmp "$S2")" PROGRAM_CLERK_KEY=
+[[ $rc -eq 2 && $(<"$work/auth") == 'Bearer file-key' ]] && ok ||
+  bad "the key file alone is enough (rc=$rc auth=$(<"$work/auth"))"
+rm -rf "$XDG_STATE_HOME"
 printf '\tagent\n' >"$work/holder"
 fresh
 run "$(bash_payload "command sed -i 's/a/b/' $W/a.txt" "$W" "$S1")"

@@ -16,7 +16,7 @@ bad() { ((++fail)); printf 'FAIL  %s\n' "$1"; }
 
 work=$(mktemp -d)
 mkdir "$work/p" && git -C "$work/p" init -q
-export VAULT_RETRY_DELAYS='0.05 0.05' XDG_RUNTIME_DIR="$work"
+export VAULT_RETRY_DELAYS='0.05 0.05' XDG_RUNTIME_DIR="$work" XDG_STATE_HOME="$work/state"
 
 # ── fail-open ────────────────────────────────────────────────────────────
 out=$(cd "$work/p" && env PROGRAM_CLERK_URL= PROGRAM_CLERK_KEY= bash "$HOOK" 2>&1); rc=$?
@@ -27,13 +27,14 @@ out=$(cd "$work/p" && env PROGRAM_CLERK_URL=http://127.0.0.1:1 PROGRAM_CLERK_KEY
 # The server answers from $work/answers.json: {brief, workflowTotal, items}.
 cat >"$work/server.mjs" <<'JS'
 import http from 'node:http';
-import {readFileSync, appendFileSync} from 'node:fs';
+import {readFileSync, appendFileSync, writeFileSync} from 'node:fs';
 const dir = process.argv[2];
 const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', c => (body += c));
   req.on('end', () => {
     appendFileSync(`${dir}/requests`, `${req.method} ${req.url} ${body}\n`);
+    writeFileSync(`${dir}/auth`, req.headers.authorization ?? '');
     const a = JSON.parse(readFileSync(`${dir}/answers.json`, 'utf8'));
     const url = new URL(req.url, 'http://x');
     let out = {};
@@ -61,6 +62,16 @@ runit() { out=$(cd "$work/p" && env PROGRAM_CLERK_URL="$url" PROGRAM_CLERK_KEY=p
 runit
 [[ $rc -eq 0 && -z "$out" ]] && ok || bad "nothing to say prints nothing (rc=$rc out=$out)"
 grep -q 'GET /system/resume-brief?project=p ' "$work/requests" && ok || bad "asks the brief for the cwd project: $(cat "$work/requests")"
+[[ $(<"$work/auth") == 'Bearer pck' ]] && ok || bad "with no key file, the variable's key is sent ($(<"$work/auth"))"
+
+# The plugin's key file, which it renews, comes first; with it, the variable is not needed.
+mkdir -p "$XDG_STATE_HOME/program-clerk" && printf 'file-key\n' >"$XDG_STATE_HOME/program-clerk/key"
+runit
+[[ $(<"$work/auth") == 'Bearer file-key' ]] && ok || bad "the key file wins over the variable ($(<"$work/auth"))"
+: >"$work/auth"
+out=$(cd "$work/p" && env PROGRAM_CLERK_URL="$url" PROGRAM_CLERK_KEY= bash "$HOOK" 2>&1); rc=$?
+[[ $rc -eq 0 && $(<"$work/auth") == 'Bearer file-key' ]] && ok || bad "the key file alone is enough (rc=$rc auth=$(<"$work/auth"))"
+rm -rf "$XDG_STATE_HOME"
 
 answer '{"brief":{"workflow":{"active":false,"clarifyPending":3}},"workflowTotal":1,"items":["A.","F SHIPPED 2026-07-29."]}'
 runit

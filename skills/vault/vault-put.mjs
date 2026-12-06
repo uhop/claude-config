@@ -42,7 +42,7 @@ const fail = (code, message) => {
   process.exit(code);
 };
 
-const {base, token, problem} = vaultSettings();
+const {base, token, problem} = await vaultSettings();
 if (problem) fail(1, problem);
 
 const args = process.argv.slice(2);

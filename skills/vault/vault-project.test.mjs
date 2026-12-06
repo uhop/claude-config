@@ -94,8 +94,8 @@ const requestsOf = async (args, extraEnv = {}) => {
 };
 
 test('fleet-status --cwd in a worktree reads its main checkout’s project', async () => {
-  // The collector and the queue are the installed plugin's; a stand-in folder keeps the test off
-  // this machine's.
+  // The collector, the queue, and the connection are the installed plugin's; a stand-in folder
+  // keeps the test off this machine's, and its key file.
   const plugin = mkdtempSync(join(work, 'plugin-'));
   mkdirSync(join(plugin, 'scripts', 'lib'), {recursive: true});
   const stand = {
@@ -104,7 +104,10 @@ test('fleet-status --cwd in a worktree reads its main checkout’s project', asy
       'export const SOURCE_RE = /^github /;\nexport const SOURCE_HELP = "";\n' +
       'export const queueOf = async () => ({trackers: {trackers: []}});\n' +
       'export const fileItem = async () => ({});\n',
-    'common.mjs': 'export const NO_KEY = "";\nexport const connectionOf = () => null;\n',
+    'common.mjs':
+      'export const NO_KEY = "";\n' +
+      'export const connectionOf = (env = process.env) =>\n' +
+      '  ({base: env.PROGRAM_CLERK_URL, key: env.PROGRAM_CLERK_KEY, source: "variable"});\n',
     'http.mjs': 'export const request = async () => null;\n'
   };
   for (const [name, text] of Object.entries(stand))

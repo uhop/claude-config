@@ -98,7 +98,7 @@ for (const arg of rest) {
   opts[flag.slice(2)] = eq < 0 ? true : arg.slice(eq + 1);
 }
 
-const {base, token, problem} = vaultSettings();
+const {base, token, problem} = await vaultSettings();
 if (problem) fail(2, problem);
 
 const encodePath = path => path.split('/').map(encodeURIComponent).join('/');

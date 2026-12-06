@@ -127,8 +127,8 @@ an FM-only op that round-trips the body is never bricked.) Removal is
 
 ### Reads: the MCP tools
 
-Registered as `mcp__program-clerk__<name>`; fetch schemas with
-`ToolSearch("select:mcp__program-clerk__read_file,…")` before the first call
+Registered as `mcp__plugin_program-clerk_program-clerk__<name>`; fetch schemas with
+`ToolSearch("select:mcp__plugin_program-clerk_program-clerk__read_file,…")` before the first call
 (deferred tools are name-only until then).
 
 | Need | Tool |
@@ -182,17 +182,17 @@ an older server it always ships. On a pre-0.1.0 adapter the parameter is
 missing; fall back to
 `vault-curl "/system/resume-bundle?project=<name>&logs=0&projectBodies=feedback,learnings,decisions" -X POST -s`.
 
-Requires two environment variables (set in `~/.env`, which is sourced by
-`.bashrc`) — used by `vault-curl`, `vault-put`, the skill scripts, the session
-hooks, and the MCP server alike:
+Requires a key and the server's address:
 
-- `PROGRAM_CLERK_URL` — base URL of the vault REST API (vault-storage; for example, `http://host:8123`)
-- `PROGRAM_CLERK_KEY` — bearer token for authentication
+- The key: the file the Program Clerk plugin renews weekly,
+  `${XDG_STATE_HOME:-~/.local/state}/program-clerk/key` (`/pc pair` makes it). `vault-curl`, the
+  skill scripts (through the plugin's `connectionOf`, in `vault-settings.mjs`), the session hooks,
+  and the MCP server read it first, and `PROGRAM_CLERK_KEY` only on a machine with no file.
+- `PROGRAM_CLERK_URL`, set in `~/.env`, which `.bashrc` sources: `vault-curl` and the session
+  hooks need it, and the skill scripts take the plugin's default address without it.
 
-Each falls back to its old name, `VAULT_API_URL` and `VAULT_API_TOKEN` (vault-storage
-D141, D206; the skill scripts read both through `vault-settings.mjs`). From adapter
-0.17.0 every client reads the new pair first, so a host that sets it reaches one
-server through all of them. On the pool, a request past the account's rate is
+`vault-curl` also reads the old names, `VAULT_API_URL` and `VAULT_API_TOKEN` (vault-storage D141,
+D206), when the new ones are unset. On the pool, a request past the account's rate is
 refused with a 429 that names its `Retry-After`, before it applied: the skill
 scripts (through `vault-fetch.mjs`) and `vault-curl` send it again after that,
 for five minutes at most (vault-storage 7z-2). Both also wait out an outage

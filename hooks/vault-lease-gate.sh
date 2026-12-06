@@ -36,9 +36,12 @@ payload=$(cat)
 command -v jq >/dev/null 2>&1 || exit 0
 command -v curl >/dev/null 2>&1 || exit 0
 [[ -x /usr/bin/python3 ]] || exit 0
+here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 # shellcheck source=lib/vault-retry.sh source-path=SCRIPTDIR
-. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/vault-retry.sh" || exit 0
-[[ -n ${PROGRAM_CLERK_URL:-} && -n ${PROGRAM_CLERK_KEY:-} ]] || exit 0
+. "$here/lib/vault-retry.sh" || exit 0
+# shellcheck source=lib/pc-key.sh source-path=SCRIPTDIR
+. "$here/lib/pc-key.sh" || exit 0
+[[ -n ${PROGRAM_CLERK_URL:-} ]] || exit 0
 
 [[ $(jq -r '.tool_name // ""' <<<"$payload" 2>/dev/null) == Bash ]] || exit 0
 # Before anything else runs: a command with no write indicator costs one jq and exits. It reads
@@ -47,6 +50,8 @@ command -v curl >/dev/null 2>&1 || exit 0
 cmd=$(jq -r '.tool_input.command // ""' <<<"$payload" 2>/dev/null)
 [[ -n "$cmd" ]] || exit 0
 [[ "$cmd" == *"\$'"* || "${cmd//[\'\"\\]/}" =~ (sed[[:space:]]+-|>|tee|cp[[:space:]]|mv[[:space:]]|rm[[:space:]]|rmdir|mkdir|touch|chmod|chown|truncate|ln[[:space:]]|rsync|install|prettier|npm[[:space:]]|pnpm[[:space:]]|yarn[[:space:]]|git[[:space:]]|--store|--out|[[:space:]]-o[[:space:]=]) ]] || exit 0
+key=$(pc_key)
+[[ -n $key ]] || exit 0
 
 session_id=$(jq -r '.session_id // ""' <<<"$payload" 2>/dev/null)
 # The plugin's holder id: <short host>/<session prefix>.
@@ -91,7 +96,7 @@ lookup() {
     holder=""
     kind=""
   fi
-  raw=$(vault_retry -s --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $PROGRAM_CLERK_KEY" \
+  raw=$(vault_retry -s --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $key" \
     --get --data-urlencode "resource=$resource" -w $'\n%{http_code}' "$PROGRAM_CLERK_URL/leases") ||
     return 1
   code=${raw##*$'\n'}

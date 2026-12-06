@@ -65,9 +65,10 @@ for t in hooks/test/*.test.sh; do bash "$t" || echo "FAILED: $t"; done
 
 The hook tests are plain Bash with no framework. Some read the scripts installed under `~/.claude/`
 or make commits, so a clean machine needs the installer's `--apply` and a git identity first;
-`.github/workflows/tests.yml` sets up both. Several tests have a live half that reaches the real
-vault when `PROGRAM_CLERK_URL` and `PROGRAM_CLERK_KEY` are set; unset those to run the offline half
-alone.
+`.github/workflows/tests.yml` sets up both. No test reaches a real server: a script test runs
+against a local stand-in server with a stand-in plugin folder in `PROGRAM_CLERK_PLUGIN_ROOT`, and a
+hook test sets `XDG_STATE_HOME` to a scratch folder, so neither reads this machine's key file. Keep
+both in a new test.
 
 ## Code style
 

@@ -1,79 +1,57 @@
-// Pins the vault settings' names (vault-storage D141, plan arc 7p-2): the product's names first,
-// each falling back to the old name it replaces, every missing setting named. Run: node --test skills/vault/
+// The scripts' connection is the installed plugin's connectionOf, which reads the key file the
+// plugin renews before PROGRAM_CLERK_KEY; a stand-in plugin folder keeps the test off this
+// machine's. Run: node --test skills/vault/
 
-import {test} from 'node:test';
+import {after, test} from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
 
-import {envFileKey, refusedKeyLine, vaultSettings} from './vault-settings.mjs';
+const work = mkdtempSync(path.join(os.tmpdir(), 'vault-settings-'));
+after(() => rmSync(work, {recursive: true, force: true}));
 
-const BOTH_MISSING =
-  'PROGRAM_CLERK_URL (or the old VAULT_API_URL) and PROGRAM_CLERK_KEY (or the old VAULT_API_TOKEN) must be set (see ~/.env)';
+const lib = path.join(work, 'plugin', 'scripts', 'lib');
+mkdirSync(lib, {recursive: true});
+writeFileSync(
+  path.join(lib, 'common.mjs'),
+  `export const NO_KEY = 'no key: pair this machine';
+export const connectionOf = env => (env.KEY ? {base: env.URL, key: env.KEY, source: 'file'} : null);
+`
+);
+process.env.PROGRAM_CLERK_PLUGIN_ROOT = path.join(work, 'plugin');
+const {vaultSettings} = await import('./vault-settings.mjs');
 
-test('the new names alone', () => {
-  assert.deepEqual(vaultSettings({PROGRAM_CLERK_URL: 'http://new:1', PROGRAM_CLERK_KEY: 'pck'}), {
-    base: 'http://new:1',
-    token: 'pck',
+test('the plugin’s connection, read from the environment it is given', async () => {
+  assert.deepEqual(await vaultSettings({URL: 'http://pc.test', KEY: 'k'}), {
+    base: 'http://pc.test',
+    token: 'k',
     problem: ''
   });
 });
 
-test('the new names win over the old', () => {
-  const env = {
-    PROGRAM_CLERK_URL: 'http://new:1',
-    PROGRAM_CLERK_KEY: 'pck',
-    VAULT_API_URL: 'http://old:2',
-    VAULT_API_TOKEN: 'old'
+test('no key is the plugin’s own problem line', async () => {
+  assert.deepEqual(await vaultSettings({URL: 'http://pc.test'}), {
+    base: '',
+    token: '',
+    problem: 'no key: pair this machine'
+  });
+});
+
+test('a missing plugin is a problem that names it', () => {
+  const probe = async url => {
+    const {vaultSettings} = await import(url);
+    process.stdout.write(JSON.stringify(await vaultSettings({})));
   };
-  assert.deepEqual(vaultSettings(env), {base: 'http://new:1', token: 'pck', problem: ''});
-});
-
-test('the old names alone', () => {
-  assert.deepEqual(vaultSettings({VAULT_API_URL: 'http://old:2', VAULT_API_TOKEN: 'old'}), {
-    base: 'http://old:2',
-    token: 'old',
-    problem: ''
+  const url = JSON.stringify(import.meta.resolve('./vault-settings.mjs'));
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', `(${probe})(${url})`], {
+    encoding: 'utf8',
+    env: {...process.env, PROGRAM_CLERK_PLUGIN_ROOT: path.join(work, 'none')}
   });
-});
-
-test('each name falls back on its own, an empty value included', () => {
-  const env = {PROGRAM_CLERK_URL: '', VAULT_API_URL: 'http://old:2', PROGRAM_CLERK_KEY: 'pck'};
-  assert.deepEqual(vaultSettings(env), {base: 'http://old:2', token: 'pck', problem: ''});
-});
-
-test('trailing slashes come off the base', () => {
-  assert.equal(
-    vaultSettings({PROGRAM_CLERK_URL: 'http://new:1//', PROGRAM_CLERK_KEY: 'pck'}).base,
-    'http://new:1'
-  );
-});
-
-test('nothing set names both settings in one problem', () => {
-  assert.deepEqual(vaultSettings({}), {base: '', token: '', problem: BOTH_MISSING});
-  assert.equal(vaultSettings({PROGRAM_CLERK_URL: '', VAULT_API_TOKEN: ''}).problem, BOTH_MISSING);
-});
-
-test('one missing names that one only', () => {
-  assert.equal(
-    vaultSettings({VAULT_API_URL: 'http://old:2'}).problem,
-    'PROGRAM_CLERK_KEY (or the old VAULT_API_TOKEN) must be set (see ~/.env)'
-  );
-  assert.equal(
-    vaultSettings({PROGRAM_CLERK_KEY: 'pck'}).problem,
-    'PROGRAM_CLERK_URL (or the old VAULT_API_URL) must be set (see ~/.env)'
-  );
-});
-
-test('a ~/.env key is read as the shell would set it, the product name first (8d)', () => {
-  assert.equal(envFileKey('PROGRAM_CLERK_KEY=pck\n'), 'pck');
-  assert.equal(envFileKey('export PROGRAM_CLERK_KEY="pck"\n'), 'pck');
-  assert.equal(envFileKey("PROGRAM_CLERK_KEY='a'\nPROGRAM_CLERK_KEY='b'"), 'b');
-  assert.equal(envFileKey('VAULT_API_TOKEN=old\nPROGRAM_CLERK_KEY=new\n'), 'new');
-  assert.equal(envFileKey('VAULT_API_TOKEN=old\n'), 'old');
-  assert.equal(envFileKey('# PROGRAM_CLERK_KEY=x\nOTHER=y\n'), '');
-});
-
-test('a refused key names a newer one in ~/.env, or how to renew it (8d)', () => {
-  assert.match(refusedKeyLine('old', 'new'), /~\/\.env holds a different key/);
-  assert.match(refusedKeyLine('same', 'same'), /expired or recalled; make a new key/);
-  assert.match(refusedKeyLine('old', ''), /expired or recalled; make a new key/);
+  assert.equal(run.status, 0, run.stderr);
+  const got = JSON.parse(run.stdout);
+  assert.equal(got.token, '');
+  assert.match(got.problem, /Program Clerk plugin's scripts\/lib\/common\.mjs is missing/);
 });

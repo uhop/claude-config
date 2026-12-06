@@ -7,19 +7,17 @@ user_invocable: true
 # Knowledge Base
 
 Persistent knowledge base (vault-storage), reachable two ways: **MCP tools**
-(`mcp__program-clerk__*`) and the **REST API** via the `vault-curl` wrapper. The LLM
+(`mcp__plugin_program-clerk_program-clerk__*`) and the **REST API** via the `vault-curl` wrapper. The LLM
 writes and maintains all content.
 
-The MCP server is the server's own endpoint (vault-storage 7as), registered
-once per host, in `~/.claude.json`, because `settings.json` cannot carry a
-server definition (claude-config learnings, 2026-08-02):
-`claude mcp add --scope user --transport http program-clerk https://api.programclerk.dev/mcp --header 'Authorization: Bearer ${PROGRAM_CLERK_KEY}'`.
-The single quotes keep the reference, which Claude Code expands from the
-shell's `PROGRAM_CLERK_KEY` when it connects, so the file holds no key; a
-session loads the server only at start. When no `mcp__program-clerk__*` tool
-is in the session, the host has no registration (`claude mcp list` says
-which): use `vault-curl` for the session and give the user that command; the
-next session has the tools.
+The MCP server is the Program Clerk plugin's own, which reads the key file the
+plugin renews weekly, `${XDG_STATE_HOME:-~/.local/state}/program-clerk/key`, at
+each connection. Register no server of your own: a user-scope `program-clerk` at
+the same address hides the plugin's and sends `PROGRAM_CLERK_KEY`, a copy the
+first renewal leaves refused; `claude mcp remove program-clerk -s user` drops it.
+When no `mcp__plugin_program-clerk_program-clerk__*` tool is in the session, the
+machine has no key: use `vault-curl` for the session, and tell the user to pair
+the machine with `/pc pair`; the next session has the tools.
 
 ## Where the rest is
 

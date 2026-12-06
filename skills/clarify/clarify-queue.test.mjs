@@ -1,13 +1,24 @@
 // clarify-queue.mjs against a stand-in server: whose items `list` shows, the person `file` names,
-// and whose items `archive` takes.
+// and whose items `archive` takes. A stand-in plugin keeps the connection off this machine's key file.
 
-import test from 'node:test';
+import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {execFile} from 'node:child_process';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./clarify-queue.mjs', import.meta.url));
+const PLUGIN = mkdtempSync(join(tmpdir(), 'clarify-queue-plugin-'));
+after(() => rmSync(PLUGIN, {recursive: true, force: true}));
+mkdirSync(join(PLUGIN, 'scripts', 'lib'), {recursive: true});
+writeFileSync(
+  join(PLUGIN, 'scripts', 'lib', 'common.mjs'),
+  'export const NO_KEY = "no key";\n' +
+    'export const connectionOf = env => ({base: env.PROGRAM_CLERK_URL, key: env.PROGRAM_CLERK_KEY});\n'
+);
 const QUEUE = '/notes/projects/agent-workflow/clarify-queue.md';
 const ARCHIVE = '/notes/projects/agent-workflow/clarify-queue-archive.md';
 
@@ -54,7 +65,8 @@ const withServer = async (me, files, run) => {
   const env = {
     ...process.env,
     PROGRAM_CLERK_URL: `http://127.0.0.1:${server.address().port}`,
-    PROGRAM_CLERK_KEY: 'test'
+    PROGRAM_CLERK_KEY: 'test',
+    PROGRAM_CLERK_PLUGIN_ROOT: PLUGIN
   };
   const cli = (...args) =>
     new Promise(resolve =>

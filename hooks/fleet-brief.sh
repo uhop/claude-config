@@ -7,10 +7,13 @@
 # read prints nothing.
 
 set -u
-[[ -n ${PROGRAM_CLERK_URL:-} && -n ${PROGRAM_CLERK_KEY:-} ]] || exit 0
+here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+# shellcheck source=lib/pc-key.sh source-path=SCRIPTDIR
+. "$here/lib/pc-key.sh" || exit 0
+key=$(pc_key)
+[[ -n ${PROGRAM_CLERK_URL:-} && -n $key ]] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 command -v curl >/dev/null 2>&1 || exit 0
-here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 # shellcheck source=lib/vault-retry.sh source-path=SCRIPTDIR
 . "$here/lib/vault-retry.sh" || exit 0
 # shellcheck source=lib/vault-project.sh source-path=SCRIPTDIR
@@ -23,7 +26,7 @@ if root=$(git rev-parse --show-toplevel 2>/dev/null); then
 fi
 
 ask() {
-  vault_retry -sf --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $PROGRAM_CLERK_KEY" "$@"
+  vault_retry -sf --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $key" "$@"
 }
 query() {
   ask -X POST -H 'Content-Type: application/json' -d "$1" "$PROGRAM_CLERK_URL/notes/query"

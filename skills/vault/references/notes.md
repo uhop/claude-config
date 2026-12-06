@@ -22,7 +22,7 @@ _index.md          # archived 2026-04-29 — kept for inbound wikilinks; do not 
 
 Discovery is dynamic via the live API, not via a curated index file. The tool
 names below are the MCP tools — real, registered, and callable as
-`mcp__program-clerk__<name>` once their schemas are fetched (see § Reads: the MCP
+`mcp__plugin_program-clerk_program-clerk__<name>` once their schemas are fetched (see § Reads: the MCP
 tools). They were aspirational until 2026-08-02, when registering the apodict
 MCP server surfaced that `mcpServers` had never been a recognized
 `settings.json` key and the vault MCP had been silently inert.

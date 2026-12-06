@@ -124,7 +124,7 @@ silently, which is worse than either rule.)
 
 ### Use `vault-curl` — don't hand-roll `curl`
 
-There is a `vault-curl` wrapper on `$PATH` (installed under `~/.local/bin/vault-curl`). **Prefer it over raw `curl`** — it prepends `$PROGRAM_CLERK_URL` and the `Authorization: Bearer $PROGRAM_CLERK_KEY` header (each falling back to its old name), checks the env vars, and forwards every remaining flag straight to `curl`.
+There is a `vault-curl` wrapper on `$PATH` (installed under `~/.local/bin/vault-curl`). **Prefer it over raw `curl`** — it prepends `$PROGRAM_CLERK_URL` and an `Authorization: Bearer` header with the key from the Program Clerk plugin's key file, `${XDG_STATE_HOME:-~/.local/state}/program-clerk/key`, else from `$PROGRAM_CLERK_KEY` (each setting falling back to its old name), and forwards every remaining flag straight to `curl`.
 
 Quick check before the first vault op in a session:
 
@@ -132,9 +132,9 @@ Quick check before the first vault op in a session:
 command -v vault-curl >/dev/null || { echo "vault-curl missing — falling back to curl"; }
 ```
 
-`vault-curl` itself exits with a clear error if `PROGRAM_CLERK_URL` or `PROGRAM_CLERK_KEY` is unset and so is its old name, so no separate guard is required. Only fall back to raw `curl` if `vault-curl` isn't installed on the machine.
+`vault-curl` itself exits with a clear error when it finds no key or no `PROGRAM_CLERK_URL`, so no separate guard is required. Only fall back to raw `curl` if `vault-curl` isn't installed on the machine.
 
-**Never grep dotfiles for the credentials.** `vault-curl` resolves `PROGRAM_CLERK_URL` and `PROGRAM_CLERK_KEY` (or the old names) from the already-sourced env (`~/.env` via `.bashrc`). If a call fails for missing creds, report it — do **not** scan `~/.bashrc` / `~/.env` / other dotfiles to find them. The auto-mode classifier flags systematic dotfile credential-scanning as Credential Exploration and denies it (correctly).
+**Never grep dotfiles for the credentials.** `vault-curl` reads the key file itself, and `PROGRAM_CLERK_URL` from the already-sourced env (`~/.env` via `.bashrc`). If a call fails for missing creds, report it — do **not** scan `~/.bashrc` / `~/.env` / other dotfiles to find them. The auto-mode classifier flags systematic dotfile credential-scanning as Credential Exploration and denies it (correctly).
 
 API endpoints (invoked via `vault-curl <path> [curl-options...]`):
 
@@ -204,11 +204,13 @@ guard.
 
 ### Fallback: raw `curl`
 
-If `vault-curl` is unavailable, verify env vars explicitly:
+If `vault-curl` is unavailable, read the key file first and verify the settings explicitly:
 
 ```bash
-url=${PROGRAM_CLERK_URL:-${VAULT_API_URL:-}} key=${PROGRAM_CLERK_KEY:-${VAULT_API_TOKEN:-}}
-[[ -z $url || -z $key ]] && { echo "Error: set PROGRAM_CLERK_URL and PROGRAM_CLERK_KEY (or the old VAULT_API_URL and VAULT_API_TOKEN) in ~/.env"; exit 1; }
+url=${PROGRAM_CLERK_URL:-${VAULT_API_URL:-}} key= file=${XDG_STATE_HOME:-$HOME/.local/state}/program-clerk/key
+[[ -r $file ]] && read -r key <"$file"
+key=${key:-${PROGRAM_CLERK_KEY:-${VAULT_API_TOKEN:-}}}
+[[ -z $url || -z $key ]] && { echo "Error: no key (pair this machine with /pc pair) or no PROGRAM_CLERK_URL in ~/.env"; exit 1; }
 ```
 
 Then use `curl -H "Authorization: Bearer $key" "$url/<path>"` with the same endpoints listed above.

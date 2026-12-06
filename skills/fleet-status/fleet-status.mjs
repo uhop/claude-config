@@ -268,7 +268,7 @@ const requireGhAuth = () => {
 
 // ─── Vault helpers ───────────────────────────────────────────────────────────
 
-const {base: VAULT, token: TOKEN, problem: VAULT_PROBLEM} = vaultSettings();
+const {base: VAULT, token: TOKEN, problem: VAULT_PROBLEM} = await vaultSettings();
 const requireVault = () => {
   if (VAULT_PROBLEM) fail(1, VAULT_PROBLEM);
 };
