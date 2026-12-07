@@ -161,12 +161,21 @@ mandatory.
 For a gate run, draft the note and the run-check handoff's body with the
 script, after recording the batch (apodict D602):
 `node ~/.cache/apodict/pinned/current/bin/corpus-note.js "$WORK/batch.json" --store <the store you recorded into> --note "$WORK/corpus.md" --handoff "$WORK/handoff.md" --ring <your ListAgents name>`.
-It writes Summary, Source with the files the gate did not read, Provenance,
-Queries as a row per question with its record's hash (the record holds the
-request JSON verbatim), and Outcome. Write the Improvement signal from what
-the findings and your own reading past the gate show, replacing the draft's
-"Everything worked" when your reading found anything, add the conditions you
-asked by hand, and file the note.
+It writes the summary block, Summary, Source with the files the gate did not
+read, Provenance, Queries as a row per question with its record's hash (the
+record holds the request JSON verbatim), and Outcome. It reads the gate's
+sites from `batch.sites.json`, which the gate writes beside its `--out`: keep
+the two together, and never add a request to `batch.json`, since a batch
+whose sites file is missing or labels another batch is refused (exit 2).
+Requests you asked by hand go in a file of their own, recorded into the same
+store, and in with `--hand "$WORK/hand.json"` (repeatable; apodict D761):
+each gets a row marked "by hand" with its answer and record, and with
+`--handoff` the script also writes `$WORK/handoff.batch.json`, the gate's
+requests then the hand ones. A run that asked only by hand leaves out the
+batch and passes `--repo <the checkout's folder>`. Write the Improvement
+signal from what the findings and your own reading past the gate show: an
+all-fine draft states only what the run saw ("None from the run: …"), so add
+what your reading found, or that it found nothing, and file the note.
 
 ## Consumption modes
 
@@ -225,7 +234,8 @@ asked by hand, and file the note.
   apodict lease, record into a scratch store (`--store "$WORK/<repo>.json"`)
   so the corpus note can cite the hashes, then file a `run-check` handoff to
   `repo:github.com/apodictum/ctf` (project `apodict`) with `batch.json`
-  attached: the owner runs
+  attached, or `handoff.batch.json` when you passed `--hand` (the body's
+  sha256 is that file's): the owner runs
   the same `ledger.js record` into the real store, and the records come out
   with the same hashes. The artifact route takes only `ext: patch` or
   `bundle`, so attach the batch as `handoff_put_artifact`'s default
