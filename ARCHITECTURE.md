@@ -32,6 +32,7 @@ the root documents (`AGENTS.md`, this file, `README.md`) stay out of it.
 `settings.json` wires them to these events:
 
 - **PreToolUse:** `destructive-op-gate.sh` and `git-commit-gate.sh` gate commands;
+  `rm-guard-gate.sh` refuses an `rm` whose path starts with an unguarded variable;
   `vault-lease-gate.sh` blocks a Bash write into a repository another session holds.
 - **SessionStart:** `fleet-brief.sh` prints the brief's fleet-only lines; `agent-aliases.sh` drops
   the aliases that ask first from the Bash tool's shell; the `herdr-*` hooks label the terminal

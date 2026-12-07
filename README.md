@@ -73,12 +73,21 @@ ignored. Anything else in `~/.claude/` (per-host `settings.local.json`, runtime 
   (2026-09-06). With the parser unavailable the substring verdict stands, since this gate defaults
   to deny. It follows a variable the command assigns, denies a site that stays unknown, and needs no
   marker for a scratch repository under the temp or cache directory or for a linked worktree
-  (2026-11-02). The script's header comment documents the why and the contract; the per-project
-  marker is intended to be committed alongside the project so the opt-in travels with the code.
+  (2026-11-02). A commit that skips the hooks (`--no-verify`, `commit -n`, `-c core.hooksPath=`) is
+  refused wherever it reaches a real repository, a linked worktree of one included, and allowed in a
+  fixture repository (2026-12-07). The script's header comment documents the why and the contract;
+  the per-project marker is intended to be committed alongside the project so the opt-in travels
+  with the code.
 - `handed-command-check.sh` — a `Stop` hook: a `<word>` placeholder or a scratch path in a command
   block of the turn's closing message sends the agent back once, since a command he runs carries no
   placeholder the session can fill and the scratchpad is no delivery location. So does a quoted
   value holding an instruction ("paste", "fill in", an ellipsis) and a `git push` behind `!` (D86).
+- `rm-guard-gate.sh` — a `PreToolUse` hook on `Bash`: refuses an `rm` whose path starts with a
+  variable spelled without `:?` (`$W/x`, `"$W"/x`, `${W}/x`) and names the `"${W:?}"/x` form. Claude
+  Code's own check holds some such commands 120 seconds on a permission prompt nobody answers, then
+  refuses them. A bare `"$WORK"` and `$HOME/…` pass. It reads the command with the shared parser, so
+  an `rm` inside `bash -c`, `$(...)`, `xargs`, or a heredoc a shell receives counts, and one in a
+  quoted string does not. Fails open.
 - `unchecked-claim-check.sh` — a `Stop` hook: a closing message that calls a fact unchecked ("I
   haven't checked", "from memory", "as I recall") sends the agent back once to run the check or say
   why it cannot, with its matcher in `lib/unchecked_claims.py` (D85).

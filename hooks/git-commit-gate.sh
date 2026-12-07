@@ -22,6 +22,11 @@
 # none either, anywhere and on any branch (2026-11-02, claude-config D43): local
 # worktree work is unrestricted, and what stays refused is the push.
 #
+# A commit that skips the hooks (`--no-verify`, `commit -n`, `-c core.hooksPath=`)
+# is refused wherever it reaches a real repository, a linked worktree of one
+# included, since it skips the global key scan; a fixture repository may skip them
+# (reflect 2026-12-07, M3: 14 of 15 such commits since 2026-09-01 were fixtures).
+#
 # Background: Claude Code's permissions.deny is absolute (a more-local
 # allow rule never overrides it), so the old `Bash(git commit:*)` deny
 # couldn't be re-opened per-project. Moving the gate into a hook lets us
@@ -115,7 +120,7 @@ sites=
 # (hook-syntax.test.mjs).
 commit_sites() {
   CMD="$cmd" PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 - "$lib" "$cwd" <<'PY' 2>/dev/null
-import os, sys
+import os, re, sys
 sys.path.insert(0, sys.argv[1])
 from shell_segments import (parse_heredocs_at, heredoc_runs_at, segment_spans, run_tokens, ssh_command, git_split,
                             substitutions, substitution_spans, unread_words, SHELLS, DEPTH, HOME, read_assignment, resolve_path, checkout_of, Subshells, in_scratch_place)
@@ -163,6 +168,34 @@ def needs_no_marker(site):
         return False
     return any(covers(m, site) for m in made) or (root is not None and in_scratch_place(root))
 
+def main_checkout(site):
+    root, linked = checkout_of(site)
+    if root is None or not linked:
+        return root
+    try:
+        with open(os.path.join(root, '.git')) as f:
+            gitdir = f.read().split('gitdir:', 1)[1].strip()
+    except (OSError, IndexError):
+        return None
+    gitdir = os.path.normpath(os.path.join(root, gitdir))
+    return gitdir.split('/.git/worktrees/', 1)[0] if '/.git/worktrees/' in gitdir else None
+
+# A fixture: a repository this command made, or one whose main checkout is under the temp or the cache directory.
+def throwaway(site):
+    if site is None:
+        return False
+    if any(covers(m, site) for m in made):
+        return in_scratch_place(site)
+    main = main_checkout(site)
+    return main is not None and in_scratch_place(main)
+
+HOOKS_PATH = re.compile(r'(?:-c)?core\.hookspath=', re.I)
+SHORT_N = re.compile(r'-[a-zA-Z]*n[a-zA-Z]*')
+
+def skips_hooks(verb, before, after):
+    return (any(HOOKS_PATH.match(a) for a in before) or '--no-verify' in after
+            or (verb == 'commit' and any(SHORT_N.fullmatch(a) for a in after)))
+
 def sites(cmd, eff, depth=0):
     if depth > DEPTH:
         return [('commit', None)]
@@ -203,8 +236,11 @@ def sites(cmd, eff, depth=0):
                 d = made_repo(verb, args[k + 1:], site)
                 if d:
                     (added if verb == 'worktree' else made).append(d)
-            elif makes_commit(verb, args[k + 1:]) and (site is None or not needs_no_marker(site)):
-                out.append((verb, site))
+            elif makes_commit(verb, args[k + 1:]):
+                if skips_hooks(verb, args[:k], args[k + 1:]) and not throwaway(site):
+                    out.append(('!' + verb, site))
+                if site is None or not needs_no_marker(site):
+                    out.append((verb, site))
         elif name in SHELLS:
             for a in nonflag:
                 out += sites(a, eff, depth + 1)
@@ -227,6 +263,15 @@ unmarked=
 verb=commit
 while IFS=$'\t' read -r verb site || [[ -n "$site" ]]; do
   [[ -z "$site" ]] && continue
+  if [[ "$verb" == '!'* ]]; then
+    [[ "$site" == '?' ]] && site='a directory this command leaves unknown'
+    cat >&2 <<EOF
+git ${verb#!} denied by ~/.claude/hooks/git-commit-gate.sh — it skips the hooks (\`--no-verify\`, \`-n\`, or \`core.hooksPath\`) in $site, which reaches a real repository, so the global pre-commit key scan never runs.
+
+Commit without skipping them. When a hook refuses a line, take the line out; skipping the hooks is the person's call (CLAUDE.md § Preferences). A fixture repository under the temp or the cache directory may skip them.
+EOF
+    exit 2
+  fi
   if [[ "$site" == '?' ]]; then
     cat >&2 <<EOF
 git $verb denied by ~/.claude/hooks/git-commit-gate.sh — it cannot read the directory the commit runs in, so it could be any repository: a variable this command does not assign, or another host over ssh.

@@ -267,6 +267,25 @@ check ALLOW "git -C $OUTSIDE worktree add -q -b t /var/tmp/gate-absent HEAD && g
 check DENY  "git -C $OUTSIDE commit -m x"
 check DENY  "git -C $OUTSIDE worktree add -b t /var/tmp/gate-absent && git -C /var/tmp/gate-absent-2 commit -m x"
 TMPDIR="$OUTSIDE/tmp" check DENY "git -C $OUTSIDE/tmp/fixture commit -m x"
+# ── skipping the hooks: refused where a real repository is reached, a fixture's allowed (reflect 2026-12-07, M3) ──
+FIX=$(mktemp -d); git -C "$FIX" init -q; git -C "$FIX" -c user.name=t -c user.email=t@t commit -q --allow-empty -m zero
+FIXWT=$(mktemp -d); rmdir "$FIXWT"; git -C "$FIX" worktree add -q "$FIXWT" -b gate-fix 2>/dev/null
+trap 'rm -rf "$PLAIN" "$MARKED" "$SCRATCH" "$OUTSIDE" "$LINKED" "$FAR" "$SUB" "$CACHE" "$FIX" "$FIXWT"' EXIT
+check DENY  "git -C $LINKED -c core.hooksPath=/dev/null commit -q -m x"
+check DENY  "git -C $LINKED commit --no-verify -m x"
+check DENY  "git -C $LINKED commit -qn -m x"
+check DENY  "git -C $LINKED -c user.name=t -c core.hookspath=/dev/null commit -m x"
+check DENY  "git -C $FAR merge --no-verify x"
+check DENY  "git -C $LINKED am --no-verify x"
+check DENY  "cd $FAR && $V --no-verify -m x"
+check DENY  "$V --no-verify -m x" "$MARKED"
+check ALLOW "git -C $SCRATCH commit --no-verify -m x"
+check ALLOW "git -C $SCRATCH -c core.hooksPath=/dev/null commit -qm t"
+check ALLOW "git -C $FIXWT commit --no-verify -m x"
+check ALLOW "W=\$(mktemp -d) && git init -q \"\$W/r\" && git -C \"\$W/r\" -c core.hooksPath=/dev/null commit -qm t"
+check ALLOW "git -C $LINKED commit -m 'skip --no-verify here'"
+check ALLOW "git -C $LINKED cherry-pick -n x"
+check ALLOW "git -C $LINKED commit -qm x"
 # ── the other verbs that make a commit are commits (8e, 2026-11-05) ──
 for v in am merge cherry-pick revert rebase pull; do
   check DENY  "git $v x"

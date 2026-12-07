@@ -131,7 +131,8 @@ Don't hardcode `/tmp/<name>` for scratch. Run `WORK=$(mktemp -d)` once and use `
 the printed **literal** path across Bash calls, or keep the whole read-modify-write in one call.
 Absolute paths only. **Never `cd` into `$WORK`**; use a subshell, `(cd "$WORK" && …)`. Clean up with
 `rm -rf "$WORK"` **chained with `&&`** after the last step; a failed cleanup never fails the task.
-Spell a removal under it `"${WORK:?}"/name`. Reference: `hooks/test/code-rules-gate.test.sh`. Full:
+Spell a removal under it `"${WORK:?}"/name`; `hooks/rm-guard-gate.sh` refuses the bare form.
+Reference: `hooks/test/code-rules-gate.test.sh`. Full:
 [[topics/scratch-file-mktemp-not-hardcoded-tmp]].
 
 **Every agent gets its own temp path — sub-agents included.** Concurrent agents share the session
@@ -479,8 +480,9 @@ today's before wording its recency at resume.
   reached pushed history is rotated, not rewritten out. The dotfiles' global pre-commit hook
   (`~/.config/git/hooks/pre-commit`, linked as `pre-applypatch` and `pre-merge-commit`) stops a key
   header or a known token format in a commit, a `git am`, or a merge; take the line out, and leave
-  `--no-verify` to him for a fake he names. Program Clerk's server refuses a write that adds a
-  secret; send its override only on his word for that write.
+  `--no-verify` to him for a fake he names (`hooks/git-commit-gate.sh` refuses it outside a
+  fixture). Program Clerk's server refuses a write that adds a secret; send its override only on his
+  word for that write.
 - **No map of the internal network in a public repository either.** A host list, a playbash
   inventory, or an address map stays on the machines and is copied between them by hand
   (`playbash put`), never into a public repository, a public chezmoi source tree included. Public
