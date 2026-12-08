@@ -782,11 +782,12 @@ archived then. Reserve "deserves its own decision" for a sibling that is a diffe
 own trade-off, and name the trade-off. Find the siblings _before_ the first fix, not one per
 verification pass.
 
-**A note past its size bound is split when you find it.** When lint, a write's answer, or a read
-shows a vault note past its bound, in any project, bring it under in that session by moving whole
-text: `split` with topics, or a section cut at an item boundary into a piece of its own, the copy
-checked before the cut. Report what moved where; ask only before rewording, condensing, or
-reorganizing a lessons piece.
+**A note past its size bound is split when you find it.** A feedback note included: Program Clerk's
+`personOnly` refuses rewording a rule, not a split. When lint, a write's answer, or a read shows a
+vault note past its bound, in any project, bring it under in that session by moving whole text:
+`split` with topics, or a section cut at an item boundary into a piece of its own, the copy checked
+before the cut. Report what moved where; ask only before rewording, condensing, or reorganizing a
+lessons piece.
 
 **The class can be a measurement's scope, not only a defect's.** When a correction widens what an
 analysis counts, the siblings are the other kinds the system already names (a harvester's fragment
