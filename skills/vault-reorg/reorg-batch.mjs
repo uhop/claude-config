@@ -424,7 +424,7 @@ const build = () => {
 };
 
 /** Confirms the folder's summary against the composed note, through the plugin's enrich refresh. */
-const confirmFolderSummary = (dir, aboutPath, holder) => {
+const confirmFolderSummary = (dir, aboutPath, agent, holder) => {
   let enrich;
   try {
     enrich = pluginScript('sweep/enrich.mjs');
@@ -442,7 +442,12 @@ const confirmFolderSummary = (dir, aboutPath, holder) => {
     `--out=${ws}`
   ]);
   if (prepared.status !== 0) return `prepare exited ${prepared.status}: ${prepared.stderr.trim()}`;
-  writeFileSync(join(dir, 'about-enr.json'), JSON.stringify({[aboutPath]: {summaryHolds: true}}));
+  // Written again, never summaryHolds: the plugin takes that only after an agent read every page.
+  const {summary, key_concepts, complexity} = agent;
+  writeFileSync(
+    join(dir, 'about-enr.json'),
+    JSON.stringify({[aboutPath]: {summary, key_concepts, complexity}})
+  );
   const applied = run([
     'apply',
     `--worksheet=${ws}`,
@@ -576,7 +581,7 @@ const write = async () => {
   }
   console.log(`written ${written} of ${rest.length} pieces planned`);
   if (units.mode === 'note') {
-    const problem = confirmFolderSummary(dir, successor.path, holder);
+    const problem = confirmFolderSummary(dir, successor.path, successor.frontmatter.agent, holder);
     console.log(
       problem
         ? `folder summary not confirmed (${problem}); the sweep's folder stage refreshes it`
