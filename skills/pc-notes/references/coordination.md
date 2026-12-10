@@ -26,8 +26,7 @@ claimToken, ttlSeconds}` when a run outlasts its TTL, and release with
 raw inbox's `ready` list and lint's `unenrichedRecords` already leave
 leased notes out, so read a worklist before you lease, never after.
 The plugin's `/sweep` scripts and `reorg-batch.mjs` lease for you; `/ingest`
-and the duplicate merge lease by hand (their procedures say where). Until the adapter's release after 11e-5, the batch form is REST
-only: `lease_claim` takes one `resource`.
+and the duplicate merge lease by hand (their procedures say where). `lease_claim` takes the batch in `resources`.
 
 **A 409 `claimedByOther` on a move, supersede, or delete** means another
 pass holds that note, or, on a move or a supersede's archive slot, the path
@@ -36,8 +35,7 @@ the note would arrive at (server from 2026-10-21, vault-storage D396;
 the note, move it elsewhere, or come back after the pass; edits and appends
 are never blocked, so ordinary writes need no lease. **Never force a
 release**, even when a lease looks stuck: one another holder left behind is
-the operator's to end on the agents page (`/ui/agents.html`). From adapter
-0.15.0 neither `vault_work_release` nor `lease_release` offers
+the operator's to end on the agents page (`/ui/agents.html`). `lease_release` offers no
 `force`; the REST route's `force` is a signed-in person's act, refused to
 an agent's key.
 
@@ -144,9 +142,6 @@ holds only what this fleet adds.
   gates): apply it without staging, keep the patch file until the commit is in `git log`, and leave
   a handoff that loosens a gate or a permission (a `settings.json` `permissions` change, a gate made
   to allow what it refused) for his word.
-- **Check your lease after a gap.** After a long gap or any Program Clerk error, read that the lease
-  still names you before the next mutating burst. Losing it is demotion, not damage (vault-storage
-  D23): send the work as a handoff, and re-claim a side lease yourself if you still need it.
 - **Ring the bell, and ring back.** Every handoff rings, a `run-check` and a question included; the
   steps are the plugin's (`send.md` § 4, `receive.md` § 5). In this fleet `ListAgents` names a
   peer `<cwd-basename>-<xx> [<ref>]`, never by its holder id, so send to every peer named after the

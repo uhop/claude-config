@@ -1,10 +1,10 @@
 ---
 name: pc-notes
-description: "The fleet's rules for writing Program Clerk's notes outside a plugin command: narrow writes, the enrichment patch, the queue shim claude-config's scripts call, and the references on note format, the shell, and coordination. Use before writing or editing a note by hand, when the user asks to remember or save something, or when the user types a retired /vault or /vault-* command, to name the plugin command that replaced it."
+description: "The fleet's additions to the Program Clerk plugin's notes skill: the MCP tools or pc-curl, the queue shim claude-config's scripts call, three note conventions, the retired commands, and the references on the tools, the shell, and coordination. Use before writing or editing a note by hand, when the user asks to remember or save something, or when the user types a retired /vault or /vault-* command, to name the plugin command that replaced it."
 user_invocable: true
 ---
 
-# Knowledge Base
+# Program Clerk notes: the fleet's additions
 
 Persistent knowledge base (vault-storage), reachable two ways: **MCP tools**
 (`mcp__plugin_program-clerk_program-clerk__*`) and the **REST API** via the `pc-curl` wrapper. The LLM
@@ -30,76 +30,21 @@ plugin command's that replaced it.
 | Before you | Read | Its sections |
 | --- | --- | --- |
 | Pick a Program Clerk tool the next section does not name, or split or join a note | `references/tools.md` | Surface split (with A split note, A decisions note), Reads: the MCP tools |
-| Give a note frontmatter, tags, or edges, or declare trackers (a topic note's `type` is `permanent`: there is no `topic` type) | `references/notes.md` | Folder structure, Note format |
+| Give a note frontmatter, tags, or edges, or declare trackers (a topic note's `type` is `permanent`: there is no `topic` type) | the plugin's `notes` skill, its `format.md` | Frontmatter, Links, Tags, Relations, Trackers |
 | Call `pc-curl` or `pc-put`, or page through a list | `references/shell.md` | `pc-put`, Use `pc-curl`, Pagination, Guard `jq` pipes, Fallback: raw `curl` |
 | Edit another repository, or touch a lease, a handoff, or a pass's note leases | `references/coordination.md` | Note leases, Agent coordination |
-| Take up a line of the digest | `references/resume-lines.md` | When a digest line is taken up, with Trackers |
+| Take up a line of the digest | the plugin's `pickup` skill, its `lines.md`; for a session that ended with no log, `references/resume-lines.md` | A session with no log |
 
 ## Writing to Program Clerk
 
-**Prefer the narrow write over the whole-document one.** `write_file`
-and `update_piece` replace an entire document, so a mistake costs the
-whole document; `append`, `replace`, `replace_section`, and
-`patch_fm` are atomic server-side ops whose blast radius is the thing
-being changed. Reach
-for a whole-document write only when authoring a new note or genuinely
-rewriting one.
+The plugin's `notes` skill holds the rules for a write by hand: where each kind of note goes,
+which tool makes which write, a note's format (its `format.md`), and the `agent` patch
+that keeps a note's summary true in the same write (its `summaries.md`). Read them before
+the first write of a session. The fleet adds three conventions:
 
-**Keep the enrichment current in the same write** (server from 2026-09-27,
-D74; adapter ≥ 0.11.0). `append`, `replace`,
-`replace_section`, `remove_item`, and `insert_item` take an
-optional `agent` patch, and `move_item` takes `fromAgent` and
-`toAgent`: the fields given are merged over the stored `agent:` block and
-the block is stamped current for the new body, so the edit files no stale
-suggestion of its own. The server's backstop still files one after ten body
-writes under one summary text, or a week with one (vault-storage D284, kept
-by question 276), and only the sweep's refresh, which reads the note, clears
-it: a bulk edit over notes with old summaries sends them through the next
-sweep. Pass `agent: {}` only when every statement in the
-summary is still true after the edit, as on an append to a rolling note
-(queue, archive, decisions, learnings, stack, feedback) of more entries of
-the kind it describes; pass `agent: {summary: "…"}` when your text opens
-something the summary does not cover. **A move or removal out of a note
-always restates its summary** (`fromAgent: {summary}` on `move_item`,
-`agent: {summary}` on `remove_item`), since the item leaving is often
-what the summary names as next, in flight, or open; the server refuses a
-patch there without a new summary, the stored one sent back included, with a
-400 `summaryRequired` (server from 2026-10-17, vault-storage D283), and
-leaving the patch out marks the summary stale for the sweep instead. **For
-several moves out of one note in a row, leave `fromAgent` out on all but
-the last and restate on the last:** the summary you would write at the first
-move is often already true after the second, and the server refuses it sent
-again, so writing it early leaves you nothing honest to send later (D287).
-Recheck
-a summary's dated and positional claims (`through D395`, `last swept`,
-"next") on every write. **A rolling note's restated summary keeps the
-rolling form** (vault-storage D378): what the note holds and its span, as
-the Program Clerk plugin's `skills/sweep/references/enrich.md` § Field guide gives it, the span moved
-and a subject added when the new entries open one, never a clause per
-write. Every resume ships a project's summaries and every write rewrites
-its note's, and two decision and learnings summaries that grew a clause an
-arc reached 10,000 characters. `/system/lint` counts a summary past 3,000
-characters as `oversizedSummaries`; restate one you meet in the rolling
-form on your next write to its note, and `/sweep` restates the ones
-the lint lists. A patch without a summary over a summary that was
-already stale before your edit leaves the block stale, and the answer carries
-`agentStale: true` (server from 2026-10-01, vault-storage D133): read that
-summary, and restate it as `summary` if it holds or leave it for the sweep.
-On a note without an `agent:` block, `agent: {}` acts as if left out and
-the write lands (server from 2026-10-29, vault-storage D545). An older
-server answers 409 `noEnrichment`, so send the write again without the
-patch. A patch naming fields there needs a summary (409
-`noEnrichment`). An older server refuses
-the field with a 400 for an unknown body field; drop it there. An adapter
-before 0.11.0 accepts `agent` and drops it without a word (it does not
-declare it, and only 0.11.0 refuses undeclared arguments), so the note stays
-stale: there, the same field goes in the `POST /notes/edit` or
-`/notes/move-item` body through `pc-curl`.
-
-**A write refused 403 `storageFull`** (vault-storage D270): the account's notes
-are at its limit on stored text, and nothing was written. Tell your person the
-`usedBytes` and `limitBytes` its `details` carry; never delete or shrink notes to
-make room. Writes that add no text, deletes, and reads still work.
+- One concept to a topic note.
+- At least two wikilinks in a note.
+- A note opens with a one- or two-sentence summary paragraph.
 
 **A queue is the plugin's `queue` skill**: one note an item under `projects/<name>/queue/`, filed,
 moved, and archived with its script. claude-config's scripts call

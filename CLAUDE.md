@@ -464,7 +464,7 @@ today's before wording its recency at resume.
   when he asks, and you say when one is due.** The plan lives under `projects/<name>/plans/`, and
   each arc is one commit. Re-read every item he has not postponed in his own words, list a
   demand-gated item with its trigger, keep the project's own ordering rule, and replace the plan by
-  supersession (pc-notes skill `references/notes.md` § Note format).
+  supersession (the plugin's `notes` skill § A Backlog plan).
 - **Pivots and infrastructure work rank above the rest, and an item with no bearing on a pivot in
   progress is placed after it when filed.** Only he puts other work first, case by case.
 - **Collections run by hand or on an event, never on a schedule.** A recurring step goes into a
