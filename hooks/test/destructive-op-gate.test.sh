@@ -267,6 +267,17 @@ check DENY  'aws ec2 terminate-instances --instance-ids i-1 help'
 check DENY  'aws ec2 terminate-instances help --instance-ids i-1'
 check DENY  'aws ec2 terminate-instances --instance-ids i-1 --description "--generate-cli-skeleton"'
 check DENY  'aws s3 cp f s3://b/k'
+# ── aws: a Logs Insights query reads a log group, and stop-query ends one's own query (2026-12-10) ──
+check ALLOW 'aws logs start-query --log-group-name g --start-time 1 --end-time 2 --query-string "fields @message"'
+check ALLOW 'aws --region us-east-1 logs start-query --log-group-name g --start-time 1 --end-time 2 --query-string x'
+check ALLOW 'aws logs stop-query --query-id q'
+check ALLOW 'aws logs get-query-results --query-id q'
+check ALLOW 'aws logs describe-queries'
+check DENY  'aws logs start-query-x --log-group-name g'
+check DENY  'aws logs delete-log-group --log-group-name g'
+check DENY  'aws ec2 start-instances --instance-ids i-1'
+check DENY  'aws athena start-query-execution --query-string x'
+check DENY  'aws athena stop-query-execution --query-execution-id q'
 
 # ── a parser that dies has read nothing: the raw split still decides, and errs toward denying ──
 broken=$(mktemp -d)

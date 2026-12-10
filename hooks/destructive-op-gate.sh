@@ -19,8 +19,8 @@
 #          to public queues.
 #   aws  — DENY destructive ops (create/put/update/delete/modify/terminate/
 #          run/… , s3 rm/mv/rb/mb, s3 cp/sync that UPLOAD to s3). ALLOW
-#          reads (describe/list/get/scan/query, s3 ls, sts
-#          get-caller-identity) and s3 downloads.
+#          reads (describe/list/get/scan/query, logs start-query and
+#          stop-query, s3 ls, sts get-caller-identity) and s3 downloads.
 #   git  — DENY the one op git itself can't undo: `git clean -f`
 #          (untracked files have no reflog). reset --hard, checkout/restore,
 #          git rm, stash drop, branch -D stay free (git-recoverable).
@@ -282,6 +282,8 @@ analyze_segment() {
           ;;
         *) : ;;  # ls, presign, … → allow
       esac
+    elif [[ "$svc" == logs && "$op" =~ ^(start|stop)-query$ ]]; then
+      :  # Logs Insights: a query reads a log group, and stop-query ends one's own
     elif [[ "$op" =~ ^(create|delete|put|update|modify|terminate|run|start|stop|reboot|attach|detach|associate|disassociate|authorize|revoke|enable|disable|register|deregister|add|remove|set|reset|restore|copy|cancel|abort|purge|tag|untag|import|publish|send|invoke|execute|deploy|destroy|rotate|replace|promote|apply|change|move|write|batch-write|transact-write)(-|$) ]]; then
       deny "aws write/destructive: $svc $op" "Creating/modifying/deleting AWS resources is reserved."
     fi

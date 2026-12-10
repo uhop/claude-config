@@ -173,6 +173,8 @@ the open notes that cite it.
 - **No component lets memory grow without a limit.** Every piece of state a component keeps across
   its input has a bound: a cap that throws a `RangeError` past it, with `Infinity` to opt out, as
   stream-json's `maxDepth` does.
+- **A resource releases itself.** Hold a handle in a type whose destructor or disposer frees it
+  (`Nan::Global`, `std::unique_ptr`, a `using` disposable), never beside cleanup code of its own.
 - Prefer `catch {` over `catch (e)` when the binding is unused. Not a mechanical sweep: leave any
   binding that is rethrown, logged, or inspected. Full: [[topics/no-mechanical-modernization]].
 - **Standard errors first.** Throw the standard class that fits (`TypeError` for a programmer error,
