@@ -255,6 +255,15 @@ the open notes that cite it.
 - **A rule names the mismatch it guards, never today's value.** A rule, a check, a CI step, or a
   document that guards a relation (tests on the runtime's Node, a limit, a host) states the relation
   and reads the value from the one place it is chosen; a change sweeps the other copies.
+- **A document publishes the numbers a user relies on, and counts nothing else.** Publish what we
+  promise or what a user plans by, such as a price, a time window, or a resource count, read from
+  the code or the legal text that sets it, with a test holding a page to it where one must show it.
+  State no number of no consequence to users, such as a count of modules or lines of code, and none
+  that is soft-limited or not precisely countable, in internal docs and comments too. Count neither
+  directly ("N items") nor by an enumeration that reads as complete ("choice A and choice B"): name
+  the kind and where the value lives, or mark examples with "such as". A dated record, such as a
+  decision or a log, keeps what held when it was written. Long form:
+  [[projects/agent-workflow/feedback/rulings-and-records]].
 - **Don't write config that restates a default.** Read the tool's configuration reference first, and
   write only keys that change behavior. Pinning a default against an upstream change is fine; say so
   on the same line.
