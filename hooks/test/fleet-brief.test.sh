@@ -18,6 +18,18 @@ work=$(mktemp -d)
 mkdir "$work/p" && git -C "$work/p" init -q
 export VAULT_RETRY_DELAYS='0.05 0.05' XDG_RUNTIME_DIR="$work" XDG_STATE_HOME="$work/state"
 
+# A stand-in plugin names the checkout's project, which differs from its folder's name.
+mkdir -p "$work/plugin/scripts/lib"
+printf '%s\n' 'export const connectionOf = (env = process.env) =>' \
+  '  env.PROGRAM_CLERK_KEY ? {base: env.PROGRAM_CLERK_URL, key: env.PROGRAM_CLERK_KEY} : null;' \
+  >"$work/plugin/scripts/lib/common.mjs"
+printf '%s\n' "export const identityOf = top => ({identity: top, from: 'folder'});" \
+  >"$work/plugin/scripts/lib/checkout.mjs"
+printf '%s\n' "export const keptProject = () => ({name: 'named-by-plugin'});" \
+  'export const findProject = async () => null;' >"$work/plugin/scripts/lib/project.mjs"
+printf '%s\n' 'export const call = async () => null;' >"$work/plugin/scripts/lib/http.mjs"
+export PROGRAM_CLERK_PLUGIN_ROOT="$work/plugin"
+
 # ── fail-open ────────────────────────────────────────────────────────────
 out=$(cd "$work/p" && env PROGRAM_CLERK_URL= PROGRAM_CLERK_KEY= bash "$HOOK" 2>&1); rc=$?
 [[ $rc -eq 0 && -z "$out" ]] && ok || bad "no settings must exit 0 silently (rc=$rc out=$out)"
@@ -61,7 +73,7 @@ runit() { out=$(cd "$work/p" && env PROGRAM_CLERK_URL="$url" PROGRAM_CLERK_KEY=p
 
 runit
 [[ $rc -eq 0 && -z "$out" ]] && ok || bad "nothing to say prints nothing (rc=$rc out=$out)"
-grep -q 'GET /system/resume-brief?project=p ' "$work/requests" && ok || bad "asks the brief for the cwd project: $(cat "$work/requests")"
+grep -q 'GET /system/resume-brief?project=named-by-plugin ' "$work/requests" && ok || bad "asks the brief for the project the plugin names: $(cat "$work/requests")"
 [[ $(<"$work/auth") == 'Bearer pck' ]] && ok || bad "with no key file, the variable's key is sent ($(<"$work/auth"))"
 
 # The plugin's key file, which it renews, comes first; with it, the variable is not needed.

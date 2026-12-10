@@ -8,11 +8,14 @@ import {pathToFileURL} from 'node:url';
 import {pluginRoot, pluginScript} from './program-clerk-plugin.mjs';
 
 // Each module with the exports its readers take, and the arity where a reader passes arguments by
-// position: queue-items.mjs (queue, common, http, queue-cli) and fleet-status.mjs (github).
+// position: queue-items.mjs (queue, common, http, queue-cli), fleet-status.mjs (github, project),
+// and hooks/lib/project-of.mjs (checkout, project, http).
 const MODULES = {
   'lib/queue.mjs': {SOURCE_RE: 'object', SOURCE_HELP: 'string', queueOf: 2, fileItem: 3},
   'lib/common.mjs': {NO_KEY: 'string', connectionOf: 0},
-  'lib/http.mjs': {request: 2},
+  'lib/http.mjs': {request: 2, call: 2},
+  'lib/checkout.mjs': {identityOf: 2},
+  'lib/project.mjs': {projectAt: 3, keptProject: 2, findProject: 3},
   'lib/queue-cli.mjs': {run: 1},
   'lib/github.mjs': {
     collectRepo: 1,

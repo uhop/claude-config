@@ -72,7 +72,6 @@ import {
   trackersOf
 } from '../vault/queue-items.mjs';
 import {pluginModule} from '../vault/program-clerk-plugin.mjs';
-import {projectOf} from '../vault/vault-project.mjs';
 import {isOk, noAnswer, vaultSettings} from '../vault/vault-settings.mjs';
 
 if (!import.meta.main)
@@ -272,6 +271,7 @@ const requireVault = () => {
   if (VAULT_PROBLEM) fail(1, VAULT_PROBLEM);
 };
 const http = await pluginModule('lib/http.mjs').catch(err => fail(2, err.message));
+const projects = await pluginModule('lib/project.mjs').catch(err => fail(2, err.message));
 
 // The plugin's request rejects only with a suspended account's line, which ends the run as it is.
 const vaultFetch = async (route, options = {}) => {
@@ -374,7 +374,11 @@ const parseGithubRemote = url => {
   return m ? {owner: m[1], name: m[2]} : null;
 };
 
-const resolveCwd = () => {
+// The checkout's project is the plugin's answer by the repository's address, never the folder's name.
+const projectOfCheckout = async root =>
+  (await projects.projectAt(CONN, root, api).catch(err => fail(1, err.message))).name;
+
+const resolveCwd = async () => {
   const top = run('git', ['rev-parse', '--show-toplevel']);
   if (!top.ok) return {skipped: true, reason: 'notAGitRepo'};
   const root = top.out;
@@ -382,7 +386,12 @@ const resolveCwd = () => {
   if (!remote.ok || !remote.out) return {skipped: true, reason: 'no_remote', root};
   const gh = parseGithubRemote(remote.out);
   if (!gh) return {skipped: true, reason: 'not_github', remote: remote.out, root};
-  return {owner: gh.owner, name: gh.name, project: opts.project || projectOf(root), root};
+  return {
+    owner: gh.owner,
+    name: gh.name,
+    project: opts.project || (await projectOfCheckout(root)),
+    root
+  };
 };
 
 const listFleet = owner => {
@@ -1114,7 +1123,7 @@ const collect = async () => {
 
   let targets = [];
   if (mode === 'cwd') {
-    const r = resolveCwd();
+    const r = await resolveCwd();
     if (r.skipped) emitSkipped({skipped: true, mode, ...r});
     targets = [r];
   } else if (mode === 'repo') {
@@ -1769,7 +1778,7 @@ const show = async () => {
   let project = opts.project ?? null,
     repo = null;
   if (opts.cwd) {
-    const r = resolveCwd();
+    const r = await resolveCwd();
     if (r.skipped) {
       console.log(`skipped: ${r.reason}${r.remote ? ` (${r.remote})` : ''}`);
       return;

@@ -16,12 +16,9 @@ command -v jq >/dev/null 2>&1 || exit 0
 command -v curl >/dev/null 2>&1 || exit 0
 # shellcheck source=lib/vault-retry.sh source-path=SCRIPTDIR
 . "$here/lib/vault-retry.sh" || exit 0
-# shellcheck source=lib/vault-project.sh source-path=SCRIPTDIR
-. "$here/lib/vault-project.sh" || exit 0
-
 project=""
-if root=$(git rev-parse --show-toplevel 2>/dev/null); then
-  project=$(vault_project_of "$root")
+if command -v node >/dev/null 2>&1 && root=$(git rev-parse --show-toplevel 2>/dev/null); then
+  project=$(node "$here/lib/project-of.mjs" "$root" 2>/dev/null)
   [[ $project =~ ^[a-z0-9][a-z0-9.-]*$ ]] || project=""
 fi
 

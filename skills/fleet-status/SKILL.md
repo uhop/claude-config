@@ -93,9 +93,8 @@ WORK=$(mktemp -d)
 "$S" collect --fleet --out "$WORK/github.json"                # every public repository, plus the declared ones
 ```
 
-- `--cwd` resolves the repository from `origin`, and the vault project from `--project`, a
-  `.claude/pc-project` file (or the older `.claude/vault-project`) at the repository root, or the main checkout's directory name — the plugin's order, though
-  the plugin reads no `.claude/vault-project`. **Safety gate:** a remote that isn't github.com, no remote, or a private
+- `--cwd` resolves the repository from `origin`, and the project from `--project`, else the
+  plugin's answer for the repository's address (`projectAt`), never the folder's name. **Safety gate:** a remote that isn't github.com, no remote, or a private
   repository the project's `trackers:` does not name (read from the repository metadata; `--fleet`
   applies it at enumeration) writes `{skipped: true, reason}` and exits `0`. Say nothing about it
   in a resume.
