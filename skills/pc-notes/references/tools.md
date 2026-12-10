@@ -1,4 +1,4 @@
-# Choosing a vault tool
+# Choosing a Program Clerk tool
 
 Part of the pc-notes skill: the table in its `SKILL.md` says which file holds a section named here.
 

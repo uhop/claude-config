@@ -2,8 +2,8 @@
 
 House rule (`SKILL.md` § House decisions): AI-writing tells are banned in every piece of prose the
 agent produces — README, wiki, `dev-docs/`, release notes, GitHub issue, PR, and review text,
-advisories, vault notes, chat replies, blog posts, and articles. This reference lists the families,
-the replacement move for each, the cadence budgets, and what is _not_ a tell.
+advisories, notes, chat replies, blog posts, and articles. This reference lists the families, the
+replacement move for each, the cadence budgets, and what is _not_ a tell.
 
 Provenance: four calibrations of Eugene's blog corpus — 123 pre-LLM posts (2005–2014, 60.8k prose
 words) against the 2026 posts and drafts — on 2026-08-14, 2026-08-29, 2026-09-07, and 2026-09-17
@@ -14,8 +14,8 @@ handful of 2026 hits each. The external lists that nominated candidates (sloptel
 _Signs of AI writing_, Simon Willison's cliché highlighter, the load-bearing vocabulary of Claude,
 Orwell's _Politics and the English Language_) were filtered by that measurement, and about a third
 of what they flag turned out to be ordinary human writing (§ Not tells). A list nominates; a corpus
-decides, per word. Tables and per-post inventories: vault `projects/blog/writing-voice` § AI-tell
-calibration; the fleet rule: vault `topics/ai-writing-tells-calibrated`.
+decides, per word. Tables and per-post inventories: Program Clerk's `projects/blog/writing-voice` §
+AI-tell calibration; the fleet rule: Program Clerk's `topics/ai-writing-tells-calibrated`.
 
 ## The families
 

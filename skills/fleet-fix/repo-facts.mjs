@@ -2,7 +2,7 @@
 
 // repo-facts — mechanical fact collector for /fleet-fix (skills-restructuring
 // program, filed 2026-07-18). Emits FACTS, never verdicts: the fleet standard
-// lives in the vault bundle (topics/fleet-conventions-bundle), read fresh
+// lives in Program Clerk (topics/fleet-conventions-bundle), read fresh
 // each audit, and judgment of compliance stays with the agent — a status
 // field here would be slice content hardcoded into the skill, which its
 // design forbids. Any checklist item this sheet doesn't cover still gets

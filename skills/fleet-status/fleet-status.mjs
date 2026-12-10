@@ -4,7 +4,7 @@
 // (agent-workflow queue item `/fleet-status`, filed 2026-08-28). The script does
 // every mechanical step — enumeration, the `gh api` reads (REST plus the fixed
 // discussions GraphQL query), the diff against the per-project baseline kept in
-// the vault's data file `projects/<name>/data/github.json`, the baseline write,
+// Program Clerk's data file `projects/<name>/data/github.json`, the baseline write,
 // the fleet digest, and the queue-item upsert — and prints JSON. The agent reads
 // the events and does only the judgment: pre-reviews and what deserves attention.
 //
@@ -38,7 +38,7 @@
 // `projects/<name>/data/github-runs/<YYYY-MM>.jsonl` (vault-storage D763; before it,
 // whole runs in `projects/agent-workflow/data/fleet-runs/`, which the server still
 // reads), and `show --fleet` and `show --repo` read them back joined through the
-// server's `GET /fleet/status`, answering "what moved since WHEN" from the vault alone, and
+// server's `GET /fleet/status`, answering "what moved since WHEN" from Program Clerk alone, and
 // collection can run as a section of the manual daily playbook (one host, since
 // 2026-09-05; never on a schedule, by ruling) without consuming the events a
 // later look needs. Items and comments carry an `excerpt` (first line of the
@@ -264,17 +264,17 @@ const requireGhAuth = () => {
   fail(3, `gh is not authenticated (${message}) — operator: run \`gh auth login\` on this host`);
 };
 
-// ─── Vault helpers ───────────────────────────────────────────────────────────
+// ─── Program Clerk helpers ──────────────────────────────────────────────────────
 
-const {conn: CONN, problem: VAULT_PROBLEM} = await pcConnection();
+const {conn: CONN, problem: PC_PROBLEM} = await pcConnection();
 const requireVault = () => {
-  if (VAULT_PROBLEM) fail(1, VAULT_PROBLEM);
+  if (PC_PROBLEM) fail(1, PC_PROBLEM);
 };
 const http = await pluginModule('lib/http.mjs').catch(err => fail(2, err.message));
 const projects = await pluginModule('lib/project.mjs').catch(err => fail(2, err.message));
 
 // The plugin's request rejects only with a suspended account's line, which ends the run as it is.
-const vaultFetch = async (route, options = {}) => {
+const pcFetch = async (route, options = {}) => {
   const r = await http.request(CONN, route, options).catch(err => fail(1, err.message));
   if (!r) throw new Error(`${options.method ?? 'GET'} ${route}: ${noAnswer(options.method)}`);
   return r;
@@ -286,7 +286,7 @@ const api = async (route, {method = 'GET', body, contentType} = {}) => {
     console.log(`DRY RUN — would ${method} ${route} (${body?.length ?? 0} bytes)`);
     return {status: 200, text: ''};
   }
-  const r = await vaultFetch(route, {method, body, contentType});
+  const r = await pcFetch(route, {method, body, contentType});
   return {status: r.status, text: r.text};
 };
 
@@ -311,7 +311,7 @@ const packagesDataPath = project => `projects/${project}/data/packages.json`;
 const baselineFolder = project => `projects/${project}/data/`;
 
 const dataGet = async dataPath => {
-  const r = await vaultFetch(`/data/${dataPath}`);
+  const r = await pcFetch(`/data/${dataPath}`);
   if (r.status === 404) return null;
   if (!isOk(r)) throw new Error(`GET /data/${dataPath}: ${r.status}`);
   return r.text;
@@ -322,7 +322,7 @@ const dataPut = async (dataPath, text) => {
     console.log(`DRY RUN — would PUT /data/${dataPath} (${text.length} bytes)`);
     return;
   }
-  const r = await vaultFetch(`/data/${dataPath}`, {
+  const r = await pcFetch(`/data/${dataPath}`, {
     method: 'PUT',
     contentType: 'text/plain; charset=utf-8',
     body: text
@@ -334,7 +334,7 @@ const dataPut = async (dataPath, text) => {
 // names (vault-storage D921, question 682).
 const readBaseline = async project => {
   const path = `/fleet/status?project=${encodeURIComponent(project)}&runs=0`;
-  const r = await vaultFetch(path);
+  const r = await pcFetch(path);
   if (!isOk(r)) throw new Error(`GET ${path}: ${r.status}`);
   const [found] = JSON.parse(r.text).baselines;
   return {baseline: found?.github ?? null, packages: found?.packages ?? null};
@@ -358,7 +358,7 @@ const trackedReposOf = async project => {
 const isTrackedBy = async (project, repo) =>
   (await trackedReposOf(project)).some(t => sameRepo(t.repo, repo));
 
-// Every declaration in the vault, in project order: one read per project.
+// Every declaration in Program Clerk, in project order: one read per project.
 const trackedRepos = async () => {
   const projects = (await projectFolders()).filter(p => PROJECT_NAME_RE.test(p)).sort();
   return (await pool(projects, 8, trackedReposOf)).flat();
@@ -1551,7 +1551,7 @@ const parseWhen = text => {
 
 // The stored runs newest first, as the server joins them from each project's month files (D763).
 const readRuns = async () => {
-  const r = await vaultFetch('/fleet/status?runs=1000');
+  const r = await pcFetch('/fleet/status?runs=1000');
   if (!isOk(r)) throw new Error(`GET /fleet/status: ${r.status}`);
   return JSON.parse(r.text).runs ?? [];
 };
@@ -1610,7 +1610,7 @@ const storedMovement = async (repo, defaultDays) => {
 };
 
 const projectFolders = async () => {
-  const r = await vaultFetch('/notes/projects/');
+  const r = await pcFetch('/notes/projects/');
   if (!isOk(r)) throw new Error(`GET /notes/projects/: ${r.status}`);
   return (JSON.parse(r.text).files ?? []).filter(f => f.endsWith('/')).map(f => f.slice(0, -1));
 };
@@ -1773,7 +1773,7 @@ const show = async () => {
     console.log(collector.renderBrief(digest));
     return;
   }
-  // One repository: the baseline stored in the vault, then its stored movement —
+  // One repository: the baseline stored in Program Clerk, then its stored movement —
   // no GitHub access either way.
   let project = opts.project ?? null,
     repo = null;

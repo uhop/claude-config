@@ -1,14 +1,14 @@
 ---
 name: fleet-fix
-description: Audit the current project against the fleet standards (topics/fleet-conventions-bundle in the vault) and fix deviations in the same session unless a documented project-level override, an absent precondition, or a user-side boundary excepts them. Use when the user invokes /fleet-fix, asks for a fleet-standards audit / conformance check, or says "bring X to the fleet standard". Fixes are local working-tree edits only; GitHub-state and npm mutations are reported for the user. Companion to /release-check and /ai-docs-update.
+description: Audit the current project against the fleet standards (topics/fleet-conventions-bundle in Program Clerk) and fix deviations in the same session unless a documented project-level override, an absent precondition, or a user-side boundary excepts them. Use when the user invokes /fleet-fix, asks for a fleet-standards audit / conformance check, or says "bring X to the fleet standard". Fixes are local working-tree edits only; GitHub-state and npm mutations are reported for the user. Companion to /release-check and /ai-docs-update.
 user_invocable: true
 ---
 
 # /fleet-fix — fleet-standards conformance audit + fix
 
-One project, one session: read the standard from the vault, audit the current
+One project, one session: read the standard from Program Clerk, audit the current
 project against it, fix what deviates, record the result. This skill is the
-**procedure**; the **standard** lives in the vault and is read fresh every
+**procedure**; the **standard** lives in Program Clerk and is read fresh every
 run. Never hardcode slice content here — a checklist copied into this file
 would drift from the bundle the first time the bundle changes.
 
@@ -32,7 +32,7 @@ would drift from the bundle the first time the bundle changes.
 
 1. **Identify the project** — cwd, `git remote`, `package.json#author`. The
    audit scopes to this project only; never sweep sibling repos unbidden.
-2. **Read the bundle, then the project's vault notes** (`decisions.md`;
+2. **Read the bundle, then the project's notes** (`decisions.md`;
    `queue.md` for context). Collect the documented overrides into a skip list
    before the first check.
 3. **Honor the bundle's list-maintenance rule** — if the project qualifies
@@ -112,7 +112,7 @@ entries the bundle later absorbs should be pruned from this list.
 
 ## Boundaries
 
-- Vault writes follow the pc-notes skill's rules (JSON write path for anything
+- Note writes follow the pc-notes skill's rules (JSON write path for anything
   touching frontmatter, `--arg`/`--rawfile` for prose, `If-Match` on shared
   docs, scratch under `mktemp -d`).
 - No `git commit` / `push` / `tag` / `npm publish` — the audit ends at a

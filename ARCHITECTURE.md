@@ -42,17 +42,17 @@ the root documents (`AGENTS.md`, this file, `README.md`) stay out of it.
 The Program Clerk plugin (`apodictum/program-clerk`) runs the session's lease, brief, notices,
 feedback rules, and session record since vault-storage D761, and the `/pickup` digest, which
 replaced `/vault resume`, since D763 and D764: its hooks collect GitHub at a fresh session's start
-and show the digest on `/pickup`. A vault hook fails open: without settings or a server it stays
-silent and allows the call. `lib/shell_segments.py` is the parser the gates share.
+and show the digest on `/pickup`. A Program Clerk hook fails open: without settings or a server it
+stays silent and allows the call. `lib/shell_segments.py` is the parser the gates share.
 
 ## Skills
 
 A skill's `SKILL.md` carries the judgment and its scripts carry the mechanical steps, each printing
 a compact digest. The larger families:
 
-- **The vault:** the Program Clerk plugin's commands (`/pickup`, `/wrap`, `/sweep`, `/pc`) replaced
-  the `vault-*` skills (vault-storage D763 to D768); `vault` keeps the fleet's writing rules, and
-  `pc-reorg` curates a note of lessons. Their scripts call the REST API.
+- **Program Clerk:** the Program Clerk plugin's commands (`/pickup`, `/wrap`, `/sweep`, `/pc`)
+  replaced the `vault-*` skills (vault-storage D763 to D768); `vault` keeps the fleet's writing
+  rules, and `pc-reorg` curates a note of lessons. Their scripts call the REST API.
   `skills/pc-notes/pc-connection.mjs` resolves the plugin's connection, every script calls the API
   through the plugin's `request` (`scripts/lib/http.mjs`), which holds the waits for a 429 and an
   outage and rejects with a suspended account's line, and `skills/pc-notes/queue-items.mjs` is a
@@ -69,5 +69,5 @@ a compact digest. The larger families:
 - **Prose:** `writing-style` holds the house style; `docs-review`, `document-wiki-page`,
   `wiki-conventions`, `wiki-index`, and `wiki-organize` apply it to documentation and wikis.
 
-State lives outside the repository. The vault holds the queue, decisions, learnings, and logs for
-every project, including this one.
+State lives outside the repository. Program Clerk holds the queue, decisions, learnings, and logs
+for every project, including this one.

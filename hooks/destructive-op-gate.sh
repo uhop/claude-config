@@ -15,7 +15,7 @@
 #          and `gh api graphql` whose every query is inline and names no
 #          `mutation` (2026-10-30).
 #          Driver: an agent once filed a public `gh issue create` when
-#          asked for an internal vault queue item. Internal plans don't go
+#          asked for an internal Program Clerk queue item. Internal plans don't go
 #          to public queues.
 #   aws  — DENY destructive ops (create/put/update/delete/modify/terminate/
 #          run/… , s3 rm/mv/rb/mb, s3 cp/sync that UPLOAD to s3). ALLOW

@@ -1,6 +1,6 @@
 ---
 name: pc-notes
-description: "The fleet's rules for writing Program Clerk's notes outside a plugin command: narrow writes, the enrichment patch, the queue shim claude-config's scripts call, and the references on note format, the shell, and coordination. Use before writing or editing a vault note by hand, when the user asks to remember or save something, or when the user types a retired /vault or /vault-* command, to name the plugin command that replaced it."
+description: "The fleet's rules for writing Program Clerk's notes outside a plugin command: narrow writes, the enrichment patch, the queue shim claude-config's scripts call, and the references on note format, the shell, and coordination. Use before writing or editing a note by hand, when the user asks to remember or save something, or when the user types a retired /vault or /vault-* command, to name the plugin command that replaced it."
 user_invocable: true
 ---
 
@@ -29,13 +29,13 @@ plugin command's that replaced it.
 
 | Before you | Read | Its sections |
 | --- | --- | --- |
-| Pick a vault tool the next section does not name, or split or join a note | `references/tools.md` | Surface split (with A split note, A decisions note), Reads: the MCP tools |
-| Give a note frontmatter, tags, or edges, or declare trackers (a topic note's `type` is `permanent`: there is no `topic` type) | `references/notes.md` | Vault structure, Note format |
+| Pick a Program Clerk tool the next section does not name, or split or join a note | `references/tools.md` | Surface split (with A split note, A decisions note), Reads: the MCP tools |
+| Give a note frontmatter, tags, or edges, or declare trackers (a topic note's `type` is `permanent`: there is no `topic` type) | `references/notes.md` | Folder structure, Note format |
 | Call `pc-curl` or `pc-put`, or page through a list | `references/shell.md` | `pc-put`, Use `pc-curl`, Pagination, Guard `jq` pipes, Fallback: raw `curl` |
 | Edit another repository, or touch a lease, a handoff, or a pass's note leases | `references/coordination.md` | Note leases, Agent coordination |
 | Take up a line of the digest | `references/resume-lines.md` | When a digest line is taken up, with Trackers |
 
-## Writing to the vault
+## Writing to Program Clerk
 
 **Prefer the narrow write over the whole-document one.** `write_file`
 and `update_piece` replace an entire document, so a mistake costs the
@@ -129,8 +129,8 @@ and a preview: read the file before replying.
 ## Saving between wraps
 
 When the user says "remember this", or the session finds a lesson worth keeping, put it where
-`/wrap`'s step 1 puts one, with a narrow write. When in doubt, ask: "Want me to save this to the
-vault?"
+`/wrap`'s step 1 puts one, with a narrow write. When in doubt, ask: "Want me to save this to
+Program Clerk?"
 
 A learnings note kept as a folder (`projects/<name>/learnings/`, its `_about.md` opening "Atomized
 from") follows its `_about.md`, so read it first. A folder `/pc-reorg` made takes a new lesson as

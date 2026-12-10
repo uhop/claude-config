@@ -8,7 +8,7 @@
 //   MISSING  file:line  target   — no page resolves (flat namespace + dir-relative)
 //   COLON    file:line  target   — bare colon-named destination: parses as a URI
 //                                  scheme, GitHub strips the href (renders unlinked);
-//                                  needs ./ prefix or %3A — see the vault note
+//                                  needs ./ prefix or %3A — see the note
 //                                  topics/github-wiki-colon-page-links
 //   ASSET    file:line  target   — relative asset (image/pdf) not found on disk
 //

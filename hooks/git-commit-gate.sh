@@ -97,7 +97,7 @@ fi
 # shell receives, an unquoted heredoc's substitution. A heredoc body `cat` receives, a quoted string, a `git log
 # --grep` argument, a substitution inside single quotes, and a `#` comment are data
 # and pass (8f, 2026-11-05; 2026-09-06: the substring alone blocked
-# two vault writes whose payload mentioned the verb in prose). If the parser
+# two note writes whose payload mentioned the verb in prose). If the parser
 # is missing, the old `git commit`-adjacent regex decides; if it fails on a
 # command, that command is treated as the verb — this gate defaults to deny. A
 # segment shlex cannot read that names the verb is a commit at its directory (8i).

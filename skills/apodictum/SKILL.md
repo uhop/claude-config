@@ -8,7 +8,7 @@ description: >-
   Use when checking a refactor of
   conditions or control flow, simplifying a gnarly condition, auditing guards
   and exits, proposing a loop invariant, or analyzing a codebase's conditions
-  — and to file the corpus note every real-code run owes back to the vault.
+  — and to file the corpus note every real-code run owes back to Program Clerk.
 ---
 
 # apodictum — fleet front end
@@ -115,7 +115,7 @@ is missing) is Eugene's call:
 ## 3. File the corpus note — every real-code run
 
 Runs on real code are the measurement apodictum cannot get any other way; the
-observations feed the improvement queue. **File one vault note per analyzed
+observations feed the improvement queue. **File one note per analyzed
 unit** (a file, or one coherent multi-file run) at
 `projects/apodict/corpus/YYYY-MM-DD-<project>-<slug>.md` — internal use, no
 privacy filter: include real code fragments verbatim. File on *every*
@@ -123,7 +123,7 @@ outcome: a shipped proposal, an already-minimal certification, a decline, a
 wrong-feeling recommendation — negative and neutral results are corpus data
 too.
 
-Write via the vault JSON path (`~/.claude/skills/pc-notes/pc-put.mjs`, see
+Write via Program Clerk JSON path (`~/.claude/skills/pc-notes/pc-put.mjs`, see
 the pc-notes skill), enriched at capture (`agent:` block,
 `derived_from_hash: "auto"`). Frontmatter: `type: research`,
 `tags: [apodict, corpus]`, `status: active`,

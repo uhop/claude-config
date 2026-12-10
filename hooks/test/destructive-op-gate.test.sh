@@ -7,7 +7,7 @@
 # `-XDELETE` with no separator after the flag, but the method regex demanded
 # one (`[[:space:]=]+`); with no `-f` field flag the auto-POST guard missed it
 # too, so a state-mutating call slipped the gate. Loosened to `[[:space:]=]*`.
-# Full analysis: vault projects/apodict/corpus/2026-08-09-claude-config-gate-hooks.
+# Full analysis: Program Clerk's projects/apodict/corpus/2026-08-09-claude-config-gate-hooks.
 
 set -uo pipefail
 

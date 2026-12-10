@@ -13,7 +13,7 @@ This skill replaces the per-project `prompts/doc.md` files that historically liv
 > drafting: second person, present tense, sentence-case headings, descriptive link text, code font
 > for code items (never inflected), reference descriptions as third-person fragments ("Returns …").
 >
-> **Conventions are authoritative in the vault — read `topics/project-wiki-convention` first** (naming, the `wiki/` submodule, link style). The wiki is a submodule; edit in `wiki/` and let the user push. Never create a sibling `<repo>.wiki` clone.
+> **Conventions are authoritative in Program Clerk — read `topics/project-wiki-convention` first** (naming, the `wiki/` submodule, link style). The wiki is a submodule; edit in `wiki/` and let the user push. Never create a sibling `<repo>.wiki` clone.
 
 ## Detect project context first
 
@@ -29,7 +29,7 @@ Two values still need reading:
 | Value | How to find it |
 | --- | --- |
 | Public import style | Read `README.md` and `AGENTS.md` for canonical `import` statements; mirror exactly |
-| Wiki naming | Two tracks (see `wiki-conventions` / the vault `project-wiki-convention`): a **module** page is its source path lowercase (`utils/date.js` → `utils-date.md`, dash→U+2010 for literal dashes); a **prose/concept** page is Title-case with a `Concepts:-` / `Cookbook:-` prefix |
+| Wiki naming | Two tracks (see `wiki-conventions` / Program Clerk `project-wiki-convention`): a **module** page is its source path lowercase (`utils/date.js` → `utils-date.md`, dash→U+2010 for literal dashes); a **prose/concept** page is Title-case with a `Concepts:-` / `Cookbook:-` prefix |
 
 These values drive every link in the output. Don't assume `main` — `tape-six` and `tape-six-proc` use `master`.
 

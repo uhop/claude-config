@@ -20,8 +20,8 @@ b. **A proposal that writes only to claude-config is applied and shown, with no 
 `~/Open/claude-config/`, put `git -C ~/Open/claude-config diff -- <file>` in chat under the context,
 and go on to the next proposal without waiting. These files are live on this host through their
 symlinks, so the edit takes effect before his review: when he objects, undo it, and when he wants to
-discuss it first, undo it and park it as "Hang it" does. A proposal with any vault write, a long
-form in a feedback note included, takes the question below, since that part never reaches a diff he
+discuss it first, undo it and park it as "Hang it" does. A proposal with any note write, a long form
+in a feedback note included, takes the question below, since that part never reaches a diff he
 reads. So does a proposal that widens what an agent may do (a host it may use, a permission, a gate
 loosened), even when it writes only to claude-config: the edit is live before his review, as a
 handoff that loosens a gate waits for his word. (Reflect 2026-11-19: P1, applied with no question,
@@ -44,7 +44,7 @@ AskUserQuestion({
 })
 ```
 
-d. **Route:** "Apply as proposed" → execute the write. For vault paths prefer the narrow op: a queue
+d. **Route:** "Apply as proposed" → execute the write. For note paths prefer the narrow op: a queue
 item through `queue-items.mjs file <project>`; a rule or lesson through `append` to its topic piece
 when the note's folder is grouped (`list_pieces` lists them), else to the note's path; `replace` for
 an edit; `write_file` only when authoring a whole new note (fallback: `pc-put --append/--replace`);

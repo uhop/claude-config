@@ -54,7 +54,7 @@ for the session we want to start."* (Eugene, 2026-10-26.)
 filed there** (through that tracker's own MCP server, or as a
 paste-ready ticket handed to the user when you cannot write to it), and
 a queue item that mirrors an outside ticket carries `source:` with the
-tracker and its id; the vault keeps context, notes, edges, and
+tracker and its id; Program Clerk keeps context, notes, edges, and
 handoffs either way. **The item in flight is one Active item with
 `source:`** (vault-storage D108): when you start on a ticket,
 `queue-items.mjs file <name> --section active --source "github
@@ -65,7 +65,7 @@ repeat; the Backlog stays empty in that configuration, since the tracker
 holds the list; when the ticket closes, `queue-items.mjs archive …
 --reason shipped`, or `--reason parked` when the work moves off you.
 Before
-starting on a ticket, read what the vault holds about it:
+starting on a ticket, read what Program Clerk holds about it:
 `links({key: "<the source>"})` (or `{url}` for any link) lists
 the notes and queue items that mention it (vault-storage D112).
 `queue-items.mjs trackers <project>` reads the same view outside the

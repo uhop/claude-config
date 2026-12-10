@@ -1,6 +1,6 @@
 // Which tool calls repeat in a row, and which values one call takes from an earlier result: the count
 // behind asking whether a repeated sequence should be an operation of its own. Built from the scripts in
-// vault `queries/2026-10-25-vault-operation-sequences`.
+// Program Clerk's `queries/2026-10-25-vault-operation-sequences`.
 
 const LOOK_BACK = 12;
 const VIA_BACK = 5;

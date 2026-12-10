@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for ../fleet-brief.sh (SessionStart): the brief's fleet-only line, from a local server that
-# answers the brief and the two queue queries; nothing here reaches a vault. No framework: the repo
+# answers the brief and the two queue queries; nothing here reaches Program Clerk. No framework: the repo
 # has none.
 
 set -uo pipefail

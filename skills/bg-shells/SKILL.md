@@ -41,7 +41,7 @@ Trigger phrases that should invoke this skill without `/bg-shells` being typed: 
 
    ```
    bg-shells:
-   - bash_1 (vault watcher) — killed
+   - bash_1 (note watcher) — killed
    - bash_2 (hugo serve)    — still running, output: <…last 200 chars…>
    ```
 

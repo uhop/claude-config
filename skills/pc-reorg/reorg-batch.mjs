@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // reorg-batch — mechanical layer for /pc-reorg (2026-10-27, from the reorganization of
-// apodict's learnings, on Eugene's rulings that no vault note grows without bound and that "a big
+// apodict's learnings, on Eugene's rulings that no note grows without bound and that "a big
 // size should trigger a reorg"). The judgment stays with the agent: classifying each unit is the
 // triage agents' work, and the plan (which lessons go in which subject piece, merges, summaries)
 // is the main session's.

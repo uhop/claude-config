@@ -1,6 +1,6 @@
 ---
 name: writing-style
-description: "House prose style for everything the agent writes: README, wiki, dev-docs, AGENTS.md and llms.txt, release notes, GitHub issue and PR text, vault notes, and chat replies. Based on the Google developer documentation style guide (developers.google.com/style), with the Microsoft Writing Style Guide as the fallback reference. Read before writing or editing a document, and not for a chat reply or a vault note, whose style is in the global CLAUDE.md; use when asked to review, edit, or polish writing, or when the user mentions Google style, Microsoft style, tech-writing style, or \"the style guide\"."
+description: "House prose style for everything the agent writes: README, wiki, dev-docs, AGENTS.md and llms.txt, release notes, GitHub issue and PR text, notes, and chat replies. Based on the Google developer documentation style guide (developers.google.com/style), with the Microsoft Writing Style Guide as the fallback reference. Read before writing or editing a document, and not for a chat reply or a note, whose style is in the global CLAUDE.md; use when asked to review, edit, or polish writing, or when the user mentions Google style, Microsoft style, tech-writing style, or \"the style guide\"."
 ---
 
 # Writing style
@@ -16,10 +16,10 @@ improves the text, and stay consistent within a document.
 When two sources disagree, the earlier one wins:
 
 1. **Project conventions:** `AGENTS.md`, `dev-docs/`, the project's existing docs, and the fleet
-   structural conventions (vault `topics/fleet-conventions-bundle`: README order, two-tier release
+   structural conventions (Program Clerk's `topics/fleet-conventions-bundle`: README order, two-tier release
    notes, wiki page naming, commit-message cliff-notes). They decide _what goes where_; this skill
    decides _how the sentences read_.
-2. **Voice models for non-documentation writing.** Blog posts follow the vault
+2. **Voice models for non-documentation writing.** Blog posts follow Program Clerk
    `projects/blog/writing-voice` note and articles follow `projects/articles/feedback`. Those are
    opinion pieces in Eugene's voice (first-person plural, rhetorical questions, humor), which the
    Google tone rules deliberately exclude. For those, use this skill only for the mechanics the
@@ -34,16 +34,16 @@ When two sources disagree, the earlier one wins:
 
 Applies to every piece of prose you produce or edit: README, wiki pages, `dev-docs/`, `AGENTS.md`,
 `ARCHITECTURE.md`, `llms.txt` / `llms-full.txt`, `.d.ts` JSDoc, release notes, CHANGELOG entries,
-GitHub issue, PR, and review text, vault notes (body prose; structure per the `pc-notes` skill), handoff
+GitHub issue, PR, and review text, notes (body prose; structure per the `pc-notes` skill), handoff
 messages, and chat replies. In chat, the voice and mechanics apply in full; the document
 scaffolding (introductory sentences before every list, figure captions) applies only where it
 helps a reader.
 
-A chat reply or a vault note follows the global `CLAUDE.md` § Writing style, and opens this file
+A chat reply or a note follows the global `CLAUDE.md` § Writing style, and opens this file
 only for a question that section does not answer.
 
 Out of scope: the code itself (language style guides + the repo's prettier config), code comments
-(vault `topics/no-narrating-comments`: comments are short _why_ markers, and when one exists its
+(Program Clerk's `topics/no-narrating-comments`: comments are short _why_ markers, and when one exists its
 words still follow this skill), and commit subjects (the repo's existing form; fleet slice 10
 cliff-notes).
 
@@ -126,7 +126,7 @@ cliff-notes).
   - **Compilers, terminals, and logs** — code and comments, `.d.ts` JSDoc, commit messages, CLI
     output, GitHub issue titles, anything inside a code span or block. Write `-`, `--`, `---`.
   - **Models and internal notes (agent-read files)** — `AGENTS.md`, `ARCHITECTURE.md`,
-    `CLAUDE.md`, any `SKILL.md`, `llms.txt` / `llms-full.txt`, vault notes, chat replies. Write
+    `CLAUDE.md`, any `SKILL.md`, `llms.txt` / `llms-full.txt`, notes, chat replies. Write
     raw Unicode `–` / `—`: the model reads source bytes, so an entity is seven characters of
     noise for one, and the TeX forms collide with what these files are full of (`--summary` is
     a flag; `---` at a line start is a rule or a frontmatter fence). That a GitHub page also
@@ -173,14 +173,14 @@ Where Google is silent or house practice differs; each is a decision, not an ove
 - **AI tells are banned in all prose** — every surface in § Scope, blog and articles included
   (Eugene, 2026-08-29: _"make sure that updated language rules are used in general for all
   external texts in all projects"_). Calibrated against the blog's pre-LLM corpus, never a generic
-  list (vault `projects/blog/writing-voice` § AI-tell calibration; fleet rule
+  list (Program Clerk's `projects/blog/writing-voice` § AI-tell calibration; fleet rule
   `topics/ai-writing-tells-calibrated`). The families, replacements, and budgets are in
   `references/ai-tells.md`, and the checklist below names them. Mechanical check for any Markdown
   file: `prose-tells --check <file>` in this skill's directory (a shim over
   `blog-hugo/tools/prose-tells`).
 - **Audience calibration.** Public libraries: a capable developer who hasn't read the source. Fleet or
   personal tooling: the programmer-operator: document the _why_ and the gotchas, skip
-  onboarding scaffolding (vault `topics/personal-tools-not-public-doc-defaults`). Either way, name
+  onboarding scaffolding (Program Clerk's `topics/personal-tools-not-public-doc-defaults`). Either way, name
   the audience near the top when it isn't obvious.
 - **Chat replies.** Same voice and mechanics; structure per the global `CLAUDE.md` rules (lead
   with what happened, chat snippets fully formed and delineated). Terminal rendering means: plain
@@ -193,7 +193,7 @@ Where Google is silent or house practice differs; each is a decision, not an ove
   in prose, and never retro-converting a published post) is the blog voice note's rule; the
   dash-encoding bullet in § Punctuation and mechanics is its fleet-wide generalization (entities
   for human-read HTML and Markdown, TeX `--` / `---` for code and logs, raw Unicode for
-  agent-read files, vault notes, and chat).
+  agent-read files, notes, and chat).
 
 ## Word list
 

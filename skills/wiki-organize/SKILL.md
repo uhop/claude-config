@@ -7,7 +7,7 @@ description: Organize a project's GitHub wiki — add a curated _Sidebar.md navi
 
 Replace GitHub's auto-generated "Pages" rail with a curated `_Sidebar.md`, and surface wiki search — preferably wiki-search (ranked, deep-linked index) with GitHub's scoped search as the fallback line. Either way search is a *link*: no in-page search box is possible (GitHub sanitizes wiki HTML, so Pagefind/Algolia/lunr can't run).
 
-This skill is the **organization** layer. Two sibling skills handle the rest: `wiki-conventions` (page *naming* — filenames the sidebar links to) and `document-wiki-page` (writing one *component page*). **The convention is authoritative in the vault — read `project-wiki-convention` first** (submodule + `Home.md` baseline; two naming tracks — module pages = source path lowercase, prose/concept pages = Title-case with a `Concepts:-` / `Cookbook:-` prefix; Markdown links — never `[[…]]`); the *why/limits* behind every rule below live in `github-wiki-constraints`.
+This skill is the **organization** layer. Two sibling skills handle the rest: `wiki-conventions` (page *naming* — filenames the sidebar links to) and `document-wiki-page` (writing one *component page*). **The convention is authoritative in Program Clerk — read `project-wiki-convention` first** (submodule + `Home.md` baseline; two naming tracks — module pages = source path lowercase, prose/concept pages = Title-case with a `Concepts:-` / `Cookbook:-` prefix; Markdown links — never `[[…]]`); the *why/limits* behind every rule below live in `github-wiki-constraints`.
 
 ## Detect context first
 
@@ -17,7 +17,7 @@ Gather these from the current working directory before writing:
 | --- | --- |
 | `OWNER/REPO` + wiki folder | `~/.claude/skills/fleet-fix/repo-facts.mjs --context` (the shared detector — normalizes `git+`/`.git`/SSH forms, finds `wiki/` vs `external_wiki/`). **Never hardcode `uhop/...`.** |
 | Existing pages | `ls <wiki>/*.md` — these are the link targets. |
-| Home grouping | Read `<wiki>/Home.md`'s `# Documentation` section — the sidebar **mirrors** it so nav and landing page never drift. **If Home has no `# Documentation` hub, create it first** (a grouped, *annotated* catalog — each entry says when to read it) per the vault note `wiki-home-and-hub-pages`, then mirror it. |
+| Home grouping | Read `<wiki>/Home.md`'s `# Documentation` section — the sidebar **mirrors** it so nav and landing page never drift. **If Home has no `# Documentation` hub, create it first** (a grouped, *annotated* catalog — each entry says when to read it) per the note `wiki-home-and-hub-pages`, then mirror it. |
 | Version doc-sets | Any `vN/` subfolder with a separate doc set? Decides one sidebar vs. many (see §1). |
 
 ## 1. Build `_Sidebar.md`
@@ -48,7 +48,7 @@ Rules (each is a consequence of `github-wiki-constraints`):
 
 - **First line** is `<!-- markdownlint-disable first-line-heading -->` — the sidebar opens with a link/heading, not an H1.
 - **Search link at the very top** (§2), routing to `Home#search` — one short link in the narrow rail; the actual search URLs live in Home's `# Search` section.
-- **HTML entities in prose**, per the vault note `markdown-html-entities-not-unicode`: `&#128269;` not a literal 🔍, `&mdash;` not a literal em dash; ASCII inside code spans.
+- **HTML entities in prose**, per the note `markdown-html-entities-not-unicode`: `&#128269;` not a literal 🔍, `&mdash;` not a literal em dash; ASCII inside code spans.
 - **Title is a Home link**: `### [PROJECT x.x](Home)`. Sub-pages get no automatic Home link, so the sidebar header is the only way back.
 - **Colon-free pages: bare names.** `[Pick](Pick)`, not `[Pick](./Pick)` — bare targets resolve globally, so they stay correct when the root sidebar is *inherited* onto subfolder pages.
 - **Colon-named pages (`Category:-Name`): never bare.** CommonMark parses `Category:` as a URI scheme and GitHub strips the href — the entry silently renders as plain text (bit list-toolkit 2026-07-18: 22 of 34 sidebar entries unlinked). Write `[page](./Category:-Page)`; the `./` forces relative-path parsing and anchors compose (`./Trees:-SplayTree#anchor`). Exception: in a multi-folder wiki the inherited root sidebar can't use `./` (directory-relative) — encode instead: `[page](Category%3A-Page)`. Detail: `github-wiki-colon-page-links`.
@@ -111,4 +111,4 @@ The wiki is a git submodule — commit inside `<wiki>/`, then bump the pointer i
 
 - **`wiki-conventions`** — page naming (the filenames this sidebar links to).
 - **`document-wiki-page`** — writing one component page; its "update `Home.md`" step is the per-page complement to this skill's "mirror Home's grouping."
-- Vault knowledge: `github-wiki-constraints` (why/limits), `github-wiki-colon-page-links` (colon-named targets need `./`), `project-wiki-convention` (submodule + structure), `readme-and-wiki-shields` (the `Home.md` dashboard shields above the `# Search` section), `wiki-home-and-hub-pages` (Home as router; the `# Documentation` hub this skill mirrors — create it when missing), `markdown-html-entities-not-unicode` (entities in prose, ASCII in code), `github-wiki-organization-recipe` (this skill's source recipe).
+- Program Clerk notes: `github-wiki-constraints` (why/limits), `github-wiki-colon-page-links` (colon-named targets need `./`), `project-wiki-convention` (submodule + structure), `readme-and-wiki-shields` (the `Home.md` dashboard shields above the `# Search` section), `wiki-home-and-hub-pages` (Home as router; the `# Documentation` hub this skill mirrors — create it when missing), `markdown-html-entities-not-unicode` (entities in prose, ASCII in code), `github-wiki-organization-recipe` (this skill's source recipe).

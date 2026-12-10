@@ -75,7 +75,7 @@ The labels read the wording, so a question asked earlier in a stop reads as `rep
 - **Sequences:** runs of 2, 3, and 4 consecutive calls in the family, a repeat of one call collapsed.
 - **Values:** a string of 8 or more characters in a call's input, found in one of the previous 12 results and absent from that call's own input. A step outside the family gets `Through`, the family's call before it, so a `sed` over a downloaded note is credited to the read. A string match bounds causation from above, so read the calls before believing a row.
 
-`--tools` matches a name prefix, so a call that reaches the family through `Bash` counts only as `Bash` and appears only under `From`. For vault work that is a real share: the note `queries/2026-10-25-vault-operation-sequences`, which this mode comes from, normalized `pc-curl` commands by hand. Its scripts remain the way to count those.
+`--tools` matches a name prefix, so a call that reaches the family through `Bash` counts only as `Bash` and appears only under `From`. For Program Clerk work that is a real share: the note `queries/2026-10-25-vault-operation-sequences`, which this mode comes from, normalized `pc-curl` commands by hand. Its scripts remain the way to count those.
 
 ## When the report is useful
 

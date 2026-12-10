@@ -52,9 +52,9 @@ way, so a restart, or a reboot of about a minute, passes unseen. From adapter
 0.19.0 a `tenantUnavailable` whose `details.reason` is `database`, a request
 that reached no database, is waited out for ten minutes, the time a resize of
 the database takes (vault-storage D491). Once one
-call has waited the two minutes out, later calls try once until the vault
+call has waited the two minutes out, later calls try once until Program Clerk
 answers again, their error naming since when in `details.unreachableSince`:
-the vault is down, so do not repeat such a call at once. When the error still
+Program Clerk is down, so do not repeat such a call at once. When the error still
 arrives, read `details.cause`: a connection never made sent nothing, so
 repeat the call once `health` answers; a message that says the write
 may have applied went out before the connection dropped, as did a 502
@@ -70,7 +70,7 @@ as `{field, line, kind}`, never the value. `field` is a JSON pointer into the
 body, `body` for a raw one, `path` for the note path or other path the request
 names, or `?<name>` for a query value (server from 2026-10-09, vault-storage
 D178), since a path becomes a file name and a query value can be stored. Take a real secret out of the text
-and write again; it never belongs in the vault. **The override is
+and write again; it never belongs in Program Clerk. **The override is
 Eugene's call, never yours**, as `git commit --no-verify` is for the dotfiles
 hook: an override you send on your own judgment stores a value you may have
 misread as a fake. So stop, tell him which field, line, and kind were refused and

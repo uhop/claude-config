@@ -1,8 +1,8 @@
-# Vault structure and note format
+# Folder structure and note format
 
 Part of the pc-notes skill: the table in its `SKILL.md` says which file holds a section named here.
 
-## Vault structure
+## Folder structure
 
 ```
 raw/               # unprocessed source material
@@ -25,7 +25,7 @@ names below are the MCP tools — real, registered, and callable as
 `mcp__plugin_program-clerk_program-clerk__<name>` once their schemas are fetched (see § Reads: the MCP
 tools). They were aspirational until 2026-08-02, when registering the apodict
 MCP server surfaced that `mcpServers` had never been a recognized
-`settings.json` key and the vault MCP had been silently inert.
+`settings.json` key and Program Clerk MCP had been silently inert.
 
 | Question | Tool |
 | --- | --- |
@@ -99,17 +99,17 @@ Rules:
   D95, 2026-09-28): `trackers:` is a list of `{kind, ref, role, create, intake,
   write, url}`, `kind` one of `vault`, `github`, `linear`, `jira`; `ref` the
   tracker's own name for the project (`owner/repo`, a Linear team key, a Jira
-  project key); `role` `primary` or `secondary` (one primary; the vault when
+  project key); `role` `primary` or `secondary` (one primary; Program Clerk when
   none is declared; `mirror`, the name before 2026-09-30, is read as
   `secondary` and named in `problems`); `create` `here` or `none`, whether new
   work may be created there (a primary creates by default); `intake` how a
-  secondary tracker's items reach the vault's queue (vault-storage D109,
+  secondary tracker's items reach Program Clerk's queue (vault-storage D109,
   2026-09-30): `none`, `reflect` (as items with the thread's `source:` under
   `## Active`, fleet-status's shape and the default when nothing is declared),
   or `triage` (the same items under `## Inbox`, where you accept one into
   Backlog or Active with `queue-items.mjs move`, or archive it with
-  `--reason rejected`; a primary outside the vault takes none, since the
-  vault records only the item in flight); `write` the fields the vault may
+  `--reason rejected`; a primary outside Program Clerk takes none, since the
+  Program Clerk records only the item in flight); `write` the fields Program Clerk may
   write back (empty means read-only); `url` where a person opens it (derived
   for GitHub).
   Declare it with `patch_fm` on the queue, never by rewriting the note;

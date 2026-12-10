@@ -328,7 +328,7 @@ check('ai_docs', {
 
 // --- dependency freshness (bump EVERYTHING reported, majors included) -------
 //
-// Two independent staleness mechanisms, both reported here (see the vault's
+// Two independent staleness mechanisms, both reported here (see Program Clerk's
 // topics/dep-version-freshness):
 //   installed_behind      — npm outdated's whole remit: the resolved tree lags.
 //   declared_floor_behind — the manifest range's floor lags while the install

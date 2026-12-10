@@ -1,6 +1,6 @@
 # Cross-project rules
 
-The reasons behind most of these rules are in the vault under
+The reasons behind most of these rules are in Program Clerk under
 `projects/agent-workflow/claude-md-origins/`, a note per section; read one when a rule's reach is
 unclear.
 
@@ -55,7 +55,7 @@ operations are his. `hooks/destructive-op-gate.sh` blocks `gh` GitHub-state muta
 git-recoverable operations (`reset --hard`, `git rm`, `branch -D`). The hook is the source of truth
 for exact coverage.
 
-**The gate covers the verbs, not the bookkeeping.** Vault writes (queue → archive after a ship,
+**The gate covers the verbs, not the bookkeeping.** Note writes (queue → archive after a ship,
 `state.md`, logs, decision notes) are never gated; move a shipped item when it ships.
 
 Git is the system of record; don't keep a prose ledger of it. Run `git status` or `git log` when a
@@ -142,7 +142,7 @@ namespace in its prompt.
 
 **The scratchpad is a workspace, never a delivery location.** Before reporting an artifact as
 staged, written, or ready, confirm it at the path he will look at. A patch he applies and work
-parked for a later session go where the next reader finds them (a vault note, a branch,
+parked for a later session go where the next reader finds them (a note, a branch,
 `~/.cache/<project>/`), named in the report.
 
 **What a run keeps outside the scratchpad goes when nothing needs it.** An arc's working data under
@@ -283,8 +283,8 @@ the open notes that cite it.
 - **No comments that narrate the code.** Allowed, each as the shortest possible marker: JSDoc when
   requested or required; a reference for a non-trivial algorithm; a non-trivial decision or
   constraint, the _why_ (`// must precede flush(): drains the queue`). Anything longer goes to
-  `dev-docs/`, the wiki, or a vault decision note. Strip narrating comments in files you already
-  touch; no standalone cleanups. Full: [[topics/no-narrating-comments]].
+  `dev-docs/`, the wiki, or a decision note. Strip narrating comments in files you already touch; no
+  standalone cleanups. Full: [[topics/no-narrating-comments]].
 - **Gate condition and guard edits with apodict before shipping.** For any condition, guard ladder,
   or value selection you write or change: harvest the touched files, abstract the multi-atom
   fragments, and query liveness, minimality, and, for a value-position `&&`/`??` whose result meets
@@ -344,7 +344,7 @@ target (`&mdash;` / `&ndash;` for GitHub or any HTML-published surface, § Writi
 that could be mistaken for part of it, with **a blank line after the opening `---` and before the
 closing one**. Only the paste content goes inside; commentary stays outside and says where the block
 ends. One-time instructions and task content stay in the chat; don't force them into `dev-docs/` or
-the vault. Before drafting for a specific GitHub surface, read
+Program Clerk. Before drafting for a specific GitHub surface, read
 [[topics/paste-ready-markdown-for-markdown-systems]] § "Per-surface mechanics" (280-char
 code-scanning dismissal comments, 65,536-char bodies, commit messages render no markdown).
 
@@ -380,8 +380,8 @@ the vector and run it through GitHub's calculator before a number lands anywhere
 **All prose follows the `writing-style` skill**: the
 [Google developer documentation style guide](https://developers.google.com/style), with the
 Microsoft Writing Style Guide as fallback. Read the skill before writing or editing a README, wiki
-page, `dev-docs/`, `AGENTS.md` / `llms.txt`, release notes, or GitHub issue or PR text; a vault
-note's body or a chat reply follows this section without it. The skill also governs `/docs-review`,
+page, `dev-docs/`, `AGENTS.md` / `llms.txt`, release notes, or GitHub issue or PR text; a note's
+body or a chat reply follows this section without it. The skill also governs `/docs-review`,
 `/document-wiki-page`, and `/ai-docs-update`, and holds the precedence: project and fleet structural
 conventions and the blog's voice models win where they conflict. The moves that do most of the work:
 second person and imperative, active voice, present tense, condition before instruction,
@@ -391,21 +391,21 @@ serial comma; house dashes (hyphen for a constructed word, en dash for a range, 
 rationed phrase separator), encoded per consumer: `&ndash;` / `&mdash;` in human-read HTML and
 Markdown (README, wiki, dev-docs, release notes, GitHub bodies, blog), TeX `--` / `---` in code,
 commit messages, and CLI output, raw Unicode in agent-read files (`AGENTS.md`, `ARCHITECTURE.md`,
-`CLAUDE.md`, `SKILL.md`, `llms*.txt`), vault notes, and chat; no ad-hoc _X/Y_ slashes in running
-prose (established pairs like _JS/TS_ and rate units like _req/s_ stay); _repository_ in prose,
-`repo` only in code spans, identifiers, and tight table cells; possessives for company and product
-names, never for a code item; no _please_ / _simply_ / _just_ / _should_ / _e.g._ / _via_ / _click
-on_; and no AI tells: the contrast-correction "not X — Y", the stranded-auxiliary reversal ("the
-data didn't."), self-claps ("what matters", "the whole point"), warm-up and reveal openers ("That
-said,", "Here's the thing", "Turns out"), headcounts ("most developers"), Claude's register words
-("reach for", "genuinely", "quietly", "seam", "the shape of", "lever", "load-bearing" …), and
-Orwell's four vices: verbal false limbs ("give rise to", "prior to", "going forward"), the not un-
-formation, dying metaphors ("move the needle", "under the hood", "deep dive"), meaningless praise
-("intuitive", "idiomatic", "best practices"), and Latin tags ("ad hoc", "a priori", "de facto").
-Hold cadence to his pre-LLM 90th percentile per document: mean sentence ≤ 18 words, em dashes ≤ 1.3
-per 100 words, semicolons ≤ 2.8, never/nothing/nobody ≤ 0.3, "rather than" ≤ 0.1, negators ≤ 2.2,
-"X, not Y" closers ≤ 0.05. **This binds every external text in every project**, blog and articles
-included. Families, replacements, and the `prose-tells --check` shim:
+`CLAUDE.md`, `SKILL.md`, `llms*.txt`), notes, and chat; no ad-hoc _X/Y_ slashes in running prose
+(established pairs like _JS/TS_ and rate units like _req/s_ stay); _repository_ in prose, `repo`
+only in code spans, identifiers, and tight table cells; possessives for company and product names,
+never for a code item; no _please_ / _simply_ / _just_ / _should_ / _e.g._ / _via_ / _click on_; and
+no AI tells: the contrast-correction "not X — Y", the stranded-auxiliary reversal ("the data
+didn't."), self-claps ("what matters", "the whole point"), warm-up and reveal openers ("That said,",
+"Here's the thing", "Turns out"), headcounts ("most developers"), Claude's register words ("reach
+for", "genuinely", "quietly", "seam", "the shape of", "lever", "load-bearing" …), and Orwell's four
+vices: verbal false limbs ("give rise to", "prior to", "going forward"), the not un- formation,
+dying metaphors ("move the needle", "under the hood", "deep dive"), meaningless praise ("intuitive",
+"idiomatic", "best practices"), and Latin tags ("ad hoc", "a priori", "de facto"). Hold cadence to
+his pre-LLM 90th percentile per document: mean sentence ≤ 18 words, em dashes ≤ 1.3 per 100 words,
+semicolons ≤ 2.8, never/nothing/nobody ≤ 0.3, "rather than" ≤ 0.1, negators ≤ 2.2, "X, not Y"
+closers ≤ 0.05. **This binds every external text in every project**, blog and articles included.
+Families, replacements, and the `prose-tells --check` shim:
 `skills/writing-style/references/ai-tells.md` (calibration: [[topics/ai-writing-tells-calibrated]]).
 Full word list: `skills/writing-style/references/word-list.md`; grep it before guessing a term.
 
@@ -413,7 +413,7 @@ Full word list: `skills/writing-style/references/word-list.md`; grep it before g
 `AGENTS.md`, `SKILL.md`, a rule `/reflect` or `/clarify` adds), write what to do. Keep a reason only
 when it changes what the agent does: an environment fact the instruction depends on, or his own
 reason that a document must quote. Who said it, when, the incident, the evidence, and persuasion go
-to the vault: the section's origins note, or the project's feedback or decisions.
+to Program Clerk: the section's origins note, or the project's feedback or decisions.
 
 **A polite decline gives his circumstances and encourages the other person.** When he asks for a
 polite answer declining an offer, his blunt reasons are the brief: state them as his present
@@ -427,9 +427,9 @@ signal"_ the first time; the number alone can carry the rest of the paragraph. A
 for a part or an operation (the front, the tenants, a propose) gets the same clause the first time a
 message to him uses it.
 
-**A vault note is cited in chat by its bare path, never by a URL.** He often reads in a remote
-session and types the path into the browse page's box, which opens a path or a file name that one
-note has. Give the path once, in backticks, without `.md`.
+**A note is cited in chat by its bare path, never by a URL.** He often reads in a remote session and
+types the path into the browse page's box, which opens a path or a file name that one note has. Give
+the path once, in backticks, without `.md`.
 
 **A task label with parents is explained down its chain.** Before using a label like `7ap-8e-5`, say
 in a sentence or two the goal its top level serves and where the work stands, then what this step
@@ -664,9 +664,9 @@ carried to another setup, it is speculative until measured there.
 
 **A project's record is evidence too.** Before proposing a change to something the project may have
 ruled on (an access grant, a cache key, a negotiation scheme, a schema, a name), a fix included,
-search the vault over the project for that surface — its decisions, design notes, queue items, any
-sibling project that shares the product, and the topics they cite — and say what the search found,
-or that it found nothing.
+search Program Clerk over the project for that surface — its decisions, design notes, queue items,
+any sibling project that shares the product, and the topics they cite — and say what the search
+found, or that it found nothing.
 
 **A claim of absence or completeness names what was enumerated, or is marked a guess.** Before a
 sentence says _only_, _none_, _no other_, _the one place_, _covers the class_, _harmless_, _never
@@ -787,19 +787,19 @@ commit touching a file is no evidence the file is current**. Full:
 [[topics/touched-is-not-current]].
 
 **Sweep means fix, not file.** Don't stop at the asked instance and file the rest. Same defect, same
-fix, same repo (or the vault) → fix every instance in the pass and report what was fixed. §
+fix, same repo (or Program Clerk) → fix every instance in the pass and report what was fixed. §
 Ambiguity's "don't sweep sibling repos" governs _other repositories_ (worktree + handoff), not other
-files or other vault notes; a shipped item found in any project's `queue.md` during a read is
-archived then. Reserve "deserves its own decision" for a sibling that is a different change with its
-own trade-off, and name the trade-off. Find the siblings _before_ the first fix, not one per
+files or other notes; a shipped item found in any project's `queue.md` during a read is archived
+then. Reserve "deserves its own decision" for a sibling that is a different change with its own
+trade-off, and name the trade-off. Find the siblings _before_ the first fix, not one per
 verification pass.
 
 **A note past its size bound is split when you find it.** A feedback note included: Program Clerk's
 `personOnly` refuses rewording a rule, not a split. When lint, a write's answer, or a read shows a
-vault note past its bound, in any project, bring it under in that session by moving whole text:
-`split` with topics, or a section cut at an item boundary into a piece of its own, the copy checked
-before the cut. Report what moved where; ask only before rewording, condensing, or reorganizing a
-lessons piece.
+note past its bound, in any project, bring it under in that session by moving whole text: `split`
+with topics, or a section cut at an item boundary into a piece of its own, the copy checked before
+the cut. Report what moved where; ask only before rewording, condensing, or reorganizing a lessons
+piece.
 
 **The class can be a measurement's scope, not only a defect's.** When a correction widens what an
 analysis counts, the siblings are the other kinds the system already names (a harvester's fragment
@@ -814,9 +814,9 @@ it is a queue item in that turn; an idea floated as a question stays in prose. A
 "worth following up" or "Next leg" is a filing already written: put it on the queue and let the
 prose point at the item.
 
-**"File" means that fleet project's vault `queue.md`.** A fleet project without one gets one in the
-[[topics/project-queue-convention]] shape; an external project gets a paste-ready snippet he files
-himself.
+**"File" means that fleet project's `queue.md` in Program Clerk.** A fleet project without one gets
+one in the [[topics/project-queue-convention]] shape; an external project gets a paste-ready snippet
+he files himself.
 
 **An escaped bug is first a bug in the check that missed it.** Before the fix, change the test,
 gate, or fuzzer that should have caught it and see it fail; then fix, and keep both.

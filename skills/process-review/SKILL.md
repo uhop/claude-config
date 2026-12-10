@@ -1,6 +1,6 @@
 ---
 name: process-review
-description: Analyze one repo's git history for process signals — the same change reaching sibling files weeks apart, lines added-removed-re-added, many small commits where one belonged, version bumps clustered too close together, existing test assertions removed or rewritten. Use when the user invokes /process-review, asks "what can we learn from this project's history", or wants to find workflow inefficiencies that show up in how work landed rather than in the code. Report-only; findings route to the vault like /reflect's. Backed by `process-review.mjs` over `git log`.
+description: Analyze one repo's git history for process signals — the same change reaching sibling files weeks apart, lines added-removed-re-added, many small commits where one belonged, version bumps clustered too close together, existing test assertions removed or rewritten. Use when the user invokes /process-review, asks "what can we learn from this project's history", or wants to find workflow inefficiencies that show up in how work landed rather than in the code. Report-only; findings route to Program Clerk like /reflect's. Backed by `process-review.mjs` over `git log`.
 user_invocable: true
 ---
 
@@ -114,7 +114,7 @@ rewraps a call reads as a rewrite.
 
 3. **Dedupe against what is already written.** A `split_change` hit whose lag is
    already recorded in the project's `queue.md` or `decisions.md` is history, not
-   news. Read the project's vault notes and `CLAUDE.md` before proposing
+   news. Read the project's notes and `CLAUDE.md` before proposing
    anything.
 
 4. **Route what survives**, using `/reflect`'s table:
@@ -122,9 +122,9 @@ rewraps a call reads as a rewrite.
    | Finding shape | Destination |
    | --- | --- |
    | A lag that a rule would have prevented, cutting across projects | claude-config `CLAUDE.md` |
-   | A lag specific to one project's layout (N ports, N docs) | a proposal for vault `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
-   | A concrete missed change still un-applied | that project's vault queue, Backlog (`queue-items.mjs file <name>`) |
-   | A repeated shape worth a named pattern | vault `topics/<slug>.md` |
+   | A lag specific to one project's layout (N ports, N docs) | a proposal for Program Clerk's `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
+   | A concrete missed change still un-applied | that project's queue, Backlog (`queue-items.mjs file <name>`) |
+   | A repeated shape worth a named pattern | Program Clerk's `topics/<slug>.md` |
    | Ambiguous — thrash or legitimate iteration? | `projects/agent-workflow/clarify-queue.md` |
 
 5. **Report.** No standing report path — this is on-demand, so summarize in the

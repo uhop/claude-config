@@ -1,6 +1,6 @@
 ---
 name: fleet-status
-description: "Collect the GitHub-side state of fleet repositories — security advisories (a CVE landing on a known GHSA), issues, PRs, discussions and the movement on them (comments, reactions), forks with the forker's login, star and watcher counts, releases, Dependabot and code-scanning alert counts, the last CI conclusion — plus npm numbers for every package the account publishes (weekly downloads, top versions, deps.dev dependents, an all-time total) and each package's place in the `fleet-deps` graph; diff it against the per-project baseline in the vault, file review-the-change items on each project's queue, and advance the baseline. Use when the user invokes /fleet-status (the fleet sweep), /fleet-status OWNER/NAME (one repository), or /fleet-status show (the dashboard in chat: the stored state and movement of one repository or the fleet, no GitHub access). Backed by `fleet-status.mjs` (read-only `gh api`, github.com only) on the Program Clerk plugin's GitHub collector, which /pickup also runs."
+description: "Collect the GitHub-side state of fleet repositories — security advisories (a CVE landing on a known GHSA), issues, PRs, discussions and the movement on them (comments, reactions), forks with the forker's login, star and watcher counts, releases, Dependabot and code-scanning alert counts, the last CI conclusion — plus npm numbers for every package the account publishes (weekly downloads, top versions, deps.dev dependents, an all-time total) and each package's place in the `fleet-deps` graph; diff it against the per-project baseline in Program Clerk, file review-the-change items on each project's queue, and advance the baseline. Use when the user invokes /fleet-status (the fleet sweep), /fleet-status OWNER/NAME (one repository), or /fleet-status show (the dashboard in chat: the stored state and movement of one repository or the fleet, no GitHub access). Backed by `fleet-status.mjs` (read-only `gh api`, github.com only) on the Program Clerk plugin's GitHub collector, which /pickup also runs."
 user_invocable: true
 ---
 
@@ -104,7 +104,7 @@ WORK=$(mktemp -d)
   public, not archived, not a fork; 51 repositories on 2026-08-28. The project name is the
   repository name; 15 of the 51 had no `projects/<name>/` folder that day, and the first
   `commit` writes their baseline files. Then it adds every repository a project's `trackers:`
-  names, under that project, whatever its owner or visibility (one vault read per project). A
+  names, under that project, whatever its owner or visibility (one Program Clerk read per project). A
   project holds one GitHub baseline, so a declaration whose project already collects another
   repository is left out with a line on stderr.
 - A stored baseline of another repository (the project moved) counts as none: the run is a first
@@ -116,7 +116,7 @@ WORK=$(mktemp -d)
   brief (§ The brief). Without `--out` either replaces the JSON on stdout, so
   `fleet-status.mjs collect --cwd --brief` is the one-command look at a repository.
   `fleet-status.mjs show FILE [--brief]` renders a collected file the same way, with no GitHub
-  or vault access.
+  or Program Clerk access.
 - **Stored views, no GitHub access.** `fleet-status.mjs show --cwd` (or `--repo OWNER/NAME`, or
   `--project NAME`) renders the stored baseline — the state as of the last commit, marked
   `stored baseline as collected <time>` — followed by that repository's movement from the stored
@@ -251,7 +251,7 @@ you write the body:
   one whose `intake` is `reflect`, file under Active as above; `intake: triage` files under the
   Inbox (`--section Inbox`; the server creates the section first in the file), where the user triages
   it; `intake: none` files nothing, and the events go to the digest and the
-  resume output only. A GitHub entry that is `primary` takes no items either: the vault records
+  resume output only. A GitHub entry that is `primary` takes no items either: Program Clerk records
   the item in flight, not a mirror.
 
 - **Same thread, updated in place.** An item that is still under Active when the next sweep or

@@ -2,7 +2,7 @@
 
 A measurement harness, not a part of `/reflect`: can typesafe.ai's System One model (`jev-latest`)
 carry the turn classification `reflect.mjs` does with regex cues? Numbers and the hand reads are in
-the vault, `projects/claude-config/measurements/2026-09-22-jev-reflect-marker`.
+Program Clerk, `projects/claude-config/measurements/2026-09-22-jev-reflect-marker`.
 
 ```
 node run.mjs build --scan scan.json        # states from a reflect.mjs scan (needs the transcripts)

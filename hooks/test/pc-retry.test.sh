@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for ../lib/pc-retry.sh: which answers a hook's call sends again, how often, and the
 # remembered outage. A local server answers each path from a script of statuses; nothing here
-# reaches a vault. No framework: the repo has none.
+# reaches Program Clerk. No framework: the repo has none.
 
 set -uo pipefail
 

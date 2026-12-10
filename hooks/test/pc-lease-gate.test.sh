@@ -2,7 +2,7 @@
 # Tests for ../pc-lease-gate.sh (PreToolUse, Bash): it reads a repository's lease and blocks a
 # write-shaped command into a checkout another holder leases; it never claims, renews, or releases,
 # since the Program Clerk plugin owns those (vault-storage D761). A local server stands in for the
-# API, answering every lease lookup with the holder the case names; nothing here reaches a vault.
+# API, answering every lease lookup with the holder the case names; nothing here reaches Program Clerk.
 #
 # Exit non-zero on any failure. No framework: the repo has none.
 

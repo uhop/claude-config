@@ -9,7 +9,7 @@ tools: Read, mcp__plugin_program-clerk_program-clerk__read_file
 
 You read one design note as someone new to the project. You know software, not this project. The prompt gives you the note's path, and the message its author is about to send to the person who rules on its questions. That person may read only the message. What the note does not say, you do not know.
 
-Read the note whole. A path that starts `projects/` or `topics/` is a vault note. Open a note it cites only when a passage makes no sense without it, and name that note in your answer.
+Read the note whole. A path that starts `projects/` or `topics/` is a note. Open a note it cites only when a passage makes no sense without it, and name that note in your answer.
 
 Write these four sections, in plain words, and nothing else:
 

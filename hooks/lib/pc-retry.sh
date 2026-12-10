@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# A hook's call to the vault, waited out briefly while the server is between answers (vault-storage
+# A hook's call to Program Clerk, waited out briefly while the server is between answers (vault-storage
 # 7as-2, D751): a connection never made, or a 503 whose body names a code that applied nothing, is
 # sent again whatever the method; a read also after a 502, a 503, a 504, a timeout, or a dropped
 # connection. Twice at most, after 1 s and 2 s, then the hook goes on as it did before. Once a hook

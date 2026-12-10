@@ -1,4 +1,4 @@
-# Reaching the vault from a shell
+# Reaching Program Clerk from a shell
 
 Part of the pc-notes skill: the table in its `SKILL.md` says which file holds a section named here.
 
@@ -128,7 +128,7 @@ silently, which is worse than either rule.)
 
 There is a `pc-curl` wrapper on `$PATH` (installed under `~/.local/bin/pc-curl`). **Prefer it over raw `curl`** — it prepends `$PROGRAM_CLERK_URL` and an `Authorization: Bearer` header with the key from the Program Clerk plugin's key file, `${XDG_STATE_HOME:-~/.local/state}/program-clerk/key`, else from `$PROGRAM_CLERK_KEY` (each setting falling back to its old name), and forwards every remaining flag straight to `curl`.
 
-Quick check before the first vault op in a session:
+Quick check before the first Program Clerk call in a session:
 
 ```bash
 command -v pc-curl >/dev/null || { echo "pc-curl missing — falling back to curl"; }
@@ -163,7 +163,7 @@ API endpoints (invoked via `pc-curl <path> [curl-options...]`):
 - **List**: `pc-curl /notes/{path}/ -s` (trailing slash → `{"files": [...]}`) — *prefer `list_folder`*.
 - **Delete**: `pc-curl /notes/{path} -X DELETE` — for junk with zero history value; a note retired *in favor of other content* should be superseded (or moved to an archive folder), not deleted. (`delete_file` exists on MCP; the same judgment applies — supersede beats delete.)
 - **Search**: `pc-curl /search/simple/ -X POST -G --data-urlencode 'query=...'` — *prefer `search`*.
-  - The vault REST API expects `query` as a URL parameter on a POST; `-G --data-urlencode` produces the right form.
+  - Program Clerk REST API expects `query` as a URL parameter on a POST; `-G --data-urlencode` produces the right form.
 
 ### Pagination — page by `items.length`, never by your requested `limit`
 

@@ -97,7 +97,7 @@ if [[ -n "$places" ]]; then
   reason+=" holds $places: look the value up and put it in the block; when only he can know it, have the block read it, for a terminal of his own, since a command run with ! gets no keyboard input, or its first line say where it comes from."
 fi
 if [[ -n "$paths" ]]; then
-  reason+=" ${places:+It also }names a scratch path, $paths: copy what he needs to where he will look (~/.cache/<project>/, a vault note), or say in one line why the scratch path is right here."
+  reason+=" ${places:+It also }names a scratch path, $paths: copy what he needs to where he will look (~/.cache/<project>/, a note), or say in one line why the scratch path is right here."
 fi
 also=""
 [[ -z "$places$paths" ]] || also="It also "

@@ -1,14 +1,14 @@
 # Triage brief: one shard of `{{NOTE}}`
 
-Read-only research task. Write nothing to the vault, to any repository, or anywhere except (a) your
-own scratch directory, made with `mktemp -d` (never a fixed name in a shared scratchpad, never `cd`
-into it), and (b) the one output file your prompt names.
+Read-only research task. Write nothing to Program Clerk, to any repository, or anywhere except (a)
+your own scratch directory, made with `mktemp -d` (never a fixed name in a shared scratchpad, never
+`cd` into it), and (b) the one output file your prompt names.
 
 ## Why
 
 `{{NOTE}}` ({{SIZE_KB}} KB, {{COUNT}} {{UNIT}}s, mode `{{MODE}}`) is being reorganized because it
-passed its size bound: no vault note may grow without bound (Eugene, 2026-10-27). The lessons still
-live become a small **current view**, one piece per subject, and everything else is archived whole,
+passed its size bound: no note may grow without bound (Eugene, 2026-10-27). The lessons still live
+become a small **current view**, one piece per subject, and everything else is archived whole,
 read-only and still searchable. Your shard decides what the current view keeps. A live lesson you
 miss drops out of every session's reading; a dead one you keep bloats the view. When torn, keep it
 as E.
@@ -35,12 +35,12 @@ as E.
 ## Where a lesson counts as saved
 
 1. **Read by sessions (A):** the project's `AGENTS.md` and the guides it points at, the project's
-   skills (`{{REPO}}/skills/`), the vault's `projects/{{PROJECT}}/feedback.md`, the global
+   skills (`{{REPO}}/skills/`), Program Clerk's `projects/{{PROJECT}}/feedback.md`, the global
    `~/Open/claude-config/CLAUDE.md`, a skill under `~/Open/claude-config/skills/`, a skill a
-   dependency ships (`node_modules/<pkg>/skills/`), a vault `topics/` note, and
+   dependency ships (`node_modules/<pkg>/skills/`), a `topics/` note, and
    `projects/agent-workflow/feedback.md`.
-2. **Half-saved (A_weak):** a vault corpus note (`projects/{{PROJECT}}/corpus/`), a dated
-   measurement report (`dev-docs/measurements/*`), a code comment, or a test name.
+2. **Half-saved (A_weak):** a corpus note (`projects/{{PROJECT}}/corpus/`), a dated measurement
+   report (`dev-docs/measurements/*`), a code comment, or a test name.
 3. **Not a home at all:** the project's `decisions.md`, its `queue.md` and `queue-archive.md`, plan
    notes, research notes, reflect reports, any other learnings note, and `{{NOTE}}` itself (the
    snapshot leaves it out). A lesson whose only copies are here is C when its decision entry tells
@@ -54,8 +54,8 @@ as E.
 - The repository: `{{REPO}}` (exclude `node_modules` except its `skills/`, and large generated
   JSON); `git -C {{REPO}} log`.
 - `~/Open/claude-config/CLAUDE.md` and `~/Open/claude-config/skills/`.
-- Live vault reads through `mcp__plugin_program-clerk_program-clerk__*` when the snapshot may be
-  stale; `decisions.md` by search or section, never whole.
+- Live Program Clerk reads through `mcp__plugin_program-clerk_program-clerk__*` when the snapshot
+  may be stale; `decisions.md` by search or section, never whole.
 
 Spend about the same effort on each {{UNIT}}, more on a candidate D, never more than a few minutes
 on one.

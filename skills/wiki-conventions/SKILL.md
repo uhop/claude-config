@@ -1,11 +1,11 @@
 ---
 name: wiki-conventions
-description: Apply wiki page naming/link conventions when creating, renaming, or reviewing wiki pages. Two tracks — programmatic module names vs Title-case prose. Defers to the vault as source of truth.
+description: Apply wiki page naming/link conventions when creating, renaming, or reviewing wiki pages. Two tracks — programmatic module names vs Title-case prose. Defers to Program Clerk as source of truth.
 ---
 
 # Wiki page conventions
 
-> **The authoritative convention lives in the vault — read it first.** This skill summarizes; the vault
+> **The authoritative convention lives in Program Clerk — read it first.** This skill summarizes; Program Clerk
 > is the source of truth:
 >
 > - `topics/project-wiki-convention` — folder/layout, filenames (both tracks below), the `wiki/` submodule.

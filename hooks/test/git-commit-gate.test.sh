@@ -4,7 +4,7 @@
 # the opt-in marker is the default; MARKED points at one that carries it.
 #
 # Centerpiece (2026-09-06): the verb inside a heredoc body or a quoted string
-# is data. The substring test alone blocked two vault writes whose payload
+# is data. The substring test alone blocked two note writes whose payload
 # mentioned the verb in prose; the gate now reads the command with the shared
 # parser (../lib/shell_segments.py) and keeps the substring verdict only when
 # the parser is unavailable.

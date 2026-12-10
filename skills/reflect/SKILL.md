@@ -1,12 +1,12 @@
 ---
 name: reflect
-description: Retrospectively scan Claude Code session transcripts for workflow-improvement signals (corrections, confirmations, stuck loops, repeated failures, surprises) and route findings to the right fleet-shared store. Use when the user invokes /reflect, asks "what should we improve about how I work with Claude", or wants to consolidate per-machine memory observations into vault / claude-config. Backed by `reflect.mjs` (transcript scanner) + the vault (`projects/agent-workflow/`) + claude-config edits. Manual cadence — no scheduling.
+description: Retrospectively scan Claude Code session transcripts for workflow-improvement signals (corrections, confirmations, stuck loops, repeated failures, surprises) and route findings to the right fleet-shared store. Use when the user invokes /reflect, asks "what should we improve about how I work with Claude", or wants to consolidate per-machine memory observations into Program Clerk or claude-config. Backed by `reflect.mjs` (transcript scanner) + Program Clerk (`projects/agent-workflow/`) + claude-config edits. Manual cadence — no scheduling.
 user_invocable: true
 ---
 
 # /reflect — agent self-improvement retrospective
 
-Scans `~/.claude/projects/*/` JSONL transcripts, classifies candidate signals via `reflect.mjs`, dedupes against existing memory + vault + claude-config rules, produces a review report in the vault, and (optionally) walks high-confidence proposals interactively via `AskUserQuestion`.
+Scans `~/.claude/projects/*/` JSONL transcripts, classifies candidate signals via `reflect.mjs`, dedupes against existing memory + Program Clerk + claude-config rules, produces a review report in Program Clerk, and (optionally) walks high-confidence proposals interactively via `AskUserQuestion`.
 
 Companion skill: `/clarify` drains the ambiguous-findings parking lot. Design and decisions: `[[projects/agent-workflow/decisions]]`.
 
@@ -29,15 +29,15 @@ Three fleet-shared (or local) stores. `/reflect` routes each signal to one:
 
 | Store | Scope | Fleet via | Holds |
 | --- | --- | --- | --- |
-| vault (`vault-data` repo) | cross-machine | git | `projects/agent-workflow/{queue,clarify-queue,reports}.md`, per-project `feedback.md` |
+| Program Clerk (mirrored to the `vault-data` repository) | cross-machine | git | `projects/agent-workflow/{queue,clarify-queue,reports}.md`, per-project `feedback.md` |
 | claude-config (`~/Open/claude-config/`) | cross-machine | git | `CLAUDE.md` (global rules), `skills/`, `hooks/`, `settings.json` |
 | per-project memory (`~/.claude/projects/<hash>/memory/`) | local | — | in-flight auto-memory writes only; NOT a `/reflect` write destination |
 
-Read all three to dedupe; write only to vault + claude-config.
+Read all three to dedupe; write only to Program Clerk + claude-config.
 
 ## Procedure
 
-1. **Pre-flight.** Confirm the agent-workflow project exists in the vault:
+1. **Pre-flight.** Confirm the agent-workflow project exists in Program Clerk:
 
    `mcp__plugin_program-clerk_program-clerk__read_file{path: "projects/agent-workflow/queue.md"}` — you need this file's content in step 3 anyway, so the read doubles as the check. Fallback if that tool is absent from your registry (pre-0.1.0 adapter, or a host that has not restarted since it published):
 
@@ -92,7 +92,7 @@ Read all three to dedupe; write only to vault + claude-config.
 3. **Dedupe against existing memory.** For each candidate signal, check whether the rule is already captured. Read in parallel:
    - `~/Open/claude-config/CLAUDE.md` (global rules)
    - `~/.claude/projects/<hash>/memory/*.md` for the relevant project hash
-   - The relevant project's vault `feedback.md`, `learnings.md`, `decisions.md` (if any)
+   - The relevant project's `feedback.md`, `learnings.md`, `decisions.md` (if any)
    - `projects/agent-workflow/queue.md` (already-queued improvements)
    - **Recent other-host reports** — list `projects/agent-workflow/reports/` and read those from the last ~60 days written on another machine: the title's `(<host>)` and the frontmatter's `host:` say which, or, for a report named before 2026-10-14, its `-<host>` filename suffix. This is the **cross-machine recurrence input** for step 4: transcripts are local-only, so another host's report is the only fleet-visible evidence that the same signal also fired there. (Dedupe / `already_covered` still comes from the rules stores above — a report only *proposes*; the rule isn't "covered" until it lands in `CLAUDE.md` / `feedback.md` / `decisions.md` / `queue.md`.)
    - **This host's previous report** — `prior_report` from scan.json (null on a first run or a pre-carry cache: fall back to this machine's newest report in the listing, found by its title, or an older one's `-<host>` suffix). Read its `## Carried forward` section **and any ad-hoc deferral prose** (older reports used trailing "## Note — current session out of scope" paragraphs). Every item found there MUST be resolved in this run's report under `## Carried forward` (step 6): **covered** (the rule landed — cite where), **re-proposed** (as one of this run's P-entries), or **dropped** (with the reason stated). A deferral that is neither resolved nor re-carried is the write-only-report defect this step exists to close (2026-08-09: one deferral silently dropped, one accidentally re-derived seven weeks late).
@@ -122,16 +122,16 @@ Read all three to dedupe; write only to vault + claude-config.
 
    | Signal shape | Destination |
    | --- | --- |
-   | Single-project correction (recurring or decisive) about a fact of that repository | a proposal for vault `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
+   | Single-project correction (recurring or decisive) about a fact of that repository | a proposal for Program Clerk's `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
    | Cross-project correction, or a coding or process practice stated in one project — fleet-wide by default unless he scoped it (CLAUDE.md § Ambiguity, 2026-09-22) | claude-config `~/Open/claude-config/CLAUDE.md` (append section) |
-   | Repeated tool failure → fixable in a real codebase | that project's vault queue, Backlog (`queue-items.mjs file <name>`) |
+   | Repeated tool failure → fixable in a real codebase | that project's queue, Backlog (`queue-items.mjs file <name>`) |
    | Repeated tool failure → fixable via skill / hook / settings | claude-config (`skills/`, `hooks/`, `settings.json` — delegate to `update-config` if a settings change; delegate to `fewer-permission-prompts` if it's permission noise) |
    | A rule already on record, broken again | a gate when a decidable predicate, its operand at the point of action, and a place to run it (a hook, a CI step, a server refusal) all exist: a hook in claude-config `hooks/`, or a check filed on that project's `queue.md`. Otherwise the rule's own destination above, checking first that the actor holds its operand ([[topics/gates-not-promises]]) |
-   | Stuck loop pattern (recurring across sessions) | agent-workflow's vault queue, Backlog, with proposed mitigation |
-   | Surprise / discovery worth preserving | vault `topics/<topic-name>.md` (new note) or extend an existing topic |
+   | Stuck loop pattern (recurring across sessions) | agent-workflow's queue, Backlog, with proposed mitigation |
+   | Surprise / discovery worth preserving | Program Clerk's `topics/<topic-name>.md` (new note) or extend an existing topic |
    | Confirmation of non-obvious approach | same destinations as corrections — captures "do this" rather than "don't do that" |
    | `gate_gaps` — a session wrote a gate spelling that waits on one | an alert naming the item: a real use ends its wait, so place the item in its project's plan; a gate test or a fixture is listed and dismissed (`references/scan-fields.md`) |
-   | `multi_release` — two releases within 24 hours | a proposal for vault `projects/<name>/feedback.md` when the fix is project-shaped (local-link workflow for its satellites); `CLAUDE.md` / [[topics/semver-and-release-cadence]] when it is a cadence rule |
+   | `multi_release` — two releases within 24 hours | a proposal for Program Clerk's `projects/<name>/feedback.md` when the fix is project-shaped (local-link workflow for its satellites); `CLAUDE.md` / [[topics/semver-and-release-cadence]] when it is a cadence rule |
 
    A rule for a project's `feedback.md` is proposed, never written: only a person writes a project's rules note, and the server refuses an agent's write there with 403 `personOnly`. The proposal follows [[topics/project-feedback-md-convention]] § When to create or extend: a new rule is a proposal under a heading of its own, and a change to a rule sends its section's `hash` from `read_section` as `baseHash` and goes in its heading or first sentence, the parts the session-start digest shows, checked against the digest's `omitted` count.
 

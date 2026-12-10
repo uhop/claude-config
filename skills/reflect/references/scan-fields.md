@@ -110,15 +110,15 @@ corrections alone the model loses to the cues above; a `rule` criterion, the eng
 the agent should work in general, finds the standing preferences no cue can name, 22 of its 25
 strongest flags real; `withheld` separates the "what is the name of arc N" ask at 0.7 with about
 1.3% of turns flagged; `sibling` ranks the "…too" turns beside the `scope_extension` cue. Numbers
-and hand reads: vault `projects/claude-config/measurements/2026-09-22-jev-reflect-marker`. Suggest a
-run, one line in the report, when the window is large (over about 400 turns, where a two-cent rank
-beats reading in scan order); when the prior report's headline came from this reading pass rather
-than the cues, twice running; when a queue item asks for a read of one turn class over weeks, the
-way the withheld item did; or when a feedback sweep is wanted, since a `rule` pass over a month
-lists the preferences stated in-session and captured nowhere. The run is `build --scan <scan.json>`,
-`ask --arm rule --all`, `score --arm rule`, then read `top_rule` and `top_withheld`; a flag orders
-the reading and never hides a turn. A queued turn counts as a reply to the agent for the correction
-and `withheld` gates, and the same mark appears on its signals.
+and hand reads: Program Clerk's `projects/claude-config/measurements/2026-09-22-jev-reflect-marker`.
+Suggest a run, one line in the report, when the window is large (over about 400 turns, where a
+two-cent rank beats reading in scan order); when the prior report's headline came from this reading
+pass rather than the cues, twice running; when a queue item asks for a read of one turn class over
+weeks, the way the withheld item did; or when a feedback sweep is wanted, since a `rule` pass over a
+month lists the preferences stated in-session and captured nowhere. The run is
+`build --scan <scan.json>`, `ask --arm rule --all`, `score --arm rule`, then read `top_rule` and
+`top_withheld`; a flag orders the reading and never hides a turn. A queued turn counts as a reply to
+the agent for the correction and `withheld` gates, and the same mark appears on its signals.
 
 **`repeated_failures` aggregates across sessions and project directories; `sessions` says how
 many.** "4 occurrences" was read as an over-count on 2026-09-11 when it was one failure in each of

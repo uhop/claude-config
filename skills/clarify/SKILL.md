@@ -1,6 +1,6 @@
 ---
 name: clarify
-description: Drain the agent-workflow clarify-queue interactively — walk pending ambiguous findings from past `/reflect` runs and resolve each via Q&A. Use when the user invokes /clarify, asks to clean up pending agent-workflow clarifications, or wants to convert ambiguous signals into concrete rules. Backed by `projects/agent-workflow/clarify-queue.md` in the vault + `AskUserQuestion`. Companion to `/reflect`.
+description: Drain the agent-workflow clarify-queue interactively — walk pending ambiguous findings from past `/reflect` runs and resolve each via Q&A. Use when the user invokes /clarify, asks to clean up pending agent-workflow clarifications, or wants to convert ambiguous signals into concrete rules. Backed by `projects/agent-workflow/clarify-queue.md` in Program Clerk + `AskUserQuestion`. Companion to `/reflect`.
 user_invocable: true
 ---
 
@@ -43,7 +43,7 @@ The helper also files: `clarify-queue.mjs file --question="…?" --context=@ctx.
 
 2. **Walk each item as a conversation, one per turn.** For each item:
 
-   a. **Context first, in chat.** The item's Question and Context lines, then the source moment rendered in human time: `~/.claude/skills/reflect/reflect-context.mjs --project=<dir> --session=<id prefix> --at=<ts>` from the Source line (his words and the reply that followed). For a vault-path source, `mcp__plugin_program-clerk_program-clerk__read_file` (fall back to `pc-curl /notes/<path> -s`). Name the session by its subject and day, never by its id.
+   a. **Context first, in chat.** The item's Question and Context lines, then the source moment rendered in human time: `~/.claude/skills/reflect/reflect-context.mjs --project=<dir> --session=<id prefix> --at=<ts>` from the Source line (his words and the reply that followed). For a note-path source, `mcp__plugin_program-clerk_program-clerk__read_file` (fall back to `pc-curl /notes/<path> -s`). Name the session by its subject and day, never by its id.
 
    b. **Offer the moves in prose, and take them before any options form:** *go deeper* (widen `--before`/`--after`, re-explain in plain words what the agent did and what he said), *show an example* (a concrete before/after under each candidate), *research it* (a lookup, or a sub-agent for anything longer), or *hang it again* (leave it pending). Ask the form only when he asks for it or picks a candidate outright.
 
@@ -76,11 +76,11 @@ The helper also files: `clarify-queue.mjs file --question="…?" --context=@ctx.
 
    | Promoted as | Destination |
    | --- | --- |
-   | Single-project feedback rule | a proposal for vault `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
+   | Single-project feedback rule | a proposal for Program Clerk's `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
    | Cross-project rule | claude-config `~/Open/claude-config/CLAUDE.md` (append section) |
-   | Workflow improvement (skill / hook / queue item) | vault `projects/agent-workflow/queue.md` Backlog |
-   | Vault topic note | vault `topics/<slug>.md` (new note, born-enriched, as `/ingest` step 6 writes one) |
-   | Code fix in a real project | that project's vault `queue.md` Backlog |
+   | Workflow improvement (skill / hook / queue item) | Program Clerk's `projects/agent-workflow/queue.md` Backlog |
+   | Topic note | Program Clerk's `topics/<slug>.md` (new note, born-enriched, as `/ingest` step 6 writes one) |
+   | Code fix in a real project | that project's `queue.md` Backlog |
 
 4. **Archive resolved items** — one helper call per settled item:
 
