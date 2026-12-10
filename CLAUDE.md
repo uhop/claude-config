@@ -634,7 +634,8 @@ next `/pickup`.
 **The lease holder reads its handoff inbox at every breather:**
 `handoff_list({project: "<name>", status: "open"})` on a ring, during a long run's wait, between a
 long pass's rounds, at each work stop, and at the wrap. Apply what arrived, live files included, and
-remove the submitter's worktree and branch, never with `--force`; a handoff that loosens a gate or a
+remove the submitter's worktree with `git worktree remove`, never `--force`, and its branch with
+`git branch -D`, since an applied patch never merges it; a handoff that loosens a gate or a
 permission waits for his word.
 
 **The owner that applies a handoff names its commit, and the outcome is the owner's.** The subject
