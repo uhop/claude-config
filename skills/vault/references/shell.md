@@ -13,7 +13,9 @@ on a parity adapter, prefer `append` / `replace` /
 `~/.claude/skills/vault/vault-put.mjs` replaces the hand-rolled jq/python
 payload-assembly blocks (which failed 4× in one session — the 2026-07-10
 reflect report). Three modes, all
-printing the HTTP status + new ETag:
+printing the HTTP status + new ETag, then one line of JSON with anything else the write's answer
+says (`unknownTags`, `unresolvedEdges`, `unenriched`). A round-trip write refuses a read that
+carries no ETag, so it never goes out without `If-Match`:
 
 ```bash
 vault-put.mjs PATH --fm FM.json --body BODY.md    # full JSON write (create/replace); FM authored as JSON, body verbatim

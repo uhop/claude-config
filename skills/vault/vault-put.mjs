@@ -105,6 +105,23 @@ if ((fmFile && !bodyFile) || (bodyFile && !fmFile))
 
 const route = `/notes/${path}`;
 
+const jsonOf = text => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+
+// The status line carries these; anything else the server answers (unknownTags, unresolvedEdges,
+// unenriched) is printed as one line of JSON, so the caller sees it.
+const SAID = new Set(['path', 'etag', 'replaced']);
+const printExtras = json => {
+  if (!json || typeof json !== 'object') return;
+  const extras = Object.fromEntries(Object.entries(json).filter(([key]) => !SAID.has(key)));
+  if (Object.keys(extras).length) console.log(JSON.stringify(extras));
+};
+
 const put = async (contentType, payload, etag) => {
   if (dryRun) {
     console.log(`DRY RUN — would PUT ${path} (${contentType}${etag ? `, If-Match ${etag}` : ''})`);
@@ -137,6 +154,7 @@ const put = async (contentType, payload, etag) => {
   }
   if (!isOk(response)) fail(1, `${response.status} — ${response.text.slice(0, 500)}`);
   console.log(`${response.status} ${path} etag=${response.headers.get('etag') ?? ''}`);
+  printExtras(jsonOf(response.text));
 };
 
 // One op against POST /notes/edit. Returns true when the server handled it
@@ -154,15 +172,13 @@ const editOp = async op => {
   );
   if (response.status === 405) return false;
   const {text} = response;
-  let json = null;
-  try {
-    json = JSON.parse(text);
-  } catch {}
+  const json = jsonOf(text);
   if (response.status === 409 && json?.code === 'replaceAssertFailed')
     fail(3, `replace assert failed — ${json.error}`);
   if (!isOk(response)) fail(1, `${response.status} — ${text.slice(0, 500)}`);
   const replaced = json?.replaced !== undefined ? ` replaced=${json.replaced}` : '';
   console.log(`${response.status} ${path} etag=${json?.etag ?? ''}${replaced}`);
+  printExtras(json);
   return true;
 };
 
@@ -179,6 +195,7 @@ const getDoc = async () => {
       `GET ${path}: composed view of the atomized folder ${path.replace(/\.md$/, '')}/ — no single file exists, and a round-trip write would create a shadowing flat file. Edit the folder's pieces instead.`
     );
   }
+  if (!etag) fail(1, `GET ${path}: no ETag on the read — refusing an unguarded round-trip write`);
   if (!text.startsWith('---\n'))
     fail(1, `GET ${path}: no frontmatter block — refusing a round-trip edit`);
   const end = text.indexOf('\n---\n', 4);
