@@ -30,8 +30,8 @@
 import process from 'node:process';
 import {readFileSync} from 'node:fs';
 import {hostname} from 'node:os';
-import {vaultSettings} from '../vault/vault-settings.mjs';
-import {vaultFetch} from '../vault/vault-fetch.mjs';
+import {pluginModule} from '../vault/program-clerk-plugin.mjs';
+import {isOk, statusOf, vaultSettings} from '../vault/vault-settings.mjs';
 
 if (!import.meta.main)
   throw new Error(
@@ -70,25 +70,26 @@ const value = key => {
   return v.startsWith('@') ? readFileSync(v.slice(1), 'utf8').replace(/\s+$/, '') : v;
 };
 
-const {base, token, problem} = await vaultSettings();
+const {conn, problem} = await vaultSettings();
 if (problem) fail(2, problem);
+const {request} = await pluginModule('lib/http.mjs');
 
-const headers = {Authorization: `Bearer ${token}`};
 const get = async (path, {optional = false} = {}) => {
-  const response = await vaultFetch(`${base}/notes/${path}`, {headers});
-  if (response.status === 404 && optional) return null;
-  if (!response.ok) fail(1, `GET ${path}: ${response.status} ${response.statusText}`);
-  return {text: await response.text(), etag: response.headers.get('etag')};
+  const answer = await request(conn, `/notes/${path}`);
+  if (answer?.status === 404 && optional) return null;
+  if (!isOk(answer)) fail(1, `GET ${path}: ${statusOf(answer)}`);
+  return {text: answer.text, etag: answer.headers.get('etag')};
 };
 const put = async (path, body, etag, contentType = 'text/markdown') => {
-  const response = await vaultFetch(`${base}/notes/${path}`, {
+  const answer = await request(conn, `/notes/${path}`, {
     method: 'PUT',
-    headers: {...headers, 'Content-Type': contentType, ...(etag ? {'If-Match': etag} : {})},
-    body
+    body,
+    contentType,
+    headers: etag ? {'If-Match': etag} : {}
   });
-  if (response.status === 412) fail(2, `412 on ${path} — changed concurrently; re-run`);
-  if (!response.ok)
-    fail(1, `PUT ${path}: ${response.status} — ${(await response.text()).slice(0, 300)}`);
+  if (answer?.status === 412) fail(2, `412 on ${path} — changed concurrently; re-run`);
+  if (!isOk(answer))
+    fail(1, `PUT ${path}: ${statusOf(answer, 'PUT')} — ${(answer?.text ?? '').slice(0, 300)}`);
 };
 
 // blocks are "### Q-..." headings under "## Pending", ending at the next ### / ## / EOF
@@ -120,9 +121,9 @@ if (from === true || from === '') fail(2, '--from needs a name: --from=PERSON');
 
 // The person the key belongs to, or null for a key that names nobody.
 const whoAmI = async () => {
-  const response = await vaultFetch(`${base}/keys/me`, {headers});
-  if (!response.ok) fail(1, `GET /keys/me: ${response.status} ${response.statusText}`);
-  return (await response.json())?.name ?? null;
+  const answer = await request(conn, '/keys/me');
+  if (!isOk(answer)) fail(1, `GET /keys/me: ${statusOf(answer)}`);
+  return JSON.parse(answer.text)?.name ?? null;
 };
 
 const queue = await get(QUEUE);

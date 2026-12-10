@@ -22,8 +22,8 @@
 
 import {readFileSync} from 'node:fs';
 import process from 'node:process';
-import {vaultSettings} from './vault-settings.mjs';
-import {vaultFetch} from './vault-fetch.mjs';
+import {pluginModule} from './program-clerk-plugin.mjs';
+import {isOk, noAnswer, vaultSettings} from './vault-settings.mjs';
 
 if (!import.meta.main)
   throw new Error(
@@ -42,8 +42,12 @@ const fail = (code, message) => {
   process.exit(code);
 };
 
-const {base, token, problem} = await vaultSettings();
+const {conn, problem} = await vaultSettings();
 if (problem) fail(1, problem);
+const {request} = await pluginModule('lib/http.mjs');
+
+const answered = (method, target, answer) =>
+  answer ?? fail(1, `${method} ${target}: ${noAnswer(method)}`);
 
 const args = process.argv.slice(2);
 let path = null,
@@ -99,8 +103,7 @@ if (modes !== 1) fail(1, `exactly one mode required (json write | --append | --r
 if ((fmFile && !bodyFile) || (bodyFile && !fmFile))
   fail(1, 'the JSON write mode needs both --fm and --body');
 
-const url = `${base}/notes/${path}`;
-const headers = {Authorization: `Bearer ${token}`};
+const route = `/notes/${path}`;
 
 const put = async (contentType, payload, etag) => {
   if (dryRun) {
@@ -110,30 +113,29 @@ const put = async (contentType, payload, etag) => {
     );
     return;
   }
-  const response = await vaultFetch(url, {
-    method: 'PUT',
-    headers: {
-      ...headers,
-      'Content-Type': contentType,
-      ...(etag ? {'If-Match': etag} : {})
-    },
-    body: payload
-  });
+  const response = answered(
+    'PUT',
+    path,
+    await request(conn, route, {
+      method: 'PUT',
+      body: payload,
+      contentType,
+      headers: etag ? {'If-Match': etag} : {}
+    })
+  );
   if (response.status === 412) {
     // Surface the server's own diagnostic — a 412 is not always a concurrent
     // write (e.g. a composed-view target), and masking the message sent the
     // 2026-07-14 blog session chasing a phantom concurrency bug.
     let detail = 'the document changed since it was read; re-run to retry on the fresh copy';
     try {
-      const err = JSON.parse(await response.text());
+      const err = JSON.parse(response.text);
       if (err.error) detail = err.error;
       if (err.details?.currentEtag) detail += ` (current etag "${err.details.currentEtag}")`;
     } catch {}
     fail(2, `412 precondition failed — ${detail}`);
   }
-  if (!response.ok) {
-    fail(1, `${response.status} ${response.statusText} — ${(await response.text()).slice(0, 500)}`);
-  }
+  if (!isOk(response)) fail(1, `${response.status} — ${response.text.slice(0, 500)}`);
   console.log(`${response.status} ${path} etag=${response.headers.get('etag') ?? ''}`);
 };
 
@@ -145,29 +147,29 @@ const editOp = async op => {
     console.log(`DRY RUN — would POST /notes/edit ${JSON.stringify({path, ...op}).slice(0, 2000)}`);
     return true;
   }
-  const response = await vaultFetch(`${base}/notes/edit`, {
-    method: 'POST',
-    headers: {...headers, 'Content-Type': 'application/json'},
-    body: JSON.stringify({path, ...op})
-  });
+  const response = answered(
+    'POST',
+    '/notes/edit',
+    await request(conn, '/notes/edit', {method: 'POST', body: {path, ...op}})
+  );
   if (response.status === 405) return false;
-  const text = await response.text();
+  const {text} = response;
   let json = null;
   try {
     json = JSON.parse(text);
   } catch {}
   if (response.status === 409 && json?.code === 'replaceAssertFailed')
     fail(3, `replace assert failed — ${json.error}`);
-  if (!response.ok) fail(1, `${response.status} ${response.statusText} — ${text.slice(0, 500)}`);
+  if (!isOk(response)) fail(1, `${response.status} — ${text.slice(0, 500)}`);
   const replaced = json?.replaced !== undefined ? ` replaced=${json.replaced}` : '';
   console.log(`${response.status} ${path} etag=${json?.etag ?? ''}${replaced}`);
   return true;
 };
 
 const getDoc = async () => {
-  const response = await vaultFetch(url, {headers});
-  if (!response.ok) fail(1, `GET ${path}: ${response.status} ${response.statusText}`);
-  const text = await response.text(),
+  const response = answered('GET', path, await request(conn, route));
+  if (!isOk(response)) fail(1, `GET ${path}: ${response.status}`);
+  const {text} = response,
     etag = response.headers.get('etag');
   const composed =
     response.headers.get('x-program-clerk-composed') ?? response.headers.get('x-vault-composed');

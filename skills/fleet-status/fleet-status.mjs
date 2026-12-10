@@ -73,8 +73,7 @@ import {
 } from '../vault/queue-items.mjs';
 import {pluginModule} from '../vault/program-clerk-plugin.mjs';
 import {projectOf} from '../vault/vault-project.mjs';
-import {vaultSettings} from '../vault/vault-settings.mjs';
-import {vaultFetch as fetchWaiting} from '../vault/vault-fetch.mjs';
+import {isOk, noAnswer, vaultSettings} from '../vault/vault-settings.mjs';
 
 if (!import.meta.main)
   throw new Error(
@@ -268,16 +267,18 @@ const requireGhAuth = () => {
 
 // ─── Vault helpers ───────────────────────────────────────────────────────────
 
-const {base: VAULT, token: TOKEN, problem: VAULT_PROBLEM} = await vaultSettings();
+const {conn: CONN, problem: VAULT_PROBLEM} = await vaultSettings();
 const requireVault = () => {
   if (VAULT_PROBLEM) fail(1, VAULT_PROBLEM);
 };
+const http = await pluginModule('lib/http.mjs').catch(err => fail(2, err.message));
 
-const vaultFetch = (route, init = {}) =>
-  fetchWaiting(`${VAULT}${route}`, {
-    ...init,
-    headers: {Authorization: `Bearer ${TOKEN}`, ...(init.headers ?? {})}
-  });
+// The plugin's request rejects only with a suspended account's line, which ends the run as it is.
+const vaultFetch = async (route, options = {}) => {
+  const r = await http.request(CONN, route, options).catch(err => fail(1, err.message));
+  if (!r) throw new Error(`${options.method ?? 'GET'} ${route}: ${noAnswer(options.method)}`);
+  return r;
+};
 
 // The collector calls the account through this; a write is logged in its place under --dry-run.
 const api = async (route, {method = 'GET', body, contentType} = {}) => {
@@ -285,9 +286,8 @@ const api = async (route, {method = 'GET', body, contentType} = {}) => {
     console.log(`DRY RUN — would ${method} ${route} (${body?.length ?? 0} bytes)`);
     return {status: 200, text: ''};
   }
-  const headers = contentType ? {'Content-Type': contentType} : {};
-  const r = await vaultFetch(route, {method, body, headers});
-  return {status: r.status, text: await r.text()};
+  const r = await vaultFetch(route, {method, body, contentType});
+  return {status: r.status, text: r.text};
 };
 
 // One repository's collection, its diff into events, the brief, and the baseline's and the run's
@@ -313,8 +313,8 @@ const baselineFolder = project => `projects/${project}/data/`;
 const dataGet = async dataPath => {
   const r = await vaultFetch(`/data/${dataPath}`);
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`GET /data/${dataPath}: ${r.status} ${r.statusText}`);
-  return r.text();
+  if (!isOk(r)) throw new Error(`GET /data/${dataPath}: ${r.status}`);
+  return r.text;
 };
 
 const dataPut = async (dataPath, text) => {
@@ -324,11 +324,10 @@ const dataPut = async (dataPath, text) => {
   }
   const r = await vaultFetch(`/data/${dataPath}`, {
     method: 'PUT',
-    headers: {'Content-Type': 'text/plain; charset=utf-8'},
+    contentType: 'text/plain; charset=utf-8',
     body: text
   });
-  if (!r.ok)
-    throw new Error(`PUT /data/${dataPath}: ${r.status} ${(await r.text()).slice(0, 300)}`);
+  if (!isOk(r)) throw new Error(`PUT /data/${dataPath}: ${r.status} ${r.text.slice(0, 300)}`);
 };
 
 // Read through the server, which answers a baseline stored before the camelCase cut in the new
@@ -336,8 +335,8 @@ const dataPut = async (dataPath, text) => {
 const readBaseline = async project => {
   const path = `/fleet/status?project=${encodeURIComponent(project)}&runs=0`;
   const r = await vaultFetch(path);
-  if (!r.ok) throw new Error(`GET ${path}: ${r.status} ${r.statusText}`);
-  const [found] = (await r.json()).baselines;
+  if (!isOk(r)) throw new Error(`GET ${path}: ${r.status}`);
+  const [found] = JSON.parse(r.text).baselines;
   return {baseline: found?.github ?? null, packages: found?.packages ?? null};
 };
 
@@ -361,13 +360,7 @@ const isTrackedBy = async (project, repo) =>
 
 // Every declaration in the vault, in project order: one read per project.
 const trackedRepos = async () => {
-  const r = await vaultFetch('/notes/projects/');
-  if (!r.ok) throw new Error(`GET /notes/projects/: ${r.status} ${r.statusText}`);
-  const projects = ((await r.json()).files ?? [])
-    .filter(f => f.endsWith('/'))
-    .map(f => f.slice(0, -1))
-    .filter(p => PROJECT_NAME_RE.test(p))
-    .sort();
+  const projects = (await projectFolders()).filter(p => PROJECT_NAME_RE.test(p)).sort();
   return (await pool(projects, 8, trackedReposOf)).flat();
 };
 
@@ -1550,8 +1543,8 @@ const parseWhen = text => {
 // The stored runs newest first, as the server joins them from each project's month files (D763).
 const readRuns = async () => {
   const r = await vaultFetch('/fleet/status?runs=1000');
-  if (!r.ok) throw new Error(`GET /fleet/status: ${r.status} ${r.statusText}`);
-  return (await r.json()).runs ?? [];
+  if (!isOk(r)) throw new Error(`GET /fleet/status: ${r.status}`);
+  return JSON.parse(r.text).runs ?? [];
 };
 
 // Movement for one repository (or the fleet) merged from the stored runs that
@@ -1609,8 +1602,8 @@ const storedMovement = async (repo, defaultDays) => {
 
 const projectFolders = async () => {
   const r = await vaultFetch('/notes/projects/');
-  if (!r.ok) throw new Error(`GET /notes/projects/: ${r.status} ${r.statusText}`);
-  return ((await r.json()).files ?? []).filter(f => f.endsWith('/')).map(f => f.slice(0, -1));
+  if (!isOk(r)) throw new Error(`GET /notes/projects/: ${r.status}`);
+  return (JSON.parse(r.text).files ?? []).filter(f => f.endsWith('/')).map(f => f.slice(0, -1));
 };
 
 const markdownTable = (head, rows) =>

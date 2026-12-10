@@ -28,8 +28,8 @@ import {mkdirSync, writeFileSync} from 'node:fs';
 import {homedir, hostname} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import {vaultSettings} from '../vault/vault-settings.mjs';
-import {vaultFetch} from '../vault/vault-fetch.mjs';
+import {pluginModule} from '../vault/program-clerk-plugin.mjs';
+import {isOk, statusOf, vaultSettings} from '../vault/vault-settings.mjs';
 
 if (!import.meta.main)
   throw new Error(
@@ -41,8 +41,9 @@ const fail = (code, message) => {
   process.exit(code);
 };
 
-const {base, token, problem} = await vaultSettings();
+const {conn, problem} = await vaultSettings();
 if (problem) fail(2, problem);
+const {request} = await pluginModule('lib/http.mjs');
 
 const extras = {};
 let watermark = null;
@@ -97,13 +98,12 @@ writeFileSync(
 );
 
 const STATE = 'projects/agent-workflow/state.md';
-const url = `${base}/notes/${STATE}`;
-const headers = {Authorization: `Bearer ${token}`};
+const route = `/notes/${STATE}`;
 
-const get = await vaultFetch(url, {headers});
-if (!get.ok) fail(1, `GET ${STATE}: ${get.status} ${get.statusText}`);
+const get = await request(conn, route);
+if (!isOk(get)) fail(1, `GET ${STATE}: ${statusOf(get)}`);
 const etag = get.headers.get('etag');
-const text = await get.text();
+const {text} = get;
 
 const fence = text.match(/```json\n([\s\S]*?)\n```/);
 if (!fence) fail(1, `${STATE}: no \`\`\`json fence found — layout changed, update this script`);
@@ -119,12 +119,14 @@ const host = hostname().split('.')[0];
 map[host] = entry;
 
 const edited = text.replace(fence[0], '```json\n' + JSON.stringify(map, null, 2) + '\n```');
-const put = await vaultFetch(url, {
+const put = await request(conn, route, {
   method: 'PUT',
-  headers: {...headers, 'Content-Type': 'text/markdown', 'If-Match': etag},
-  body: edited
+  body: edited,
+  contentType: 'text/markdown',
+  headers: {'If-Match': etag}
 });
-if (put.status === 412)
+if (put?.status === 412)
   fail(2, '412 — state.md changed concurrently; re-run to retry on the fresh copy');
-if (!put.ok) fail(1, `PUT ${STATE}: ${put.status} — ${(await put.text()).slice(0, 300)}`);
+if (!isOk(put))
+  fail(1, `PUT ${STATE}: ${statusOf(put, 'PUT')} — ${(put?.text ?? '').slice(0, 300)}`);
 console.log(`local cache + ${STATE} updated for host "${host}" (${entry.last_run_iso})`);

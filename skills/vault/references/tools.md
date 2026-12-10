@@ -194,7 +194,7 @@ Requires a key and the server's address:
 `vault-curl` also reads the old names, `VAULT_API_URL` and `VAULT_API_TOKEN` (vault-storage D141,
 D206), when the new ones are unset. On the pool, a request past the account's rate is
 refused with a 429 that names its `Retry-After`, before it applied: the skill
-scripts (through `vault-fetch.mjs`) and `vault-curl` send it again after that,
+scripts (through the plugin's `request`) and `vault-curl` send it again after that,
 for five minutes at most (vault-storage 7z-2). Both also wait out an outage
 (vault-storage 7as-2, D751): a connection never made, or a 503 that applied
 nothing, goes again whatever the method, and a read also after a 502, a 503, or

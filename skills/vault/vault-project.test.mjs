@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -107,11 +107,11 @@ test('fleet-status --cwd in a worktree reads its main checkout’s project', asy
     'common.mjs':
       'export const NO_KEY = "";\n' +
       'export const connectionOf = (env = process.env) =>\n' +
-      '  ({base: env.PROGRAM_CLERK_URL, key: env.PROGRAM_CLERK_KEY, source: "variable"});\n',
-    'http.mjs': 'export const request = async () => null;\n'
+      '  ({base: env.PROGRAM_CLERK_URL, key: env.PROGRAM_CLERK_KEY, source: "variable"});\n'
   };
   for (const [name, text] of Object.entries(stand))
     writeFileSync(join(plugin, 'scripts', 'lib', name), text);
+  copyFileSync(script('./stand-in-http.mjs'), join(plugin, 'scripts', 'lib', 'http.mjs'));
   const urls = await requestsOf(
     ['node', script('../fleet-status/fleet-status.mjs'), 'show', '--cwd'],
     {PROGRAM_CLERK_PLUGIN_ROOT: plugin}

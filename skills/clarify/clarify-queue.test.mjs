@@ -5,7 +5,7 @@ import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {execFile} from 'node:child_process';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -18,6 +18,10 @@ writeFileSync(
   join(PLUGIN, 'scripts', 'lib', 'common.mjs'),
   'export const NO_KEY = "no key";\n' +
     'export const connectionOf = env => ({base: env.PROGRAM_CLERK_URL, key: env.PROGRAM_CLERK_KEY});\n'
+);
+copyFileSync(
+  fileURLToPath(new URL('../vault/stand-in-http.mjs', import.meta.url)),
+  join(PLUGIN, 'scripts', 'lib', 'http.mjs')
 );
 const QUEUE = '/notes/projects/agent-workflow/clarify-queue.md';
 const ARCHIVE = '/notes/projects/agent-workflow/clarify-queue-archive.md';

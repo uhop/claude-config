@@ -33,9 +33,8 @@ import {homedir, hostname, tmpdir} from 'node:os';
 import {basename, dirname, isAbsolute, join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import process from 'node:process';
-import {vaultSettings} from '../vault/vault-settings.mjs';
-import {vaultFetch} from '../vault/vault-fetch.mjs';
-import {pluginScript} from '../vault/program-clerk-plugin.mjs';
+import {isOk, noAnswer, vaultSettings} from '../vault/vault-settings.mjs';
+import {pluginModule, pluginScript} from '../vault/program-clerk-plugin.mjs';
 import {
   CLASSES,
   archivePathOf,
@@ -98,28 +97,22 @@ for (const arg of rest) {
   opts[flag.slice(2)] = eq < 0 ? true : arg.slice(eq + 1);
 }
 
-const {base, token, problem} = await vaultSettings();
+const {conn, problem} = await vaultSettings();
 if (problem) fail(2, problem);
+const plugin = await pluginModule('lib/http.mjs');
 
 const encodePath = path => path.split('/').map(encodeURIComponent).join('/');
 
 /** One HTTP exchange; never throws on a status, so a caller can read a 404 as an answer. */
 const request = async (method, apiPath, body, headers = {}) => {
-  const response = await vaultFetch(`${base}${apiPath}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body !== undefined ? {'Content-Type': 'application/json'} : {}),
-      ...headers
-    },
-    ...(body !== undefined ? {body: JSON.stringify(body)} : {})
-  });
-  const text = await response.text();
+  const answer = await plugin.request(conn, apiPath, {method, body, headers});
+  if (!answer) throw new Error(`${method} ${apiPath}: ${noAnswer(method)}`);
   let json = null;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(answer.text);
   } catch {}
-  return {status: response.status, ok: response.ok, headers: response.headers, text, json};
+  const ok = isOk(answer);
+  return {status: answer.status, ok, headers: answer.headers, text: answer.text, json};
 };
 
 const api = async (method, apiPath, body, headers = {}) => {
