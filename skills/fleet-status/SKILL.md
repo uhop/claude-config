@@ -31,7 +31,7 @@ Per repository, all read-only through `gh api`:
   itself), each `null` when the run could not tell — a comment scan past the cap, a failed read.
   For an issue or PR the reaction costs one extra read, made only for an open item with any
   reactions; for a discussion the GraphQL query answers both (`viewerDidAuthor`,
-  `reactionGroups.viewerHasReacted`). `/ui/fleet.html` uses them to mark new items from people
+  `reactionGroups.viewerHasReacted`). `/ui/fleet` uses them to mark new items from people
   that are still unanswered.
 - **Forks, with the forker's login** — one sorted call; removed forks show as removals.
 - **Watchers, with the login** (2026-09-05) — one paged call per repository, made only when the
@@ -291,7 +291,7 @@ you write the body:
   inside the one item: the queue convention counts every column-0 bullet as an item, and a body
   pasted verbatim was served as several (2026-09-06). Nested bullets keep their relative depth.
 - An item closes when Eugene archives it (`queue-items.mjs archive`) or the thread closes upstream; a
-  closed thread's item is not refiled. The project page (`/ui/fleet-project.html`) does not read a
+  closed thread's item is not refiled. The project page (`/ui/fleet-project`) does not read a
   queue kept as item notes, so tracking a thread goes through an agent (vault-storage D585).
   A later `file` for a thread replaces the item's body, by the same source.
 

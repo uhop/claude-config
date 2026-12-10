@@ -601,11 +601,11 @@ it in its repository on the side-claim path, and file only what he defers.
 Your own session's repo is claimed at start (the Program Clerk plugin's hooks, renewed after each
 tool call, released at session end); the `[pc] lease:` line says whether you hold it or are
 **subordinate** to another cwd session. Subordinate means read freely, and edits go worktree +
-handoff. Taking the lease is _his_ act, in the UI only (`/ui/agents.html`): on "take the lease",
-point him there, and never `force` a release. A cwd lease unrenewed for an hour passes to the next
-session that starts in the repo. Committing in his main checkouts and pushing stay his; work in a
-local linked worktree is unrestricted. **Inside a Herdr session (`HERDR_ENV=1`), open a finished
-worktree for his review yourself**:
+handoff. Taking the lease is _his_ act, in the UI only (`/ui/agents`): on "take the lease", point
+him there, and never `force` a release. A cwd lease unrenewed for an hour passes to the next session
+that starts in the repo. Committing in his main checkouts and pushing stay his; work in a local
+linked worktree is unrestricted. **Inside a Herdr session (`HERDR_ENV=1`), open a finished worktree
+for his review yourself**:
 `herdr worktree open --cwd <repo-root> --branch <topic> --label <topic> --no-focus`, where `--cwd`
 names the _sibling repo_. **One exception, stated when taken:** a live symlinked artifact (this
 config repo's `CLAUDE.md`, `settings.json`, a skill) is edited in place.

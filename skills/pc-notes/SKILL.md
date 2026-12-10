@@ -68,8 +68,7 @@ D763 to D768). When the user types a retired one, say in one line which command 
 | `/vault verify`, `/vault-propose-related` | none: retired with no replacement |
 
 Each plugin command also answers as `/program-clerk:<name>`, which works even when Claude Code adds a
-command of the same name. A `/pickup` digest past a hook's 10,000 characters arrives as a file path
-and a preview: read the file before replying.
+command of the same name.
 
 ## Saving between wraps
 

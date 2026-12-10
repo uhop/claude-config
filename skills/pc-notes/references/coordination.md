@@ -35,7 +35,7 @@ the note would arrive at (server from 2026-10-21, vault-storage D396;
 the note, move it elsewhere, or come back after the pass; edits and appends
 are never blocked, so ordinary writes need no lease. **Never force a
 release**, even when a lease looks stuck: one another holder left behind is
-the operator's to end on the agents page (`/ui/agents.html`). `lease_release` offers no
+the operator's to end on the agents page (`/ui/agents`). `lease_release` offers no
 `force`; the REST route's `force` is a signed-in person's act, refused to
 an agent's key.
 

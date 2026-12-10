@@ -21,7 +21,7 @@ in the same row.
 | One span — a section by its heading's leading text (a heading cited without its date) or under a parent, one queue item by its bold title, or one table row by its first cell — read whole or cut to its tail or head, or a `replace` whose `from` need be unique only inside it | **`read_span`**, and **`replace`** with `within` (and `count`, the number it asserts), `prefix` on `replace_section` and the item tools (adapter ≥ 0.18.0; server ≥ 2026-10-26, vault-storage 4h) | `pc-curl '/notes/<path>?item=<title>&section=<heading>&tail=<bytes>'` (or `section` with `prefix=true`, or `row`) + `POST /notes/edit` with `{path, op: "replace", from, to, within: {item: "<title>"}}` |
 | A note's tail or head with no span — the newest entries of a rolling note, the last decision's number in a decisions note still whole (§ A split note for one split) | **`read_span`** with only `tail` or `maxBytes` (adapter ≥ 0.19.0; server ≥ 2026-10-28, vault-storage D514): the body, frontmatter left out, no `hash`; a composed folder note is a 409 `composedView` naming its pieces, since their order is not its newest (D515). Any cut keeps whole lines while they fill half of it and otherwise fills the rest from the line past them | `pc-curl '/notes/<path>?tail=<bytes>'` |
 | An item in a note that is no queue (§ A queue is the plugin's `queue` skill) — remove it, insert it, or move it between documents with a trail after its title | **`remove_item` / `insert_item` / `move_item`** (adapter ≥ 0.7.0; server ≥ 2026-09-06, D35) | `POST /notes/edit` with `{op: "remove-item" \| "insert-item", …}` + `POST /notes/move-item` |
-| One frontmatter array member (`related:`, `agent.tags_suggested`) | **`patch_fm`** | `PATCH /sections/{recordId}/fm` via `pc-curl` |
+| One frontmatter key: an array member (`related:`, `agent.tags_suggested`) with `add` or `remove`, or a scalar (`title`, `agent.summary`) with `set` | **`patch_fm`** | `PATCH /sections/{recordId}/fm` via `pc-curl` |
 | One `tags:` member — the server refuses `/tags` in an FM patch (400 `protectedField`, since tags are taxonomy-validated) | **`tag_add` / `tag_remove`** (adapter ≥ 0.9.0) | `pc-curl /sections/{recordId}/tags -X POST` with `{"tag": "<tag>"}`, and `pc-curl /sections/{recordId}/tags/<tag> -X DELETE` |
 | The nearest existing tags for proposed names or a draft's text, before minting (the plugin's `notes` skill, its `format.md` § Tags) | **`tag_nearest`** (adapter ≥ 0.12.0; server ≥ 2026-09-28, vault-storage D82) | `pc-curl /tags/nearest -X POST -H 'Content-Type: application/json' --data-binary '{"tags": ["<name>", …]}'` |
 | Whole-document create or rewrite | **`write_file`** (`expectedEtag` when the read might be stale; `strictTags: true` when the note carries `tags:`, `strictEdges: true` when it carries `edges:`, both adapter ≥ 0.12.0, the plugin's `notes` skill, its `format.md`) | `pc-put --fm/--body` |
@@ -171,16 +171,11 @@ Conditional keys exist and are documented per tool: `requested` on a
 the queue dependency views. They are absent unless you hit that case, so their
 absence is not evidence of anything.
 
-`resume_bundle` takes `{project, logs, projectBodies}` as of adapter
-0.1.0 — `projectBodies: ["feedback", "learnings", "decisions"]` delivers
-those files with full bodies for `/wrap`'s dedup read. Files named
-there bypass the bundle's size budget; the `feedback` body is otherwise
-included by default **only while the whole bundle fits 32 KiB** (server ≥
-2026-08-04) — above it feedback arrives as `summary` + `bodyBytes` +
-`headings` with `bodyOmitted: {reason: "bundleBudget", budgetBytes}`; on
-an older server it always ships. On a pre-0.1.0 adapter the parameter is
-missing; fall back to
-`pc-curl "/system/resume-bundle?project=<name>&logs=0&projectBodies=feedback,learnings,decisions" -X POST -s`.
+`resume_bundle` answers each project note's summary, size, and split state; the plugin's `/wrap`
+calls it with `logs: 0` and then reads a note it needs whole, or only the matching piece of a split
+one. Never ask it for `projectBodies` of `decisions`, `learnings`, and `feedback` whole: on a
+long-lived project they pass the tool-result limit (apodict's decisions alone were 3.5 MB on
+2026-12-05).
 
 Requires a key and the server's address:
 
