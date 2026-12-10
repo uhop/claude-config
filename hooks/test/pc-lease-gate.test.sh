@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for ../vault-lease-gate.sh (PreToolUse, Bash): it reads a repository's lease and blocks a
+# Tests for ../pc-lease-gate.sh (PreToolUse, Bash): it reads a repository's lease and blocks a
 # write-shaped command into a checkout another holder leases; it never claims, renews, or releases,
 # since the Program Clerk plugin owns those (vault-storage D761). A local server stands in for the
 # API, answering every lease lookup with the holder the case names; nothing here reaches a vault.
@@ -9,7 +9,7 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-GATE="$HERE/vault-lease-gate.sh"
+GATE="$HERE/pc-lease-gate.sh"
 command -v jq >/dev/null || { echo "jq required" >&2; exit 2; }
 command -v node >/dev/null || { echo "node required" >&2; exit 2; }
 
@@ -18,7 +18,7 @@ ok()   { ((++pass)); }
 bad()  { ((++fail)); printf 'FAIL  %s\n' "$1"; }
 
 work=$(mktemp -d)
-export XDG_CACHE_HOME="$work/cache" XDG_STATE_HOME="$work/state" PROGRAM_CLERK_KEY=pck VAULT_RETRY_DELAYS='0.05 0.05'
+export XDG_CACHE_HOME="$work/cache" XDG_STATE_HOME="$work/state" PROGRAM_CLERK_KEY=pck PC_RETRY_DELAYS='0.05 0.05'
 # run <payload-json> [env...]; sets rc, out (stdout), err (stderr)
 run() {
   local payload="$1"; shift

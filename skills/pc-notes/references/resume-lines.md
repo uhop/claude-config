@@ -1,6 +1,6 @@
 # Taking up a digest line
 
-Part of the vault skill: the table in its `SKILL.md` says which file holds a section named here.
+Part of the pc-notes skill: the table in its `SKILL.md` says which file holds a section named here.
 
 #### When a digest line is taken up
 

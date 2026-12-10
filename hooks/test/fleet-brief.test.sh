@@ -16,7 +16,7 @@ bad() { ((++fail)); printf 'FAIL  %s\n' "$1"; }
 
 work=$(mktemp -d)
 mkdir "$work/p" && git -C "$work/p" init -q
-export VAULT_RETRY_DELAYS='0.05 0.05' XDG_RUNTIME_DIR="$work" XDG_STATE_HOME="$work/state"
+export PC_RETRY_DELAYS='0.05 0.05' XDG_RUNTIME_DIR="$work" XDG_STATE_HOME="$work/state"
 
 # A stand-in plugin names the checkout's project, which differs from its folder's name.
 mkdir -p "$work/plugin/scripts/lib"

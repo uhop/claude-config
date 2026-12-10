@@ -33,7 +33,7 @@ the root documents (`AGENTS.md`, this file, `README.md`) stay out of it.
 
 - **PreToolUse:** `destructive-op-gate.sh` and `git-commit-gate.sh` gate commands;
   `rm-guard-gate.sh` refuses an `rm` whose path starts with an unguarded variable;
-  `vault-lease-gate.sh` blocks a Bash write into a repository another session holds.
+  `pc-lease-gate.sh` blocks a Bash write into a repository another session holds.
 - **SessionStart:** `fleet-brief.sh` prints the brief's fleet-only lines; `agent-aliases.sh` drops
   the aliases that ask first from the Bash tool's shell; the `herdr-*` hooks label the terminal
   multiplexer's pane.
@@ -52,16 +52,16 @@ a compact digest. The larger families:
 
 - **The vault:** the Program Clerk plugin's commands (`/pickup`, `/wrap`, `/sweep`, `/pc`) replaced
   the `vault-*` skills (vault-storage D763 to D768); `vault` keeps the fleet's writing rules, and
-  `vault-reorg` curates a note of lessons. Their scripts call the REST API.
-  `skills/vault/vault-settings.mjs` resolves the plugin's connection, every script calls the API
+  `pc-reorg` curates a note of lessons. Their scripts call the REST API.
+  `skills/pc-notes/pc-connection.mjs` resolves the plugin's connection, every script calls the API
   through the plugin's `request` (`scripts/lib/http.mjs`), which holds the waits for a 429 and an
-  outage and rejects with a suspended account's line, and `skills/vault/queue-items.mjs` is a shim
-  over the plugin's queue, which `skills/vault/program-clerk-plugin.mjs` finds with
-  `claude plugin list --json`. The hooks call `curl` through `hooks/lib/vault-retry.sh`, with their
+  outage and rejects with a suspended account's line, and `skills/pc-notes/queue-items.mjs` is a
+  shim over the plugin's queue, which `skills/pc-notes/program-clerk-plugin.mjs` finds with
+  `claude plugin list --json`. The hooks call `curl` through `hooks/lib/pc-retry.sh`, with their
   one- or two-second caps and two more tries after 1 and 2 s by the same rules, and fail open; the
   lease gate says a lookup the server refused. An agent reaches the same server through MCP tools; a
-  script cannot call those. The `vault` skill's `SKILL.md` holds the rules a session needs most and
-  a table, and `references/` holds the rest, read on demand.
+  script cannot call those. The `pc-notes` skill's `SKILL.md` holds the rules a session needs most
+  and a table, and `references/` holds the rest, read on demand.
 - **Fleet checks:** `fleet-fix`, `fleet-status`, `release-check`, `release-prep`, and
   `ai-docs-update` read and audit the other repositories.
 - **Retrospectives:** `reflect`, `clarify`, `process-review`, and `transcript-profile` read session

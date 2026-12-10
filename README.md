@@ -91,7 +91,7 @@ ignored. Anything else in `~/.claude/` (per-host `settings.local.json`, runtime 
 - `unchecked-claim-check.sh` — a `Stop` hook: a closing message that calls a fact unchecked ("I
   haven't checked", "from memory", "as I recall") sends the agent back once to run the check or say
   why it cannot, with its matcher in `lib/unchecked_claims.py` (D85).
-- `vault-lease-gate.sh` — a `PreToolUse` hook on `Bash`: resolves every repository a write-shaped
+- `pc-lease-gate.sh` — a `PreToolUse` hook on `Bash`: resolves every repository a write-shaped
   command names (redirections, `sed -i`, `tee`, `cp`/`mv` destinations, `rm`, `mkdir`, mutating
   `git` verbs, `prettier --write`, `npm install`, with `cd` tracked and heredoc bodies ignored, read
   by `hooks/lib/shell_segments.py`, shared with the commit gate) to its normalized remote URL, asks

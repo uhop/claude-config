@@ -1,4 +1,4 @@
-// Pure layer of /vault-reorg: splitting a rolling note or a folder piece into units, sharding the
+// Pure layer of /pc-reorg: splitting a rolling note or a folder piece into units, sharding the
 // units for read-only triage agents, checking and merging what the agents return, and building
 // the current view's pieces from the agent's plan. No I/O here; reorg-batch.mjs does the requests.
 

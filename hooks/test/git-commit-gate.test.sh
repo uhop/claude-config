@@ -55,7 +55,7 @@ check ALLOW "git-committer-name foo"
 check ALLOW "git commit-tree HEAD^{tree} -m x"
 check ALLOW "printf '%s\\n' '$V'"
 check ALLOW "git status && git log -1"
-check ALLOW "vault-put x --append f"
+check ALLOW "pc-put x --append f"
 # a substitution inside single quotes never runs; in double quotes or a heredoc it does (8f, 2026-11-05)
 check ALLOW "echo 'a \`$V -m x\` b'"
 check ALLOW "echo '\$($V -m x)'"

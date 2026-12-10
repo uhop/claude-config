@@ -18,7 +18,7 @@ would drift from the bundle the first time the bundle changes.
   the compliance checklist (inventory order), the application-cadence rule,
   the deviation policy, the project list, adoption snapshots. Read it FIRST:
   `mcp__plugin_program-clerk_program-clerk__read_file{path: "topics/fleet-conventions-bundle.md"}`
-  (fallback: `vault-curl /notes/topics/fleet-conventions-bundle.md -s`). Sister repos may
+  (fallback: `pc-curl /notes/topics/fleet-conventions-bundle.md -s`). Sister repos may
   themselves be behind — never infer the standard from a sister; when a
   sister is the sanctioned copy source for a config file, the bundle says so.
 - **`projects/<name>/decisions.md`** — the audited project's documented
@@ -112,7 +112,7 @@ entries the bundle later absorbs should be pruned from this list.
 
 ## Boundaries
 
-- Vault writes follow the vault skill's rules (JSON write path for anything
+- Vault writes follow the pc-notes skill's rules (JSON write path for anything
   touching frontmatter, `--arg`/`--rawfile` for prose, `If-Match` on shared
   docs, scratch under `mktemp -d`).
 - No `git commit` / `push` / `tag` / `npm publish` — the audit ends at a

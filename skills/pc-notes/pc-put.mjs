@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
-// vault-put — assemble-and-PUT for vault-storage documents, replacing the
+// pc-put — assemble-and-PUT for vault-storage documents, replacing the
 // hand-rolled jq/python payload blocks that kept failing (agent-workflow
 // queue, filed 2026-07-10). Three modes:
-//   vault-put PATH --fm FM.json --body BODY.md      # full JSON write (create/replace)
-//   vault-put PATH --append FRAGMENT.md             # round-trip body append, FM verbatim
-//   vault-put PATH --replace OLD NEW [...]          # asserted round-trip body edits
+//   pc-put PATH --fm FM.json --body BODY.md      # full JSON write (create/replace)
+//   pc-put PATH --append FRAGMENT.md             # round-trip body append, FM verbatim
+//   pc-put PATH --replace OLD NEW [...]          # asserted round-trip body edits
 // Round-trip modes try the server's atomic POST /notes/edit first
 // (2026-07-24): the RMW happens server-side in one request — no GET, no
 // If-Match dance, same assert semantics. A pre-edit server answers 405
@@ -23,17 +23,17 @@
 import {readFileSync} from 'node:fs';
 import process from 'node:process';
 import {pluginModule} from './program-clerk-plugin.mjs';
-import {isOk, noAnswer, vaultSettings} from './vault-settings.mjs';
+import {isOk, noAnswer, pcConnection} from './pc-connection.mjs';
 
 if (!import.meta.main)
   throw new Error(
-    'vault-put.mjs is a CLI entry point, not a module — run it, do not import it (importing executes it). To check it loads, use `node --check`.'
+    'pc-put.mjs is a CLI entry point, not a module — run it, do not import it (importing executes it). To check it loads, use `node --check`.'
   );
 
 const usage = `Usage:
-  vault-put PATH --fm FM.json --body BODY.md [--if-match ETAG] [--dry-run]
-  vault-put PATH --append FRAGMENT.md [--dry-run]
-  vault-put PATH [--replace OLD NEW]... [--replace-file OLD.txt NEW.txt]... [--all] [--dry-run]
+  pc-put PATH --fm FM.json --body BODY.md [--if-match ETAG] [--dry-run]
+  pc-put PATH --append FRAGMENT.md [--dry-run]
+  pc-put PATH [--replace OLD NEW]... [--replace-file OLD.txt NEW.txt]... [--all] [--dry-run]
 
 Exit codes: 0 ok · 1 usage/HTTP error · 2 If-Match conflict (412) · 3 failed replace assert`;
 
@@ -42,7 +42,7 @@ const fail = (code, message) => {
   process.exit(code);
 };
 
-const {conn, problem} = await vaultSettings();
+const {conn, problem} = await pcConnection();
 if (problem) fail(1, problem);
 const {request} = await pluginModule('lib/http.mjs');
 

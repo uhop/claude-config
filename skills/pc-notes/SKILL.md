@@ -1,5 +1,5 @@
 ---
-name: vault
+name: pc-notes
 description: "The fleet's rules for writing Program Clerk's notes outside a plugin command: narrow writes, the enrichment patch, the queue shim claude-config's scripts call, and the references on note format, the shell, and coordination. Use before writing or editing a vault note by hand, when the user asks to remember or save something, or when the user types a retired /vault or /vault-* command, to name the plugin command that replaced it."
 user_invocable: true
 ---
@@ -7,7 +7,7 @@ user_invocable: true
 # Knowledge Base
 
 Persistent knowledge base (vault-storage), reachable two ways: **MCP tools**
-(`mcp__plugin_program-clerk_program-clerk__*`) and the **REST API** via the `vault-curl` wrapper. The LLM
+(`mcp__plugin_program-clerk_program-clerk__*`) and the **REST API** via the `pc-curl` wrapper. The LLM
 writes and maintains all content.
 
 The MCP server is the Program Clerk plugin's own, which reads the key file the
@@ -16,7 +16,7 @@ each connection. Register no server of your own: a user-scope `program-clerk` at
 the same address hides the plugin's and sends `PROGRAM_CLERK_KEY`, a copy the
 first renewal leaves refused; `claude mcp remove program-clerk -s user` drops it.
 When no `mcp__plugin_program-clerk_program-clerk__*` tool is in the session, the
-machine has no key: use `vault-curl` for the session, and tell the user to pair
+machine has no key: use `pc-curl` for the session, and tell the user to pair
 the machine with `/pc pair`; the next session has the tools.
 
 ## Where the rest is
@@ -24,14 +24,14 @@ the machine with `/pc pair`; the next session has the tools.
 This file holds the rules for the writes a session makes most, whose mistakes land with no
 error. The rest is in files under `references/` in this skill's base directory. Before you do what
 a row names, read its file; on a digest, read none of them. A section another note cites as "the
-vault skill § X" is here or in the file its row lists; a section of the retired commands is the
+pc-notes skill § X" is here or in the file its row lists; a section of the retired commands is the
 plugin command's that replaced it.
 
 | Before you | Read | Its sections |
 | --- | --- | --- |
 | Pick a vault tool the next section does not name, or split or join a note | `references/tools.md` | Surface split (with A split note, A decisions note), Reads: the MCP tools |
 | Give a note frontmatter, tags, or edges, or declare trackers (a topic note's `type` is `permanent`: there is no `topic` type) | `references/notes.md` | Vault structure, Note format |
-| Call `vault-curl` or `vault-put`, or page through a list | `references/shell.md` | `vault-put`, Use `vault-curl`, Pagination, Guard `jq` pipes, Fallback: raw `curl` |
+| Call `pc-curl` or `pc-put`, or page through a list | `references/shell.md` | `pc-put`, Use `pc-curl`, Pagination, Guard `jq` pipes, Fallback: raw `curl` |
 | Edit another repository, or touch a lease, a handoff, or a pass's note leases | `references/coordination.md` | Note leases, Agent coordination |
 | Take up a line of the digest | `references/resume-lines.md` | When a digest line is taken up, with Trackers |
 
@@ -94,7 +94,7 @@ the field with a 400 for an unknown body field; drop it there. An adapter
 before 0.11.0 accepts `agent` and drops it without a word (it does not
 declare it, and only 0.11.0 refuses undeclared arguments), so the note stays
 stale: there, the same field goes in the `POST /notes/edit` or
-`/notes/move-item` body through `vault-curl`.
+`/notes/move-item` body through `pc-curl`.
 
 **A write refused 403 `storageFull`** (vault-storage D270): the account's notes
 are at its limit on stored text, and nothing was written. Tell your person the
@@ -103,7 +103,7 @@ make room. Writes that add no text, deletes, and reads still work.
 
 **A queue is the plugin's `queue` skill**: one note an item under `projects/<name>/queue/`, filed,
 moved, and archived with its script. claude-config's scripts call
-`~/.claude/skills/vault/queue-items.mjs`, a shim over the plugin's queue module and script with the
+`~/.claude/skills/pc-notes/queue-items.mjs`, a shim over the plugin's queue module and script with the
 same commands, where `fleet` is the plugin's `all` (vault-storage D765).
 
 ## Retired commands
@@ -133,7 +133,7 @@ When the user says "remember this", or the session finds a lesson worth keeping,
 vault?"
 
 A learnings note kept as a folder (`projects/<name>/learnings/`, its `_about.md` opening "Atomized
-from") follows its `_about.md`, so read it first. A folder `/vault-reorg` made takes a new lesson as
+from") follows its `_about.md`, so read it first. A folder `/pc-reorg` made takes a new lesson as
 one bullet in its subject's piece; a folder `split` made takes one appended to `learnings.md` as a
 `## ` section, which becomes a piece of its own.
 

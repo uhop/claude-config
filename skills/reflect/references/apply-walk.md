@@ -47,12 +47,12 @@ AskUserQuestion({
 d. **Route:** "Apply as proposed" → execute the write. For vault paths prefer the narrow op: a queue
 item through `queue-items.mjs file <project>`; a rule or lesson through `append` to its topic piece
 when the note's folder is grouped (`list_pieces` lists them), else to the note's path; `replace` for
-an edit; `write_file` only when authoring a whole new note (fallback:
-`vault-put --append/--replace`); for claude-config paths use `Edit` against the real file under
-`~/Open/claude-config/`, never the `~/.claude/` symlink. "Edit then apply" → present the proposed
-body, ask for tweaks, then write. "Hang it" → `clarify-queue.mjs file` (step 7) with the rendered
-exchange as the `Context:`, the proposal as candidate 1, and "no rule / one-off" as a candidate, so
-nothing is lost when he moves on; `/clarify` picks it up as a conversation. "Skip" → no-op.
+an edit; `write_file` only when authoring a whole new note (fallback: `pc-put --append/--replace`);
+for claude-config paths use `Edit` against the real file under `~/Open/claude-config/`, never the
+`~/.claude/` symlink. "Edit then apply" → present the proposed body, ask for tweaks, then write.
+"Hang it" → `clarify-queue.mjs file` (step 7) with the rendered exchange as the `Context:`, the
+proposal as candidate 1, and "no rule / one-off" as a candidate, so nothing is lost when he moves
+on; `/clarify` picks it up as a conversation. "Skip" → no-op.
 
 e. **Then offer the mediums.** After the last high-confidence proposal, ask once, multi-select,
 which medium proposals to walk, each named with its one-line proposal and a medium carried from the

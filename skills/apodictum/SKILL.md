@@ -123,8 +123,8 @@ outcome: a shipped proposal, an already-minimal certification, a decline, a
 wrong-feeling recommendation — negative and neutral results are corpus data
 too.
 
-Write via the vault JSON path (`~/.claude/skills/vault/vault-put.mjs`, see
-the vault skill), enriched at capture (`agent:` block,
+Write via the vault JSON path (`~/.claude/skills/pc-notes/pc-put.mjs`, see
+the pc-notes skill), enriched at capture (`agent:` block,
 `derived_from_hash: "auto"`). Frontmatter: `type: research`,
 `tags: [apodict, corpus]`, `status: active`,
 `related: ["[[projects/apodict/queue]]"]`. Body sections:

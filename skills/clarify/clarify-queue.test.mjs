@@ -20,7 +20,7 @@ writeFileSync(
     'export const connectionOf = env => ({base: env.PROGRAM_CLERK_URL, key: env.PROGRAM_CLERK_KEY});\n'
 );
 copyFileSync(
-  fileURLToPath(new URL('../vault/stand-in-http.mjs', import.meta.url)),
+  fileURLToPath(new URL('../pc-notes/stand-in-http.mjs', import.meta.url)),
   join(PLUGIN, 'scripts', 'lib', 'http.mjs')
 );
 const QUEUE = '/notes/projects/agent-workflow/clarify-queue.md';

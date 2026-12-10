@@ -464,7 +464,7 @@ today's before wording its recency at resume.
   when he asks, and you say when one is due.** The plan lives under `projects/<name>/plans/`, and
   each arc is one commit. Re-read every item he has not postponed in his own words, list a
   demand-gated item with its trigger, keep the project's own ordering rule, and replace the plan by
-  supersession (vault skill `references/notes.md` § Note format).
+  supersession (pc-notes skill `references/notes.md` § Note format).
 - **Pivots and infrastructure work rank above the rest, and an item with no bearing on a pivot in
   progress is placed after it when filed.** Only he puts other work first, case by case.
 - **Collections run by hand or on an event, never on a schedule.** A recurring step goes into a
@@ -571,7 +571,7 @@ number shortened to the digits that change.
 ## Cross-repo work
 
 **Editing a repo outside the session's primary working directory starts with one lease read, and the
-answer picks the path** (vault skill `references/coordination.md` § Agent coordination).
+answer picks the path** (pc-notes skill `references/coordination.md` § Agent coordination).
 `lease_list({resource: "repo:<normalized-remote-url>"})`, then
 `git -C <sibling> status --porcelain`:
 
@@ -623,8 +623,8 @@ a deploy. A stop that changed one repository names it in the opening line, with 
 target's checkout folder, never the remote's basename: vault-storage's remote is `apodictum/pc`)
 with the id, and put your own `ListAgents` name in the body as `Ring back: <name>`; with no such
 peer, say in the stop report that it waits for a session there. The owner sends that name the
-outcome when it resolves. Record first, ring second (vault skill `references/coordination.md` § Ring
-the bell, and ring back).
+outcome when it resolves. Record first, ring second (pc-notes skill `references/coordination.md` §
+Ring the bell, and ring back).
 
 **A filing on another project's queue rings the same peers only when it changes what a live session
 there is doing now:** a defect in what it is building or about to run, or an answer it waits for.

@@ -1,6 +1,6 @@
 # Claims, leases, and handoffs
 
-Part of the vault skill: the table in its `SKILL.md` says which file holds a section named here.
+Part of the pc-notes skill: the table in its `SKILL.md` says which file holds a section named here.
 
 ### Note leases — a maintenance pass reserves its notes
 
@@ -11,7 +11,7 @@ D610; work claims until 11e-5), so a pass running beside it leaves them
 alone:
 
 ```bash
-vault-curl /leases/claim -X POST -H 'Content-Type: application/json' \
+pc-curl /leases/claim -X POST -H 'Content-Type: application/json' \
   --data-binary '{"holder": "<host>/<session>", "resources": ["note:<path>", "note:<folder>/"], "ttlSeconds": 1800}'
 ```
 
@@ -78,7 +78,7 @@ why you believe it is a fake, and send the override only on his word for
 that write. On his word, pass `allowSecret: true` to that one call (adapter ≥
 0.16.0, on every tool that sends a body). An older adapter refuses the argument
 as undeclared, so there use the `POST /notes/edit` or `PUT /notes/{path}`
-fallback through `vault-curl` with `-H 'X-Program-Clerk-Allow-Secret: 1'`.
+fallback through `pc-curl` with `-H 'X-Program-Clerk-Allow-Secret: 1'`.
 **A 400 `unscannableContent`** (server from 2026-10-09, vault-storage D179)
 is the same refusal for a handoff artifact the server cannot read, a bundle
 or a patch's binary hunk (kinds `bundle`, `binary-hunk`), and the same rule
@@ -91,7 +91,7 @@ the highest-risk way to do the lowest-risk edit. Use the atomic FM patch —
 "[[projects/x/queue-archive]]"}]})`, or on a pre-0.1.0 adapter:
 
 ```bash
-vault-curl /sections/<recordId>/fm -X PATCH -H 'Content-Type: application/json' \
+pc-curl /sections/<recordId>/fm -X PATCH -H 'Content-Type: application/json' \
   --data-binary '{"ops": [{"op": "add", "path": "/related", "value": "[[projects/x/queue-archive]]"}]}'
 ```
 
@@ -107,7 +107,7 @@ else wrote in between, otherwise 412 `preconditionFailed` with
 `details.currentEtag` to re-read and retry against. `composed: true` marks an
 atomized-folder view with no single file behind it; edit its pieces instead.
 On a pre-0.1.0 adapter the read carries no tag at all, so there is nothing to
-seed a conditional write with — use `vault-put --replace`/`--append` there,
+seed a conditional write with — use `pc-put --replace`/`--append` there,
 which performs its own atomic server-side op and never trusts your earlier
 read. Either way, prefer `append`/`replace` over a
 read-then-rewrite: they need no ETag because the server holds the document.
@@ -123,7 +123,7 @@ worktree, `handoff_create` with `touches`, the patch through `handoff.mjs attach
 resolution, the submitter's worktree removed), rework, and discussion. Follow it there; this section
 holds only what this fleet adds.
 
-- **Bash writes are gated too.** claude-config's `hooks/vault-lease-gate.sh` (D759) adds one check
+- **Bash writes are gated too.** claude-config's `hooks/pc-lease-gate.sh` (D759) adds one check
   to the plugin's: a write-shaped Bash command into a checkout another holder leases is blocked. It
   parses redirections, `sed -i`, `tee`, `cp`/`mv`/`rsync` destinations, `rm`, `mkdir`, `touch`,
   `prettier --write`, `npm install`, the working-tree-mutating `git` verbs (never `worktree`, never
@@ -139,7 +139,7 @@ holds only what this fleet adds.
   checkout's key is `repo:<normalized remote>`, and the session-start line names the mode.
 - **Taking a lease is Eugene's act, in the UI** (2026-09-19): he transfers it or force-releases it
   on the account's Agents page. When he says _"take the lease"_, point him there; never force a
-  release, through a tool or through `vault-curl`.
+  release, through a tool or through `pc-curl`.
 - **An applied handoff stays unstaged for his commit** (D73; the global `CLAUDE.md` § Git / npm
   gates): apply it without staging, keep the patch file until the commit is in `git log`, and leave
   a handoff that loosens a gate or a permission (a `settings.json` `permissions` change, a gate made

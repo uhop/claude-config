@@ -16,7 +16,7 @@ export const noAnswer = (method = 'GET') =>
 /** An answer's status for a message, or what stood in for one. */
 export const statusOf = (answer, method) => (answer ? answer.status : noAnswer(method));
 
-export const vaultSettings = async (env = process.env) => {
+export const pcConnection = async (env = process.env) => {
   let common;
   try {
     common = await pluginModule('lib/common.mjs');

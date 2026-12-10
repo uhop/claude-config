@@ -1,44 +1,44 @@
 # Choosing a vault tool
 
-Part of the vault skill: the table in its `SKILL.md` says which file holds a section named here.
+Part of the pc-notes skill: the table in its `SKILL.md` says which file holds a section named here.
 
 ## Connection
 
-### Surface split — MCP first, `vault-curl` for what MCP still lacks
+### Surface split — MCP first, `pc-curl` for what MCP still lacks
 
 **Adapter ≥ 0.1.0 reached parity with the REST API** (`@uhop/vault-storage-mcp`,
 2026-08-03). Before that it was reads-only-plus-one-dangerous-write, and the
 table below read very differently. The gate is self-resolving: your registered
 tool list is in context, so *if the tool named below is present, use it*; if it
-is not, this adapter predates parity — fall back to the `vault-curl` form given
+is not, this adapter predates parity — fall back to the `pc-curl` form given
 in the same row.
 
 | Operation | Use | Fallback on a pre-0.1.0 adapter |
 | --- | --- | --- |
 | Reads — document, folder, search, lint, status, suggestions, queue slices, graph | **MCP tools** | (always existed) |
-| Body edits — append, replace-a-string | **`append` / `replace`** | `vault-put --append/--replace` |
-| One `## Heading` section — read it, or replace its content leaving every other byte alone | **`read_section` / `replace_section`** (adapter ≥ 0.7.0; server ≥ 2026-09-06) | `vault-curl '/notes/<path>?section=<heading line>'` + `POST /notes/edit` with `{path, op: "replace-section", heading, body}` |
-| One span — a section by its heading's leading text (a heading cited without its date) or under a parent, one queue item by its bold title, or one table row by its first cell — read whole or cut to its tail or head, or a `replace` whose `from` need be unique only inside it | **`read_span`**, and **`replace`** with `within` (and `count`, the number it asserts), `prefix` on `replace_section` and the item tools (adapter ≥ 0.18.0; server ≥ 2026-10-26, vault-storage 4h) | `vault-curl '/notes/<path>?item=<title>&section=<heading>&tail=<bytes>'` (or `section` with `prefix=true`, or `row`) + `POST /notes/edit` with `{path, op: "replace", from, to, within: {item: "<title>"}}` |
-| A note's tail or head with no span — the newest entries of a rolling note, the last decision's number in a decisions note still whole (§ A split note for one split) | **`read_span`** with only `tail` or `maxBytes` (adapter ≥ 0.19.0; server ≥ 2026-10-28, vault-storage D514): the body, frontmatter left out, no `hash`; a composed folder note is a 409 `composedView` naming its pieces, since their order is not its newest (D515). Any cut keeps whole lines while they fill half of it and otherwise fills the rest from the line past them | `vault-curl '/notes/<path>?tail=<bytes>'` |
+| Body edits — append, replace-a-string | **`append` / `replace`** | `pc-put --append/--replace` |
+| One `## Heading` section — read it, or replace its content leaving every other byte alone | **`read_section` / `replace_section`** (adapter ≥ 0.7.0; server ≥ 2026-09-06) | `pc-curl '/notes/<path>?section=<heading line>'` + `POST /notes/edit` with `{path, op: "replace-section", heading, body}` |
+| One span — a section by its heading's leading text (a heading cited without its date) or under a parent, one queue item by its bold title, or one table row by its first cell — read whole or cut to its tail or head, or a `replace` whose `from` need be unique only inside it | **`read_span`**, and **`replace`** with `within` (and `count`, the number it asserts), `prefix` on `replace_section` and the item tools (adapter ≥ 0.18.0; server ≥ 2026-10-26, vault-storage 4h) | `pc-curl '/notes/<path>?item=<title>&section=<heading>&tail=<bytes>'` (or `section` with `prefix=true`, or `row`) + `POST /notes/edit` with `{path, op: "replace", from, to, within: {item: "<title>"}}` |
+| A note's tail or head with no span — the newest entries of a rolling note, the last decision's number in a decisions note still whole (§ A split note for one split) | **`read_span`** with only `tail` or `maxBytes` (adapter ≥ 0.19.0; server ≥ 2026-10-28, vault-storage D514): the body, frontmatter left out, no `hash`; a composed folder note is a 409 `composedView` naming its pieces, since their order is not its newest (D515). Any cut keeps whole lines while they fill half of it and otherwise fills the rest from the line past them | `pc-curl '/notes/<path>?tail=<bytes>'` |
 | An item in a note that is no queue (§ A queue is the plugin's `queue` skill) — remove it, insert it, or move it between documents with a trail after its title | **`remove_item` / `insert_item` / `move_item`** (adapter ≥ 0.7.0; server ≥ 2026-09-06, D35) | `POST /notes/edit` with `{op: "remove-item" \| "insert-item", …}` + `POST /notes/move-item` |
-| One frontmatter array member (`related:`, `agent.tags_suggested`) | **`patch_fm`** | `PATCH /sections/{recordId}/fm` via `vault-curl` |
-| One `tags:` member — the server refuses `/tags` in an FM patch (400 `protectedField`, since tags are taxonomy-validated) | **`tag_add` / `tag_remove`** (adapter ≥ 0.9.0) | `vault-curl /sections/{recordId}/tags -X POST` with `{"tag": "<tag>"}`, and `vault-curl /sections/{recordId}/tags/<tag> -X DELETE` |
-| The nearest existing tags for proposed names or a draft's text, before minting (§ Note format) | **`tag_nearest`** (adapter ≥ 0.12.0; server ≥ 2026-09-28, vault-storage D82) | `vault-curl /tags/nearest -X POST -H 'Content-Type: application/json' --data-binary '{"tags": ["<name>", …]}'` |
-| Whole-document create or rewrite | **`write_file`** (`expectedEtag` when the read might be stale; `strictTags: true` when the note carries `tags:`, `strictEdges: true` when it carries `edges:`, both adapter ≥ 0.12.0, § Note format) | `vault-put --fm/--body` |
-| Replace a note, archiving the old one | **`supersede`** | `POST /notes/supersede` via `vault-curl` |
-| Split a note past its size bound into a folder of pieces, one per `##` section, the note archived with its `recordId`, or regroup a split note's pieces by topic (§ A split note, § Split by topic below) | **`split`** (adapter after 0.19.0; server ≥ 2026-11-01, vault-storage D573) | `vault-curl /notes/split -X POST -H 'Content-Type: application/json' --data-binary '{"path": "<path>"}'` |
-| Join a split note back into one note, the archived note restored with the folder's text (§ A split note below) | **`join`** (adapter after 0.19.0; server ≥ 2026-11-01, vault-storage D574) | `vault-curl /notes/join -X POST -H 'Content-Type: application/json' --data-binary '{"path": "<path>"}'` |
-| The notes directly in a folder whose frontmatter contains given fields, sorted by a field and paged, no bodies: the read under a folder of item notes (a skill's queue, decisions, a board) | **`query`** (adapter after 0.19.0; server ≥ 2026-11-01, vault-storage D578; Postgres alone, a SQLite server answers 501) | `vault-curl /notes/query -X POST -H 'Content-Type: application/json' --data-binary '{"folder": "<folder>", "match": {"status": "active"}, "sort": "<field>"}'` |
-| Restore a note to one of its versions; content not yet committed is committed first, so it stays a version | **`restore`** (adapter ≥ 0.13.0; server ≥ 2026-09-30, vault-storage D115) | `vault-curl /notes/restore -X POST -H 'Content-Type: application/json' --data-binary '{"path": "<path>", "sha": "<sha>"}'`, with `fromPath` when a rename came between |
+| One frontmatter array member (`related:`, `agent.tags_suggested`) | **`patch_fm`** | `PATCH /sections/{recordId}/fm` via `pc-curl` |
+| One `tags:` member — the server refuses `/tags` in an FM patch (400 `protectedField`, since tags are taxonomy-validated) | **`tag_add` / `tag_remove`** (adapter ≥ 0.9.0) | `pc-curl /sections/{recordId}/tags -X POST` with `{"tag": "<tag>"}`, and `pc-curl /sections/{recordId}/tags/<tag> -X DELETE` |
+| The nearest existing tags for proposed names or a draft's text, before minting (§ Note format) | **`tag_nearest`** (adapter ≥ 0.12.0; server ≥ 2026-09-28, vault-storage D82) | `pc-curl /tags/nearest -X POST -H 'Content-Type: application/json' --data-binary '{"tags": ["<name>", …]}'` |
+| Whole-document create or rewrite | **`write_file`** (`expectedEtag` when the read might be stale; `strictTags: true` when the note carries `tags:`, `strictEdges: true` when it carries `edges:`, both adapter ≥ 0.12.0, § Note format) | `pc-put --fm/--body` |
+| Replace a note, archiving the old one | **`supersede`** | `POST /notes/supersede` via `pc-curl` |
+| Split a note past its size bound into a folder of pieces, one per `##` section, the note archived with its `recordId`, or regroup a split note's pieces by topic (§ A split note, § Split by topic below) | **`split`** (adapter after 0.19.0; server ≥ 2026-11-01, vault-storage D573) | `pc-curl /notes/split -X POST -H 'Content-Type: application/json' --data-binary '{"path": "<path>"}'` |
+| Join a split note back into one note, the archived note restored with the folder's text (§ A split note below) | **`join`** (adapter after 0.19.0; server ≥ 2026-11-01, vault-storage D574) | `pc-curl /notes/join -X POST -H 'Content-Type: application/json' --data-binary '{"path": "<path>"}'` |
+| The notes directly in a folder whose frontmatter contains given fields, sorted by a field and paged, no bodies: the read under a folder of item notes (a skill's queue, decisions, a board) | **`query`** (adapter after 0.19.0; server ≥ 2026-11-01, vault-storage D578; Postgres alone, a SQLite server answers 501) | `pc-curl /notes/query -X POST -H 'Content-Type: application/json' --data-binary '{"folder": "<folder>", "match": {"status": "active"}, "sort": "<field>"}'` |
+| Restore a note to one of its versions; content not yet committed is committed first, so it stays a version | **`restore`** (adapter ≥ 0.13.0; server ≥ 2026-09-30, vault-storage D115) | `pc-curl /notes/restore -X POST -H 'Content-Type: application/json' --data-binary '{"path": "<path>", "sha": "<sha>"}'`, with `fromPath` when a rename came between |
 | Rename preserving `recordId` | **`move`** | `POST /notes/move` |
 | Search-before-write | **`propose`** | `POST /notes/propose` |
-| Raw inbox, cleanup-lint, embed-pending, incremental-reindex, run-all | **`raw_inbox` / `cleanup_lint` / `embed_pending` / `incremental_reindex` / `run_scans`** | `vault-curl /maintenance/…` |
-| Repo leases — list/events, claim/renew/release/transfer | **`vault_lease_*`** (adapter ≥ 0.4.0; § Agent coordination in `coordination.md`). A server from D67 (2026-09-27) on wants the claim's `claimToken` on renew/release/transfer; an adapter without that parameter cannot send it, so use the fallback with `claimToken` in the JSON body | `vault-curl /leases[/events]` + `POST /leases/claim\|renew\|release\|transfer` |
-| Note leases — reserve the notes a maintenance pass processes, renew, release, list (§ Note leases in `coordination.md`) | None until the adapter release after vault-storage 11e-5: `lease_claim` takes one `resource`, and the `vault_work_*` tools reach the work claims the leases replace. Adapter ≥ 0.15.0 takes `claimToken` on `move`, `supersede`, and `delete_file`; an older one refuses it as an undeclared argument, so use the fallback for a move that carries a token | `vault-curl /leases/claim -X POST -H 'Content-Type: application/json' --data-binary '{"holder": "…", "resources": ["note:<path>", "note:<folder>/"], "ttlSeconds": 1800}'`, `POST /leases/renew\|release` with `{holder, claimToken}`, `GET /leases?prefix=note:`; `POST /notes/move` and `/notes/supersede` with `claimToken` in the body, `DELETE /notes/<path>?claimToken=…` |
-| Handoffs — create/list/get/events, claim/resolve/resubmit/note/verify | **`vault_handoff_*`** (adapter ≥ 0.5.0; `handoff_verify` and `touches` ≥ 0.7.0; § Agent coordination in `coordination.md`). From D67, resolve wants the claim's `claimToken`; on an adapter without it, use the fallback | `vault-curl /handoffs[/{id}\|/events]` + `POST /handoffs[/claim\|resolve\|resubmit\|note\|verify]` |
-| Handoff artifact — the git patch being handed over | **`handoff_put_artifact`** (adapter ≥ 0.6.0); **read it to a file**, not into context: `vault-curl /handoffs/{id}/artifact -s > work.patch` | `vault-curl /handoffs/{id}/artifact -X PUT --data-binary @work.patch` |
-| A data file — opaque text under `projects/<project>/data/` (never `.md`), kept apart from the notes and never parsed, indexed, or searched: logs, dated runs, tables | **`data_read`** (one file, `includeEtag` for its etag, or the files under `prefix`; on Postgres `versions` lists the texts a replace or a delete overwrote, kept 18 days, and `version` reads one, which a replace writes back to undo the overwrite) / **`data_write`** (`op` `replace`, `append`, or `delete`, `expectedEtag` sent as `If-Match`) (the adapter release after 0.19.0; server ≥ 2026-10-30, vault-storage D547, 10c; the versions from 2026-10-31, 10k) | `vault-curl '/data?prefix=<p>'`, `vault-curl /data/<path>` (the text, its `ETag`), `'/data/<path>?versions=1'` and `'?version=<id>'`, and `-X PUT` / `-X POST` (append) / `-X DELETE` on `/data/<path>` with the text as the body and `-H 'If-Match: <etag>'` to fence |
-| `/commit`, snapshots, `cleanup-tag-aliases`, `release-embedder`, `folder-listing`, individual `find-*` scans, `summary-checked` (the enrich pass's confirmation, D289) | **`vault-curl`** | — deliberately not exposed on MCP |
+| Raw inbox, cleanup-lint, embed-pending, incremental-reindex, run-all | **`raw_inbox` / `cleanup_lint` / `embed_pending` / `incremental_reindex` / `run_scans`** | `pc-curl /maintenance/…` |
+| Repo leases — list/events, claim/renew/release/transfer | **`vault_lease_*`** (adapter ≥ 0.4.0; § Agent coordination in `coordination.md`). A server from D67 (2026-09-27) on wants the claim's `claimToken` on renew/release/transfer; an adapter without that parameter cannot send it, so use the fallback with `claimToken` in the JSON body | `pc-curl /leases[/events]` + `POST /leases/claim\|renew\|release\|transfer` |
+| Note leases — reserve the notes a maintenance pass processes, renew, release, list (§ Note leases in `coordination.md`) | None until the adapter release after vault-storage 11e-5: `lease_claim` takes one `resource`, and the `vault_work_*` tools reach the work claims the leases replace. Adapter ≥ 0.15.0 takes `claimToken` on `move`, `supersede`, and `delete_file`; an older one refuses it as an undeclared argument, so use the fallback for a move that carries a token | `pc-curl /leases/claim -X POST -H 'Content-Type: application/json' --data-binary '{"holder": "…", "resources": ["note:<path>", "note:<folder>/"], "ttlSeconds": 1800}'`, `POST /leases/renew\|release` with `{holder, claimToken}`, `GET /leases?prefix=note:`; `POST /notes/move` and `/notes/supersede` with `claimToken` in the body, `DELETE /notes/<path>?claimToken=…` |
+| Handoffs — create/list/get/events, claim/resolve/resubmit/note/verify | **`vault_handoff_*`** (adapter ≥ 0.5.0; `handoff_verify` and `touches` ≥ 0.7.0; § Agent coordination in `coordination.md`). From D67, resolve wants the claim's `claimToken`; on an adapter without it, use the fallback | `pc-curl /handoffs[/{id}\|/events]` + `POST /handoffs[/claim\|resolve\|resubmit\|note\|verify]` |
+| Handoff artifact — the git patch being handed over | **`handoff_put_artifact`** (adapter ≥ 0.6.0); **read it to a file**, not into context: `pc-curl /handoffs/{id}/artifact -s > work.patch` | `pc-curl /handoffs/{id}/artifact -X PUT --data-binary @work.patch` |
+| A data file — opaque text under `projects/<project>/data/` (never `.md`), kept apart from the notes and never parsed, indexed, or searched: logs, dated runs, tables | **`data_read`** (one file, `includeEtag` for its etag, or the files under `prefix`; on Postgres `versions` lists the texts a replace or a delete overwrote, kept 18 days, and `version` reads one, which a replace writes back to undo the overwrite) / **`data_write`** (`op` `replace`, `append`, or `delete`, `expectedEtag` sent as `If-Match`) (the adapter release after 0.19.0; server ≥ 2026-10-30, vault-storage D547, 10c; the versions from 2026-10-31, 10k) | `pc-curl '/data?prefix=<p>'`, `pc-curl /data/<path>` (the text, its `ETag`), `'/data/<path>?versions=1'` and `'?version=<id>'`, and `-X PUT` / `-X POST` (append) / `-X DELETE` on `/data/<path>` with the text as the body and `-H 'If-Match: <etag>'` to fence |
+| `/commit`, snapshots, `cleanup-tag-aliases`, `release-embedder`, `folder-listing`, individual `find-*` scans, `summary-checked` (the enrich pass's confirmation, D289) | **`pc-curl`** | — deliberately not exposed on MCP |
 
 **A split note** (vault-storage D573): `split` cuts a note at its
 `##` headings into the folder its stem names, a piece per section with
@@ -72,7 +72,7 @@ reach the item holding their text, and a span read of `## D45` with `prefix`
 reads it. Two things do change. A tail read of the path is a 409
 `composedView`, so the next number comes from the newest item:
 `query({folder: "projects/<name>/decisions", sort: "sequence_key",
-order: "desc", limit: 1})`, or its `vault-curl /notes/query` form, and its
+order: "desc", limit: 1})`, or its `pc-curl /notes/query` form, and its
 title. An append with no `##` heading is a 409 too, so a one-line record goes
 in as a section of its own. `list_pieces({filePrefix:
 "projects/<name>/decisions/d45-"})` finds an item's path.
@@ -109,16 +109,16 @@ still lands, as a piece of its own, which lint lists under
 D622).
 
 **Scripts cannot call MCP tools.** MCP is an agent-level surface, so
-`vault-put.mjs`, `reorg-batch.mjs`, and the plugin's scripts call the REST
+`pc-put.mjs`, `reorg-batch.mjs`, and the plugin's scripts call the REST
 API. Parity changes what *you* call directly; it changes
 nothing inside the batch harnesses.
 
 The three data-loss guards that used to justify routing every write through
-`vault-put` are **server-side as of 2026-08-03** (`46f6bf7`): an empty body
+`pc-put` are **server-side as of 2026-08-03** (`46f6bf7`): an empty body
 (400 `emptyBody`), a literal-`"null"`/`"undefined"` body (400 `nullBody`),
 and a null top-level FM value (400 `nullFrontmatterValue`) are refused on
 `PUT /notes/{path}` and `PUT /sections/{id}` no matter which client sends
-them. `vault-put`'s own checks are now a fast-fail convenience, not the only
+them. `pc-put`'s own checks are now a fast-fail convenience, not the only
 line of defence — which is what makes an MCP write safe at all. (The
 `emptyBody` rule exempts a document whose *stored* body is already empty, so
 an FM-only op that round-trips the body is never bricked.) Removal is
@@ -137,9 +137,9 @@ Registered as `mcp__plugin_program-clerk_program-clerk__<name>`; fetch schemas w
 | Read a document (composes atomized folders from `<stem>.md`) | `read_file` |
 | One section of a document, with the document's etag | `read_section` (adapter ≥ 0.7.0) |
 | Frontmatter only, no body | `read_meta` |
-| A note's committed versions, and the note as it was at one | `history`, then `read_file` with `at` and the version's own `path` (adapter ≥ 0.13.0; server ≥ 2026-09-30, vault-storage D115); before that adapter, `vault-curl /history -G --data-urlencode 'path=<path>'` and `vault-curl '/notes/<path>?at=<sha>'` |
+| A note's committed versions, and the note as it was at one | `history`, then `read_file` with `at` and the version's own `path` (adapter ≥ 0.13.0; server ≥ 2026-09-30, vault-storage D115); before that adapter, `pc-curl /history -G --data-urlencode 'path=<path>'` and `pc-curl '/notes/<path>?at=<sha>'` |
 | Where a project's work is tracked and which tracker is primary | `queue-items.mjs trackers <project>` (`--json` for the whole view; § Note format on declaring it) |
-| What changed in a project's notes and queue since a time or a commit | `project_changes` (adapter ≥ 0.13.0; server ≥ 2026-09-30, vault-storage D117); before that adapter, `vault-curl '/projects/<name>/changes?since=<ISO\|Nd\|sha>'` |
+| What changed in a project's notes and queue since a time or a commit | `project_changes` (adapter ≥ 0.13.0; server ≥ 2026-09-30, vault-storage D117); before that adapter, `pc-curl '/projects/<name>/changes?since=<ISO\|Nd\|sha>'` |
 | List a folder | `list_folder` |
 | Search | `search` (`mode=lexical` default, `semantic` opt-in); each match carries `at`, its headings and its queue item, which `read_span` and `replace`'s `within` take as they stand, so an edit follows a search with no read (adapter ≥ 0.18.0) |
 | Integrity lint | `lint` |
@@ -180,32 +180,32 @@ included by default **only while the whole bundle fits 32 KiB** (server ≥
 `headings` with `bodyOmitted: {reason: "bundleBudget", budgetBytes}`; on
 an older server it always ships. On a pre-0.1.0 adapter the parameter is
 missing; fall back to
-`vault-curl "/system/resume-bundle?project=<name>&logs=0&projectBodies=feedback,learnings,decisions" -X POST -s`.
+`pc-curl "/system/resume-bundle?project=<name>&logs=0&projectBodies=feedback,learnings,decisions" -X POST -s`.
 
 Requires a key and the server's address:
 
 - The key: the file the Program Clerk plugin renews weekly,
-  `${XDG_STATE_HOME:-~/.local/state}/program-clerk/key` (`/pc pair` makes it). `vault-curl`, the
-  skill scripts (through the plugin's `connectionOf`, in `vault-settings.mjs`), the session hooks,
+  `${XDG_STATE_HOME:-~/.local/state}/program-clerk/key` (`/pc pair` makes it). `pc-curl`, the
+  skill scripts (through the plugin's `connectionOf`, in `pc-connection.mjs`), the session hooks,
   and the MCP server read it first, and `PROGRAM_CLERK_KEY` only on a machine with no file.
-- `PROGRAM_CLERK_URL`, set in `~/.env`, which `.bashrc` sources: `vault-curl` and the session
+- `PROGRAM_CLERK_URL`, set in `~/.env`, which `.bashrc` sources: `pc-curl` and the session
   hooks need it, and the skill scripts take the plugin's default address without it.
 
-`vault-curl` also reads the old names, `VAULT_API_URL` and `VAULT_API_TOKEN` (vault-storage D141,
+`pc-curl` also reads the old names, `VAULT_API_URL` and `VAULT_API_TOKEN` (vault-storage D141,
 D206), when the new ones are unset. On the pool, a request past the account's rate is
 refused with a 429 that names its `Retry-After`, before it applied: the skill
-scripts (through the plugin's `request`) and `vault-curl` send it again after that,
+scripts (through the plugin's `request`) and `pc-curl` send it again after that,
 for five minutes at most (vault-storage 7z-2). Both also wait out an outage
 (vault-storage 7as-2, D751): a connection never made, or a 503 that applied
 nothing, goes again whatever the method, and a read also after a 502, a 503, or
 a 504, for 90 s, under an agent's 120 s command limit (question 430); the first
 failure writes its time to a file, and every call that meets the outage, in any
 process, waits until 90 s past it, then tries once until one gets an answer
-(question 431, D755); the hooks wait a few seconds the same way (`hooks/lib/vault-retry.sh`), and
+(question 431, D755); the hooks wait a few seconds the same way (`hooks/lib/pc-retry.sh`), and
 the Program Clerk plugin's `/pickup` hook waits 3 s for the same reason.
 An agent's own MCP calls do not wait: after a 503 or a refused connection, wait
-and repeat a read, and check whether a write landed before repeating it. `vault-curl`'s only
-home is the dotfiles, where chezmoi installs it as `~/.local/bin/vault-curl`; it
+and repeat a read, and check whether a write landed before repeating it. `pc-curl`'s only
+home is the dotfiles, where chezmoi installs it as `~/.local/bin/pc-curl`; it
 reads the new names from 2026-10-14 on.
 Never copy another version over it, since chezmoi then refuses to overwrite the
 changed file and the daily update fails (2026-10-14).

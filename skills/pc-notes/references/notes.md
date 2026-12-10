@@ -1,6 +1,6 @@
 # Vault structure and note format
 
-Part of the vault skill: the table in its `SKILL.md` says which file holds a section named here.
+Part of the pc-notes skill: the table in its `SKILL.md` says which file holds a section named here.
 
 ## Vault structure
 
@@ -93,7 +93,7 @@ Rules:
   without `strictTags` still lands, but an unknown tag then files a `newTag`
   suggestion for the sweep to triage and the answer carries `unknownTags`:
   that is the slow path this rule exists to avoid. On an adapter without the
-  tool, `vault-curl /tags/nearest -X POST` with `{"tags": [...]}` is the same
+  tool, `pc-curl /tags/nearest -X POST` with `{"tags": [...]}` is the same
   lookup, and `strictTags: true` goes in the JSON body of `PUT /notes/{path}`.
 - **A project declares its trackers in its queue's frontmatter** (vault-storage
   D95, 2026-09-28): `trackers:` is a list of `{kind, ref, role, create, intake,

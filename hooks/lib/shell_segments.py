@@ -1,6 +1,6 @@
 """Shared reading of a Bash tool command for the PreToolUse gates.
 
-One parser for three gates (vault-lease-gate.sh, git-commit-gate.sh,
+One parser for three gates (pc-lease-gate.sh, git-commit-gate.sh,
 destructive-op-gate.sh; D14: a shape added here is a shape all see). Heredoc bodies are data unless a shell
 receives them; segments split on unquoted `;`, `|`, `||`, `&&` and newlines, a `#` comment dropped;
 a substitution inside single quotes or a comment is data (8f); the quote readers walk one stepper, `_units`

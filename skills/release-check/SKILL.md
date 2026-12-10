@@ -53,7 +53,7 @@ is one, so that question ratchets upward every time. Reachability is not API.
 to avoid, so check the project's queue rather than assuming:
 
 ```
-~/.claude/skills/vault/queue-items.mjs list <name>   # either shape of queue
+~/.claude/skills/pc-notes/queue-items.mjs list <name>   # either shape of queue
 ```
 
 - **Active must hold no actionable item.** One that is genuinely blocked or

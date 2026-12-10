@@ -37,7 +37,7 @@ const pluginWith = (name, http) => {
   for (const [file, text] of Object.entries(stand)) writeFileSync(join(lib, file), text);
   if (http === null)
     copyFileSync(
-      fileURLToPath(new URL('../vault/stand-in-http.mjs', import.meta.url)),
+      fileURLToPath(new URL('../pc-notes/stand-in-http.mjs', import.meta.url)),
       join(lib, 'http.mjs')
     );
   else writeFileSync(join(lib, 'http.mjs'), http);

@@ -3,7 +3,7 @@
 // name, or nothing when there is none, so a hook leaves its project's lines out.
 
 import process from 'node:process';
-import {pluginModule} from '../../skills/vault/program-clerk-plugin.mjs';
+import {pluginModule} from '../../skills/pc-notes/program-clerk-plugin.mjs';
 
 const top = process.argv[2];
 const deadline = Date.now() + 1500;

@@ -100,7 +100,7 @@ than the main session reads, say how many readers you would dispatch, the tokens
 note read against its transcript: 1.44M for 95 on 2026-10-30), and the wall time, and ask before
 dispatching. Offer the cheaper path beside it: the main session reads the side notes and turns that
 fired a cue or show a rule broken, and lists the rest by title; or a Jev `rule` rank orders the
-reading first. (The 2026-10-30 report, P8, from a side note on that run; the same ask `/vault-reorg`
+reading first. (The 2026-10-30 report, P8, from a side note on that run; the same ask `/pc-reorg`
 makes for a dispatch of millions of tokens.)
 
 **Jev is on demand here, never a step** (Eugene, 2026-09-22: _"Let's run without Jev for now, keep

@@ -30,8 +30,8 @@
 import process from 'node:process';
 import {readFileSync} from 'node:fs';
 import {hostname} from 'node:os';
-import {pluginModule} from '../vault/program-clerk-plugin.mjs';
-import {isOk, statusOf, vaultSettings} from '../vault/vault-settings.mjs';
+import {pluginModule} from '../pc-notes/program-clerk-plugin.mjs';
+import {isOk, statusOf, pcConnection} from '../pc-notes/pc-connection.mjs';
 
 if (!import.meta.main)
   throw new Error(
@@ -70,7 +70,7 @@ const value = key => {
   return v.startsWith('@') ? readFileSync(v.slice(1), 'utf8').replace(/\s+$/, '') : v;
 };
 
-const {conn, problem} = await vaultSettings();
+const {conn, problem} = await pcConnection();
 if (problem) fail(2, problem);
 const {request} = await pluginModule('lib/http.mjs');
 

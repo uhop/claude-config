@@ -1,6 +1,6 @@
 // The installed plugin's files and exports that claude-config's scripts load, pinned so a plugin
 // release that renames or reshapes one fails here. A host without the plugin skips it. Run:
-// node --test skills/vault/program-clerk-plugin.test.mjs
+// node --test skills/pc-notes/program-clerk-plugin.test.mjs
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';

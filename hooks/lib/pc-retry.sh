@@ -6,12 +6,12 @@
 # has waited that out, later calls try once until one gets another answer, so an outage does not
 # slow every tool call.
 #
-# Usage: vault_retry <curl arguments...>   prints the last try's output and returns curl's status.
+# Usage: pc_retry <curl arguments...>   prints the last try's output and returns curl's status.
 
-vault_retry_marker=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/claude-vault-outage-$UID
-vault_retry_delays=${VAULT_RETRY_DELAYS:-1 2}
+pc_retry_marker=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/claude-pc-outage-$UID
+pc_retry_delays=${PC_RETRY_DELAYS:-1 2}
 
-vault_retry() {
+pc_retry() {
   local is_read=1 prev='' arg
   for arg in "$@"; do
     case $arg in
@@ -26,7 +26,7 @@ vault_retry() {
     return
   }
   local delays code status repeat
-  read -ra delays <<<"$vault_retry_delays"
+  read -ra delays <<<"$pc_retry_delays"
   delays+=('')
   local delay
   for delay in "${delays[@]}"; do
@@ -44,14 +44,14 @@ vault_retry() {
       repeat=1
     fi
     if ((!repeat)); then
-      [[ -z $status ]] || rm -f -- "$vault_retry_marker"
+      [[ -z $status ]] || rm -f -- "$pc_retry_marker"
       break
     fi
     if [[ -z $delay ]]; then
-      : >|"$vault_retry_marker"
+      : >|"$pc_retry_marker"
       break
     fi
-    [[ ! -e $vault_retry_marker ]] || break
+    [[ ! -e $pc_retry_marker ]] || break
     sleep "$delay"
   done
   cat -- "$out"

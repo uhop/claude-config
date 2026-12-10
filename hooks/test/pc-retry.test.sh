@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for ../lib/vault-retry.sh: which answers a hook's call sends again, how often, and the
+# Tests for ../lib/pc-retry.sh: which answers a hook's call sends again, how often, and the
 # remembered outage. A local server answers each path from a script of statuses; nothing here
 # reaches a vault. No framework: the repo has none.
 
@@ -13,10 +13,10 @@ ok()  { ((++pass)); }
 bad() { ((++fail)); printf 'FAIL  %s\n' "$1"; }
 
 work=$(mktemp -d)
-export XDG_RUNTIME_DIR=$work VAULT_RETRY_DELAYS='0.05 0.05'
-# shellcheck source=../lib/vault-retry.sh
-. "$HERE/lib/vault-retry.sh"
-marker=$vault_retry_marker
+export XDG_RUNTIME_DIR=$work PC_RETRY_DELAYS='0.05 0.05'
+# shellcheck source=../lib/pc-retry.sh
+. "$HERE/lib/pc-retry.sh"
+marker=$pc_retry_marker
 
 # Each path answers its script in turn, the last answer repeated: "503:tenantUnavailable" is a 503
 # whose body names that code, "503" a body with no code, as the balancer's.
@@ -56,41 +56,41 @@ base="http://127.0.0.1:$(cat "$work/port")"
 count() { grep -c " $1\$" "$work/requests" 2>/dev/null || echo 0; }
 
 # ── writes ───────────────────────────────────────────────────────────────
-out=$(vault_retry -s -X POST -d '{}' "$base/w-unreached"); rc=$?
+out=$(pc_retry -s -X POST -d '{}' "$base/w-unreached"); rc=$?
 [[ $rc -eq 0 && $out == '{"ok":true}' && $(count /w-unreached) -eq 2 ]] && ok ||
   bad "a write refused with a code that applied nothing goes again (rc=$rc out=$out sent=$(count /w-unreached))"
-out=$(vault_retry -s -X POST -d '{}' "$base/w-maybe")
+out=$(pc_retry -s -X POST -d '{}' "$base/w-maybe")
 [[ $(count /w-maybe) -eq 1 && $out == *databaseUnavailable* ]] && ok ||
   bad "a write that may have applied is answered at once (sent=$(count /w-maybe))"
-vault_retry -s -X POST -d '{}' "$base/w-gateway" >/dev/null
+pc_retry -s -X POST -d '{}' "$base/w-gateway" >/dev/null
 [[ $(count /w-gateway) -eq 1 ]] && ok || bad "a write's 502 is answered at once (sent=$(count /w-gateway))"
-vault_retry -s -d '{}' "$base/w-implied" >/dev/null
+pc_retry -s -d '{}' "$base/w-implied" >/dev/null
 [[ $(count /w-implied) -eq 1 ]] && ok || bad "a body with no -X is a write too (sent=$(count /w-implied))"
-vault_retry -s -o /dev/null -X POST -d '{}' "$base/w-hidden"
+pc_retry -s -o /dev/null -X POST -d '{}' "$base/w-hidden"
 [[ $(count /w-hidden) -eq 1 ]] && ok ||
   bad "a write whose body the caller hides is not judged by it, so not sent again (sent=$(count /w-hidden))"
 
 # ── reads ────────────────────────────────────────────────────────────────
-out=$(vault_retry -sf "$base/r-maybe"); rc=$?
+out=$(pc_retry -sf "$base/r-maybe"); rc=$?
 [[ $rc -eq 0 && $out == '{"ok":true}' && $(count /r-maybe) -eq 2 ]] && ok ||
   bad "a read goes again after any 503, -f and all (rc=$rc sent=$(count /r-maybe))"
 [[ ! -e $marker ]] && ok || bad "no outage remembered after an answer"
-vault_retry -sf "$base/r-gateway" >/dev/null; rc=$?
+pc_retry -sf "$base/r-gateway" >/dev/null; rc=$?
 [[ $rc -eq 22 && $(count /r-gateway) -eq 3 ]] && ok ||
   bad "a read is tried three times in all, then the hook gets the failure (rc=$rc sent=$(count /r-gateway))"
 [[ -e $marker ]] && ok || bad "the outage is remembered once waited out"
 
 # ── the remembered outage ────────────────────────────────────────────────
-vault_retry -sf "$base/r-gateway" >/dev/null
+pc_retry -sf "$base/r-gateway" >/dev/null
 [[ $(count /r-gateway) -eq 4 ]] && ok || bad "while remembered, a call tries once (sent=$(count /r-gateway))"
-out=$(vault_retry -sf "$base/r-again"); rc=$?
+out=$(pc_retry -sf "$base/r-again"); rc=$?
 [[ $rc -ne 0 && $(count /r-again) -eq 1 ]] && ok || bad "still once on the next path (sent=$(count /r-again))"
-out=$(vault_retry -sf "$base/r-again"); rc=$?
+out=$(pc_retry -sf "$base/r-again"); rc=$?
 [[ $rc -eq 0 && ! -e $marker ]] && ok || bad "an answer ends the outage (rc=$rc)"
 
 # ── a connection never made ──────────────────────────────────────────────
 start=$(date +%s%N)
-vault_retry -s --connect-timeout 1 -X POST -d '{}' "http://127.0.0.1:9/x" >/dev/null; rc=$?
+pc_retry -s --connect-timeout 1 -X POST -d '{}' "http://127.0.0.1:9/x" >/dev/null; rc=$?
 took=$((($(date +%s%N) - start) / 1000000))
 [[ $rc -eq 7 && -e $marker && $took -ge 100 ]] && ok ||
   bad "a refused write waits both delays, then fails and is remembered (rc=$rc took=${took}ms)"

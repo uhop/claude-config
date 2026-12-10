@@ -1,4 +1,4 @@
-// vault-put.mjs against a stand-in server: a round-trip write never goes out without If-Match,
+// pc-put.mjs against a stand-in server: a round-trip write never goes out without If-Match,
 // and what a write's answer says beyond its ETag reaches the caller.
 
 import assert from 'node:assert/strict';
@@ -10,8 +10,8 @@ import {join} from 'node:path';
 import {after, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-const SCRIPT = fileURLToPath(new URL('./vault-put.mjs', import.meta.url));
-const work = mkdtempSync(join(tmpdir(), 'vault-put-'));
+const SCRIPT = fileURLToPath(new URL('./pc-put.mjs', import.meta.url));
+const work = mkdtempSync(join(tmpdir(), 'pc-put-'));
 after(() => rmSync(work, {recursive: true, force: true}));
 const lib = join(work, 'plugin', 'scripts', 'lib');
 mkdirSync(lib, {recursive: true});
@@ -24,7 +24,7 @@ copyFileSync(fileURLToPath(new URL('./stand-in-http.mjs', import.meta.url)), joi
 const fragment = join(work, 'fragment.md');
 writeFileSync(fragment, 'more\n');
 
-/** Runs vault-put against a server whose handler answers each request; resolves {code, stdout, stderr, seen}. */
+/** Runs pc-put against a server whose handler answers each request; resolves {code, stdout, stderr, seen}. */
 const run = async (args, handler) => {
   const seen = [];
   const server = createServer((req, res) => {

@@ -1,6 +1,6 @@
 ---
-name: vault-reorg
-description: "Reorganize a vault rolling note of lessons that passed its size bound: read-only triage agents classify every bullet against the places a session reads, the live and half-saved lessons become a folder of subject pieces (the current view), and the whole old note is superseded into the archive with its record id kept. Also re-triages one folder piece past its bound. Mechanical work (measuring sizes, cutting shards, the brief, the reference snapshot, merging the agents' results, building and writing the pieces, the claim, the supersede, verification) runs through the bundled `reorg-batch.mjs`; the skill is the judgment layer: the dispatch, the plan, and the summaries. Use when the user says /vault-reorg <path> or asks to curate a note's lessons. A note over its size bound is split losslessly with the vault's `split` instead, at no model cost. Asks before dispatching, since a first reorganization costs millions of agent tokens."
+name: pc-reorg
+description: "Reorganize a vault rolling note of lessons that passed its size bound: read-only triage agents classify every bullet against the places a session reads, the live and half-saved lessons become a folder of subject pieces (the current view), and the whole old note is superseded into the archive with its record id kept. Also re-triages one folder piece past its bound. Mechanical work (measuring sizes, cutting shards, the brief, the reference snapshot, merging the agents' results, building and writing the pieces, the claim, the supersede, verification) runs through the bundled `reorg-batch.mjs`; the skill is the judgment layer: the dispatch, the plan, and the summaries. Use when the user says /pc-reorg <path> or asks to curate a note's lessons. A note over its size bound is split losslessly with the vault's `split` instead, at no model cost. Asks before dispatching, since a first reorganization costs millions of agent tokens."
 user_invocable: true
 ---
 
@@ -16,7 +16,7 @@ A reorganization keeps what a session needs and archives the rest:
 ## When to run
 
 - **`reorg-batch measure`** prints lint's list of the notes past their size bound, the one the dashboard and `/sweep` show (vault-storage 3k), each with its role and remedy; a note of lessons, or a piece of one, gets a token estimate for curating it.
-- **On request**, `/vault-reorg <path>`.
+- **On request**, `/pc-reorg <path>`.
 - **From that list**, only when Eugene picks a curation over the split; `split` is the default for a note (§ Scope). This skill runs on Eugene's word, never by itself (§ Cost); `measure` prices the note first.
 
 ## Scope
@@ -37,7 +37,7 @@ Measured on 2026-10-27: six agents spent about 2.3M tokens and 27 minutes of wal
 ## Procedure
 
 ```bash
-R=~/.claude/skills/vault-reorg/reorg-batch.mjs
+R=~/.claude/skills/pc-reorg/reorg-batch.mjs
 "$R" measure                         # what is over its bound
 "$R" prepare projects/<name>/learnings.md   # prints dir, shards, estimate; --full for exact shares
 ```
@@ -73,7 +73,7 @@ R=~/.claude/skills/vault-reorg/reorg-batch.mjs
    ```
 
 6. **Build.** `"$R" build --dir=<dir> --plan=<dir>/plan.json` refuses an item placed twice or nowhere and prints each piece's size; read the pieces in `<dir>/pieces/` before writing.
-7. **Write.** The supersede is fenced on the note as `prepare` read it (vault-storage D546): an append that landed meanwhile makes it a 412, and the note stays where it was. Then `"$R" rebase --dir=<dir>` puts the units appended since into a `tail-<k>` shard of their own and records the note as read now; dispatch one agent on that shard with the same prompt, run `merge`, place its kept items in `plan.json`, and run `build` and `write` again. `rebase` sends you back to `prepare` when the note changed in place, or when an append continues the last section or bullet. Checking first that no other session of the project is about to append (its `sessions.md` and `ListAgents`) still saves that round. Then `"$R" write --dir=<dir> --plan=<dir>/plan.json --holder=<host>/<session-prefix> --dry-run`, then without `--dry-run`. It claims the note (purpose `compact`), supersedes it (note mode: by the folder's `_about.md`; piece mode: in place), writes the pieces with `strictTags`, confirms the folder summary against the composed note through the plugin's `scripts/sweep/enrich.mjs` (note mode; in piece mode the sweep refreshes it), releases the claim, and prints a verification: the composed view, the record count, the summaries, the wikilink's resolution, and lint. A lint finding of `recordsWithoutEmbeddings` is the embedder catching up and clears in a minute. If `write` fails after the supersede, the old note is already archived and its path is gone, so never run `write` again: its message names what landed, put each missing piece by hand (`vault-put.mjs <path> --fm <name>.fm.json --body <name>.md` from `<dir>/pieces/`), then confirm the folder summary and verify as `write` would.
+7. **Write.** The supersede is fenced on the note as `prepare` read it (vault-storage D546): an append that landed meanwhile makes it a 412, and the note stays where it was. Then `"$R" rebase --dir=<dir>` puts the units appended since into a `tail-<k>` shard of their own and records the note as read now; dispatch one agent on that shard with the same prompt, run `merge`, place its kept items in `plan.json`, and run `build` and `write` again. `rebase` sends you back to `prepare` when the note changed in place, or when an append continues the last section or bullet. Checking first that no other session of the project is about to append (its `sessions.md` and `ListAgents`) still saves that round. Then `"$R" write --dir=<dir> --plan=<dir>/plan.json --holder=<host>/<session-prefix> --dry-run`, then without `--dry-run`. It claims the note (purpose `compact`), supersedes it (note mode: by the folder's `_about.md`; piece mode: in place), writes the pieces with `strictTags`, confirms the folder summary against the composed note through the plugin's `scripts/sweep/enrich.mjs` (note mode; in piece mode the sweep refreshes it), releases the claim, and prints a verification: the composed view, the record count, the summaries, the wikilink's resolution, and lint. A lint finding of `recordsWithoutEmbeddings` is the embedder catching up and clears in a minute. If `write` fails after the supersede, the old note is already archived and its path is gone, so never run `write` again: its message names what landed, put each missing piece by hand (`pc-put.mjs <path> --fm <name>.fm.json --body <name>.md` from `<dir>/pieces/`), then confirm the folder summary and verify as `write` would.
 8. **Report and file.** The class table, the sizes before and after, and the cost against the estimate. File the defects the agents reported on the queues they belong to, and the half-saved and unsure lessons as one promotion item on the project's queue: a half-saved lesson stays in the view until it is promoted to `AGENTS.md`, a skill, a topic, or `feedback.md`.
 
 ## What to know

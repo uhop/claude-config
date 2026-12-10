@@ -28,8 +28,8 @@ import {mkdirSync, writeFileSync} from 'node:fs';
 import {homedir, hostname} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import {pluginModule} from '../vault/program-clerk-plugin.mjs';
-import {isOk, statusOf, vaultSettings} from '../vault/vault-settings.mjs';
+import {pluginModule} from '../pc-notes/program-clerk-plugin.mjs';
+import {isOk, statusOf, pcConnection} from '../pc-notes/pc-connection.mjs';
 
 if (!import.meta.main)
   throw new Error(
@@ -41,7 +41,7 @@ const fail = (code, message) => {
   process.exit(code);
 };
 
-const {conn, problem} = await vaultSettings();
+const {conn, problem} = await pcConnection();
 if (problem) fail(2, problem);
 const {request} = await pluginModule('lib/http.mjs');
 

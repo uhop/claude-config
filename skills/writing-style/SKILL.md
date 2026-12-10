@@ -34,7 +34,7 @@ When two sources disagree, the earlier one wins:
 
 Applies to every piece of prose you produce or edit: README, wiki pages, `dev-docs/`, `AGENTS.md`,
 `ARCHITECTURE.md`, `llms.txt` / `llms-full.txt`, `.d.ts` JSDoc, release notes, CHANGELOG entries,
-GitHub issue, PR, and review text, vault notes (body prose; structure per the `vault` skill), handoff
+GitHub issue, PR, and review text, vault notes (body prose; structure per the `pc-notes` skill), handoff
 messages, and chat replies. In chat, the voice and mechanics apply in full; the document
 scaffolding (introductory sentences before every list, figure captions) applies only where it
 helps a reader.

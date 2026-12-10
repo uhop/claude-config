@@ -70,9 +70,9 @@ import {
   SOURCE_HELP,
   SOURCE_RE,
   trackersOf
-} from '../vault/queue-items.mjs';
-import {pluginModule} from '../vault/program-clerk-plugin.mjs';
-import {isOk, noAnswer, vaultSettings} from '../vault/vault-settings.mjs';
+} from '../pc-notes/queue-items.mjs';
+import {pluginModule} from '../pc-notes/program-clerk-plugin.mjs';
+import {isOk, noAnswer, pcConnection} from '../pc-notes/pc-connection.mjs';
 
 if (!import.meta.main)
   throw new Error(
@@ -266,7 +266,7 @@ const requireGhAuth = () => {
 
 // ─── Vault helpers ───────────────────────────────────────────────────────────
 
-const {conn: CONN, problem: VAULT_PROBLEM} = await vaultSettings();
+const {conn: CONN, problem: VAULT_PROBLEM} = await pcConnection();
 const requireVault = () => {
   if (VAULT_PROBLEM) fail(1, VAULT_PROBLEM);
 };

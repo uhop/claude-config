@@ -1,5 +1,5 @@
-// Pins /vault-reorg's pure layer against the shapes the 2026-10-27 reorganization of apodict's
-// learnings met. Run: node --test skills/vault-reorg/
+// Pins /pc-reorg's pure layer against the shapes the 2026-10-27 reorganization of apodict's
+// learnings met. Run: node --test skills/pc-reorg/
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';

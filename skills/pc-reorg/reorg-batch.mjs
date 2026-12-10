@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// reorg-batch — mechanical layer for /vault-reorg (2026-10-27, from the reorganization of
+// reorg-batch — mechanical layer for /pc-reorg (2026-10-27, from the reorganization of
 // apodict's learnings, on Eugene's rulings that no vault note grows without bound and that "a big
 // size should trigger a reorg"). The judgment stays with the agent: classifying each unit is the
 // triage agents' work, and the plan (which lessons go in which subject piece, merges, summaries)
@@ -33,8 +33,8 @@ import {homedir, hostname, tmpdir} from 'node:os';
 import {basename, dirname, isAbsolute, join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import process from 'node:process';
-import {isOk, noAnswer, vaultSettings} from '../vault/vault-settings.mjs';
-import {pluginModule, pluginScript} from '../vault/program-clerk-plugin.mjs';
+import {isOk, noAnswer, pcConnection} from '../pc-notes/pc-connection.mjs';
+import {pluginModule, pluginScript} from '../pc-notes/program-clerk-plugin.mjs';
 import {
   CLASSES,
   archivePathOf,
@@ -97,7 +97,7 @@ for (const arg of rest) {
   opts[flag.slice(2)] = eq < 0 ? true : arg.slice(eq + 1);
 }
 
-const {conn, problem} = await vaultSettings();
+const {conn, problem} = await pcConnection();
 if (problem) fail(2, problem);
 const plugin = await pluginModule('lib/http.mjs');
 
@@ -227,7 +227,7 @@ const prepare = async () => {
       ? 'piece'
       : 'note';
   const split = mode === 'piece' ? splitPiece(note.text) : splitNote(note.text);
-  const dir = opts['out-dir'] ?? mkdtempSync(join(tmpdir(), 'vault-reorg-'));
+  const dir = opts['out-dir'] ?? mkdtempSync(join(tmpdir(), 'pc-reorg-'));
   mkdirSync(join(dir, 'shards'), {recursive: true});
   mkdirSync(join(dir, 'out'), {recursive: true});
   const pass = opts.full ? 'full' : 'light';
@@ -471,7 +471,7 @@ const write = async () => {
   const units = readJson(join(dir, 'units.json'));
   const plan = loadPlan(dir);
   const pieces = piecesOf(dir, plan, units);
-  const holder = opts.holder ?? `${hostname().split('.')[0]}/vault-reorg`;
+  const holder = opts.holder ?? `${hostname().split('.')[0]}/pc-reorg`;
   const folder = units.mode === 'piece' ? dirname(units.path) : units.path.slice(0, -3);
   let successor;
   if (units.mode === 'note') {
@@ -563,7 +563,7 @@ const write = async () => {
   } catch (err) {
     await release();
     const next = archived
-      ? `the old note is archived at ${archived}, so never re-run write (its path is gone): put each missing piece from ${join(dir, 'pieces')} with vault-put.mjs <path> --fm <name>.fm.json --body <name>.md, then confirm the folder summary and verify`
+      ? `the old note is archived at ${archived}, so never re-run write (its path is gone): put each missing piece from ${join(dir, 'pieces')} with pc-put.mjs <path> --fm <name>.fm.json --body <name>.md, then confirm the folder summary and verify`
       : err.cause?.status === 412
         ? `nothing was superseded: ${units.path} changed since prepare, so run rebase --dir=${dir} for what was added`
         : 'nothing was superseded, so fix the cause and run write again';

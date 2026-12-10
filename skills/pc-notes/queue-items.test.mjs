@@ -1,5 +1,5 @@
 // The shim over the plugin's queue, against a stand-in plugin folder. Run:
-// node --test skills/vault/queue-items.test.mjs
+// node --test skills/pc-notes/queue-items.test.mjs
 
 import {after, test} from 'node:test';
 import assert from 'node:assert/strict';

@@ -14,8 +14,8 @@ key=$(pc_key)
 [[ -n ${PROGRAM_CLERK_URL:-} && -n $key ]] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 command -v curl >/dev/null 2>&1 || exit 0
-# shellcheck source=lib/vault-retry.sh source-path=SCRIPTDIR
-. "$here/lib/vault-retry.sh" || exit 0
+# shellcheck source=lib/pc-retry.sh source-path=SCRIPTDIR
+. "$here/lib/pc-retry.sh" || exit 0
 project=""
 if command -v node >/dev/null 2>&1 && root=$(git rev-parse --show-toplevel 2>/dev/null); then
   project=$(node "$here/lib/project-of.mjs" "$root" 2>/dev/null)
@@ -23,7 +23,7 @@ if command -v node >/dev/null 2>&1 && root=$(git rev-parse --show-toplevel 2>/de
 fi
 
 ask() {
-  vault_retry -sf --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $key" "$@"
+  pc_retry -sf --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $key" "$@"
 }
 query() {
   ask -X POST -H 'Content-Type: application/json' -d "$1" "$PROGRAM_CLERK_URL/notes/query"

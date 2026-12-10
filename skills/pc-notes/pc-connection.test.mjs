@@ -1,6 +1,6 @@
 // The scripts' connection is the installed plugin's connectionOf, which reads the key file the
 // plugin renews before PROGRAM_CLERK_KEY; a stand-in plugin folder keeps the test off this
-// machine's. Run: node --test skills/vault/
+// machine's. Run: node --test skills/pc-notes/
 
 import {after, test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const work = mkdtempSync(path.join(os.tmpdir(), 'vault-settings-'));
+const work = mkdtempSync(path.join(os.tmpdir(), 'pc-connection-'));
 after(() => rmSync(work, {recursive: true, force: true}));
 
 const lib = path.join(work, 'plugin', 'scripts', 'lib');
@@ -22,17 +22,17 @@ export const connectionOf = env => (env.KEY ? {base: env.URL, key: env.KEY, sour
 `
 );
 process.env.PROGRAM_CLERK_PLUGIN_ROOT = path.join(work, 'plugin');
-const {vaultSettings} = await import('./vault-settings.mjs');
+const {pcConnection} = await import('./pc-connection.mjs');
 
 test('the plugin’s connection, read from the environment it is given', async () => {
-  assert.deepEqual(await vaultSettings({URL: 'http://pc.test', KEY: 'k'}), {
+  assert.deepEqual(await pcConnection({URL: 'http://pc.test', KEY: 'k'}), {
     conn: {base: 'http://pc.test', key: 'k', source: 'file'},
     problem: ''
   });
 });
 
 test('no key is the plugin’s own problem line', async () => {
-  assert.deepEqual(await vaultSettings({URL: 'http://pc.test'}), {
+  assert.deepEqual(await pcConnection({URL: 'http://pc.test'}), {
     conn: null,
     problem: 'no key: pair this machine'
   });
@@ -40,10 +40,10 @@ test('no key is the plugin’s own problem line', async () => {
 
 test('a missing plugin is a problem that names it', () => {
   const probe = async url => {
-    const {vaultSettings} = await import(url);
-    process.stdout.write(JSON.stringify(await vaultSettings({})));
+    const {pcConnection} = await import(url);
+    process.stdout.write(JSON.stringify(await pcConnection({})));
   };
-  const url = JSON.stringify(import.meta.resolve('./vault-settings.mjs'));
+  const url = JSON.stringify(import.meta.resolve('./pc-connection.mjs'));
   const run = spawnSync(process.execPath, ['--input-type=module', '-e', `(${probe})(${url})`], {
     encoding: 'utf8',
     env: {...process.env, PROGRAM_CLERK_PLUGIN_ROOT: path.join(work, 'none')}
@@ -55,7 +55,7 @@ test('a missing plugin is a problem that names it', () => {
 });
 
 test('a write with no answer says it may have landed; a read does not', async () => {
-  const {noAnswer, statusOf} = await import('./vault-settings.mjs');
+  const {noAnswer, statusOf} = await import('./pc-connection.mjs');
   assert.equal(statusOf({status: 204}, 'PUT'), 204);
   assert.equal(statusOf(null), 'no answer from Program Clerk');
   assert.equal(statusOf(null, 'HEAD'), 'no answer from Program Clerk');

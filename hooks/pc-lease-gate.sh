@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vault-lease-gate.sh — PreToolUse for Bash: block a write-shaped command into a checkout whose
+# pc-lease-gate.sh — PreToolUse for Bash: block a write-shaped command into a checkout whose
 # lease another holder has, and point at the worktree and the handoff instead.
 #
 # The Program Clerk plugin owns the leases since vault-storage 7as-4a (D761): it claims the
@@ -37,8 +37,8 @@ command -v jq >/dev/null 2>&1 || exit 0
 command -v curl >/dev/null 2>&1 || exit 0
 [[ -x /usr/bin/python3 ]] || exit 0
 here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-# shellcheck source=lib/vault-retry.sh source-path=SCRIPTDIR
-. "$here/lib/vault-retry.sh" || exit 0
+# shellcheck source=lib/pc-retry.sh source-path=SCRIPTDIR
+. "$here/lib/pc-retry.sh" || exit 0
 # shellcheck source=lib/pc-key.sh source-path=SCRIPTDIR
 . "$here/lib/pc-key.sh" || exit 0
 [[ -n ${PROGRAM_CLERK_URL:-} ]] || exit 0
@@ -60,7 +60,7 @@ cwd=$(jq -r '.cwd // ""' <<<"$payload" 2>/dev/null)
 [[ -n "$cwd" && -d "$cwd" ]] || cwd=$PWD
 
 TTL=10
-cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-vault-lease"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-pc-lease"
 now=$(date +%s)
 
 # An address in the form the plugin's addressOf gives it, so both compute one key for one repository:
@@ -96,7 +96,7 @@ lookup() {
     holder=""
     kind=""
   fi
-  raw=$(vault_retry -s --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $key" \
+  raw=$(pc_retry -s --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $key" \
     --get --data-urlencode "resource=$resource" -w $'\n%{http_code}' "$PROGRAM_CLERK_URL/leases") ||
     return 1
   code=${raw##*$'\n'}
