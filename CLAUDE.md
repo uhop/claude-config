@@ -948,6 +948,9 @@ whether those reasons still hold; mark each historical claim checked or recalled
 - **TaskCreate ≠ Agent; fix validation errors, don't re-fire.** TaskCreate and TaskUpdate manage the
   session task list; delegating to a subagent is the Agent tool. On an `InputValidationError`,
   correct the call shape, or fetch a deferred tool's schema with ToolSearch.
+- **Search for a tool before saying it is missing.** A deferred tool can be absent from the
+  session's starting list (`SendMessage` is one): run `ToolSearch` `select:<name>` before a reply
+  says a tool is unavailable.
 - **Inspect a JSON response's shape before filtering it.** Before drawing a conclusion from an empty
   `jq` result, dump `keys` (or `.[0] | keys`); this is mandatory before asserting a defect in
   someone else's system. Where you own the read surface, reject unknown parameters and echo the
