@@ -72,8 +72,10 @@ one sentence of what it does; per-file detail follows. An opaque label ("Arc 8b"
 name: always add the sentence. The report **ends with a pasteable git subject** in its own untagged
 fenced block (never `text`), one per repository when the stop spans several, each labeled with its
 repository on the line above its block, never inside it: past-tense verb first, sentence case, a
-closing period, **50 characters or fewer and never past 72**, and **no body**. Naming the unit is
-not offering to commit. Shape: [[topics/commit-message-cliff-notes]].
+closing period, **50 characters or fewer and never past 72**, and **no body**. It says what changed
+and counts nothing the commit's file list shows; a value the change sets, such as a limit or a
+duration, stays. Naming the unit is not offering to commit. Shape:
+[[topics/commit-message-cliff-notes]].
 
 **A stop that leaves several commits names each one's files.** Give each commit its files in one
 fenced block and its subject in the next, a blank line between them, in commit order, labeled by
@@ -315,6 +317,8 @@ the open notes that cite it.
   through its `submit` event; a `fieldset` goes where a group wants a frame and a `legend`, or must
   be disabled as one while its request runs (its frame and legend hidden when only that is wanted);
   and a control sits inside its `label`, so no id is invented.
+- **A deployed web app shows the release it runs in its footer,** such as its commit id, so nobody
+  guesses what is live.
 - **Undefined or unclear code is rewritten to state its intent, or sent back.** Don't reason about
   what it probably does: propose the explicit rewrite, or return someone else's code with both
   readings named.
@@ -539,13 +543,16 @@ resemblance: check `/help`'s built-ins, and ask when neither matches.
 **An open question is phrased as a question and asked again until answered.** Put it in its own
 paragraph at the end of the reply; "next is your ruling on X" asks nothing. A question that offers
 choices carries your pick and its reason, and each option's cost in a clause, or says what would
-decide it. The cost is a claim like any other: before stating it, read what the option cannot undo
-and every case it reaches, multiply a per-unit cost out to the total he pays, and name what an
-estimate rests on. A question that changes a text (a rule, a document, a setting) shows the sentence
-now and the sentence proposed, and names what the new one drops. A time he is asked to remember is
-given in his time zone (Central), with what he was doing then. A question that got no reply is
-restated in full at the next stop, with what was done meanwhile; silence is neither an answer nor
-consent.
+decide it. The reason names where each fact it rests on came from: the record a count was read from
+and whose data it covers, and the earlier ruling on the same surface, or that the search found none;
+a fact from memory says so. A question about how a feature behaves carries a use case: who does
+what, and what each option gives them. The cost is a claim like any other: before stating it, read
+what the option cannot undo and every case it reaches, multiply a per-unit cost out to the total he
+pays, and name what an estimate rests on. A question that changes a text (a rule, a document, a
+setting) shows the sentence now and the sentence proposed, and names what the new one drops. A time
+he is asked to remember is given in his time zone (Central), with what he was doing then. A question
+that got no reply is restated in full at the next stop, with what was done meanwhile; silence is
+neither an answer nor consent.
 
 **A pick that waits for an answer stays out of the tree to commit.** The files hold what is ruled;
 the pick goes in after he answers, even when the stop says to answer first.
@@ -941,7 +948,8 @@ whether those reasons still hold; mark each historical claim checked or recalled
   answers, what the screen shows (hidden input says so), and the output that means go on. Name the
   account or the record each step uses, after reading that it is in the state the step needs (in the
   group, terms accepted, a key to recall). Say what the test shows that an earlier one didn't; when
-  that is nothing, don't hand it.
+  that is nothing, don't hand it. When his part ends, the reply says so first: he may leave the
+  machine, and what to close. A proposed next step says whether it needs him there.
 - **A command that must wait for something says so before the command.** When a handed command works
   only after another step (a pull, a deploy, a daily update), lead with that order in one sentence
   naming what must run and on which machines, and hand the command once.
