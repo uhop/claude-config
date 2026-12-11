@@ -8,6 +8,7 @@ Usage: wiki-index.sh [WIKI_DIR]
 
 Rebuilds WIKI_DIR/search-index.json with `npx wiki-search-index@latest`.
 Without WIKI_DIR: the current repository when it is a wiki clone, else its wiki/ submodule.
+Project files the index already folds in, such as README.md, stay in it.
 Offline, npm uses its cached builder. Never commits.
 EOF
 }
@@ -50,11 +51,38 @@ is_wiki "$dir" || { echo "wiki-index: $dir is not a GitHub wiki clone (origin: $
   exit 1
 }
 
+dir=$(cd "$dir" && pwd) || exit 1
 repo=$(origin_of "$dir" | sed -E 's#\.git$##; s#\.wiki$##; s#.*[/:]([^/]+/[^/]+)$#\1#')
 before=$(git -C "$dir" hash-object search-index.json)
 
+# A rebuild from the pages alone drops the project files the index folds in (--file), so it names them again.
+folded=$(node -e '
+  const {docs} = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+  for (const page of new Set(docs.map(doc => doc.page))) {
+    const match = /^\.\.\/blob\/([^/]+)\/(.+)$/.exec(page);
+    if (match) console.log(match[1] + "\t" + match[2]);
+  }
+' "$dir/search-index.json" 2>/dev/null) || {
+  echo "wiki-index: $dir/search-index.json is unreadable, so the files it folds in are unknown; restore it first" >&2
+  exit 1
+}
+
+args=(--wiki "$dir" --repo "$repo")
+project=$(git -C "$dir" rev-parse --show-superproject-working-tree)
+while IFS=$'\t' read -r branch file; do
+  [ -n "$file" ] || continue
+  [ -n "$project" ] && [ -f "$project/$file" ] || {
+    echo "wiki-index: the index folds in $file, not found in ${project:-a project: $dir is a standalone clone}; the index was not rebuilt" >&2
+    exit 1
+  }
+  args+=(--branch "$branch" --file "$file")
+done <<<"$folded"
+
+# The builder links a --file by the path it is given, so it runs from the project's folder.
+cd "${project:-$dir}" || exit 1
+
 # Retries off: offline, npm serves its cached builder, and with nothing cached it fails in under a second, not ~70 s.
-npx -y --fetch-retries=0 wiki-search-index@latest --wiki "$dir" --repo "$repo" || {
+npx -y --fetch-retries=0 wiki-search-index@latest "${args[@]}" || {
   echo "wiki-index: the builder did not run (offline with no cached copy?); the index was not rebuilt" >&2
   exit 1
 }

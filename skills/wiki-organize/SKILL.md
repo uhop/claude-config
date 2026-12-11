@@ -71,7 +71,7 @@ Two tiers. **Prefer wiki-search** (ranked, deep-linked results; in-place search 
 cd <wiki> && npx -y wiki-search-index@latest --wiki . --repo OWNER/REPO
 ```
 
-Pass `--repo` explicitly — submodule origins routinely defeat the builder's inference (SSH remotes without `.git`, `*.wiki.git` suffixes). Commit the resulting `search-index.json` with the wiki. An index does **not** go stale on its own — rebuild it whenever wiki *content* changes (fold into any wiki-editing session). The adopter how-to is the wiki-search wiki's `Add-Search` page (includes optional staleness automation).
+Pass `--repo` explicitly — submodule origins routinely defeat the builder's inference (SSH remotes without `.git`, `*.wiki.git` suffixes). Commit the resulting `search-index.json` with the wiki. An index does **not** go stale on its own — rebuild it with `/wiki-index` whenever wiki *content* changes (fold into any wiki-editing session). The adopter how-to is the wiki-search wiki's `Add-Search` page (includes optional staleness automation).
 
 **b) `Home.md` `# Search` section**, wiki-search form (the app URL is the one canonical deployment — deliberately fixed, see the wiki-search project's decisions):
 
