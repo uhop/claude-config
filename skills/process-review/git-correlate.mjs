@@ -213,6 +213,9 @@ const expectedTags = (pkg, version) =>
       )
     : [version];
 
+// npm's staged publishing lists this placeholder beside a first publish; it is no release.
+const STAGE_PLACEHOLDER = '0.0.0-stage';
+
 const recordedAnywhere = (repo, path, version) =>
   git(repo, 'log', '--all', '-1', '--format=%h', `-S"version": "${version}"`, '--', path).trim() !==
   '';
@@ -237,7 +240,8 @@ export const releasesInWindow = (repo, sinceMs, untilMs, {npmTimes = npmPublishT
     const published = npmTimes(pkg.name);
     npm[pkg.name] = published.status;
     for (const [version, ts] of Object.entries(published.times))
-      if (ts >= sinceMs && ts <= untilMs) add(pkg, version, {npm_ts: ts});
+      if (ts >= sinceMs && ts <= untilMs && version !== STAGE_PLACEHOLDER)
+        add(pkg, version, {npm_ts: ts});
   }
   for (const b of versionBumps(repo, [...byPath.keys()], sinceMs, untilMs))
     add(byPath.get(b.path), b.version, {

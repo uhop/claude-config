@@ -118,6 +118,15 @@ test('npm alone is enough, and a version no commit carries is flagged', () =>
     assert.equal(releases.find(r => r.version === '0.15.0').recorded, true);
   }));
 
+test("npm's staged-publishing placeholder is no release", () =>
+  withRepo(monorepo, repo => {
+    const staged = {status: 'ok', times: {'0.0.0-stage': T1 + 9 * MIN, '0.14.0': T1 + 10 * MIN}};
+    const {releases} = session(repo, name => (name === '@fixture/mcp' ? staged : offline()));
+    const versions = releases.map(r => r.version);
+    assert.ok(!versions.includes('0.0.0-stage'));
+    assert.ok(versions.includes('0.14.0'));
+  }));
+
 test('a release without its tag names the tag it expected', () =>
   withRepo(monorepo, repo => {
     const {releases} = session(repo, online);
