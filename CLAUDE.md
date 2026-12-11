@@ -691,11 +691,12 @@ and classify the delta. A change that provably doesn't produce the outcome a rul
 not what the rule forbids. Report the measurement, then let him rule. This covers formatters (§
 Tools), codemods, regenerated docs, and rebuilt indexes.
 
-**His engine decides a browser claim.** He browses in Epiphany (WebKitGTK), and on an iPad in
-Safari; Playwright's bundled WebKit is neither. A browser-facing claim names the engines that
-checked it ("Chromium, Firefox, Playwright WebKit"), never "WebKit" or "verified" alone. When his
-engine shows a defect that yours do not, before a second fix, put an opt-in instrument in the page
-(a timestamp per named step, a stall detector, off by default) and ask him for its output. Method:
+**His engine decides a browser claim.** He browses in Chrome, and in Epiphany (WebKitGTK) on the
+fleet's laptop with little memory; on an iPad his Chrome renders with iOS's WebKit. Playwright's
+bundled WebKit is neither WebKitGTK nor iOS's. A browser-facing claim names the engines that checked
+it ("Chromium, Firefox, Playwright WebKit"), never "WebKit" or "verified" alone. When his engine
+shows a defect that yours do not, before a second fix, put an opt-in instrument in the page (a
+timestamp per named step, a stall detector, off by default) and ask him for its output. Method:
 [[topics/ship-the-instrument-not-the-hypothesis]].
 
 **An HTML artifact is served, never opened.** He has no display on the fleet's Linux desktops: hand
