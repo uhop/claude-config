@@ -222,6 +222,8 @@ the open notes that cite it.
   in the database.
 - **A periodic job never overlaps itself.** A tick that finds the last run unfinished skips, and an
   on-demand run of the same job takes the same claim and is refused while one runs.
+- **Paths are Unix-style inside the code.** Convert a Windows path to forward slashes where it comes
+  in, join with `path.posix`, and convert back only where a Windows consumer needs it.
 - **Compound string keys join with `'\t'`** (`kind + '\t' + parts.join('\t')`), spelled as the
   escape in source. Never NUL as a separator, and **never a raw control byte in a text file** (check
   with `file -b` or `git diff --numstat`).
@@ -239,6 +241,9 @@ the open notes that cite it.
   the unsupported case fail.
 - **We answer for our own project only.** A defect in a dependency (RE2, V8, any other) is that
   project's: never work around it through the dependency's undocumented, non-public internals.
+- **Mechanical work goes to scripts and servers; agents do only the judgment.** Build the steps a
+  utility can compute, such as counting, matching, and moving, as a script or a server route that
+  hands the agent only the items to judge.
 - **Build the basics first; never invent work the goal does not need.** Before adding a field, a
   check, a parse, an option, or a dependency, name the reader or writer that needs it today; with
   none, cut it. Data the system does not need to understand is an opaque text snippet. Function
@@ -478,6 +483,9 @@ today's before wording its recency at resume.
   (watching a service, an account's state, notices, incidents) goes where the project's other
   routine operations live, or they move together; a second place is for the exceptional and says
   why.
+- **A long-running Docker container goes in through the dotfiles' tools.** Make it a Compose stack
+  in a folder of its own under `~/servers/`, run with `dcm` and `dcms` (see the dotfiles wiki's
+  `dcm` page); a container that a test starts and removes needs none of this.
 - **A command he runs by hand gets a script for each form, found by Tab.** A flag he would have to
   remember becomes its own short script beside the general one, as `update-pool.sh` and
   `update-export.sh` call `update-host.sh --pool` and `--export`.
