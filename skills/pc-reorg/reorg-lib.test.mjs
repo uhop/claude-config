@@ -12,6 +12,7 @@ import {
   mergeResults,
   buildPieces,
   byDate,
+  estimateOf,
   homeOf,
   settleOf,
   archivePathOf,
@@ -93,6 +94,16 @@ test('splitPiece: bullets with continuations, fences masked, tails kept for prov
   assert.equal(rows[1].tail, '§40, 2026-09-01; §41, 2026-09-02');
   assert.equal(rows[2].tail, null);
   assert.equal(rows[2].date, '2026-10-01');
+});
+
+test("splitPiece: a session's own dated citation is the bullet's tail, a parenthesis without a date is not", () => {
+  const {rows} = splitPiece(
+    '- A rule. (2026-11-03, D568)\n- A rule, dotted. (2026-11-02, D560.)\n- Another (2026-11-10, D621, D623).\n- None (as in D5).\n- Inside (2026-11-04) only.\n'
+  );
+  assert.deepEqual(
+    rows.map(r => r.tail),
+    ['2026-11-03, D568', '2026-11-02, D560', '2026-11-10, D621, D623', null, null]
+  );
 });
 
 test('shardRows: contiguous, disjoint, complete, and bounded unless one unit is larger', () => {
@@ -203,6 +214,74 @@ test('buildPieces: piece mode keeps a bullet’s own citation and replaces its a
   const keep = [{id: 0, n: 1, date: '2026-08-08', class: 'D', text: 'Now live.', evidence: ''}];
   const [piece] = buildPieces(keep, {pieces: [{name: 'p', items: [0]}]}, {sources});
   assert.equal(piece.body, '- Now live. *(§12, 2026-08-08)*\n');
+});
+
+const pieceMode = (tail, item) =>
+  buildPieces(
+    [{id: 0, n: 1, date: '2026-11-03', class: 'D', text: 'Live.', evidence: '', ...item}],
+    {pieces: [{name: 'p', items: [0]}]},
+    {sources: {1: {tail}}}
+  )[0].body;
+
+test('buildPieces: piece mode drops an old note that opens its citation', () => {
+  const again = {class: 'A_weak', evidence: 'Only home: b.js:2.'};
+  assert.equal(
+    pieceMode('half-saved: `mayReach` in a.js; and its test', again),
+    '- Live. *(2026-11-03; half-saved: b.js:2)*\n'
+  );
+  assert.equal(pieceMode('unsure: whether it holds', {}), '- Live. *(2026-11-03)*\n');
+});
+
+test('buildPieces: piece mode never cites a bullet number as a section', () => {
+  assert.equal(pieceMode(null, {}), '- Live. *(2026-11-03)*\n');
+  assert.equal(pieceMode('2026-11-03, D568', {}), '- Live. *(2026-11-03, D568)*\n');
+  assert.equal(pieceMode(null, {date: null}), '- Live.\n');
+  assert.equal(
+    pieceMode(null, {date: null, class: 'A_weak', evidence: 'Only home: b.js:2.'}),
+    '- Live. *(half-saved: b.js:2)*\n'
+  );
+});
+
+test('homeOf: a home is never cut inside a phrase', () => {
+  assert.equal(
+    homeOf("Only home: notes/a.md:28 ('a reader that skips it; finds no map'). Not elsewhere."),
+    "notes/a.md:28 ('a reader that skips it; finds no map')"
+  );
+  assert.equal(
+    homeOf('Only home: a.md (169 facts, "a full run. It was stopped"); b.md.'),
+    'a.md (169 facts, "a full run. It was stopped")'
+  );
+  assert.equal(homeOf('Only home: "one; two" in `a; b`; and c.js.'), '"one; two" in `a; b`');
+  assert.equal(
+    homeOf('Only home: the "wait ... what" test... in a.js. Not b.'),
+    'the "wait ... what" test... in a.js'
+  );
+  assert.equal(homeOf('Only homes: a.js:1, b.js:2 and c.js:3.'), 'a.js:1, b.js:2 and c.js:3');
+  const items = ['one', 'two', 'three', 'four'].map(name => `${name}.js (${'x'.repeat(60)})`);
+  assert.equal(homeOf(`Only homes: ${items.join(', ')}`), `${items.slice(0, 2).join(', ')} …`);
+  const long = `one.js (${'y, '.repeat(70)}y)`;
+  assert.equal(homeOf(`Only homes: ${long}, two.js`), `${long} …`);
+  assert.equal(homeOf(`Only home: ${long}`), long);
+});
+
+// tokens spent and minutes taken, as the queue recorded each run
+test('estimateOf is within a fifth of every real run', () => {
+  for (const [mode, kb, tokens, minutes] of [
+    ['note', 697, 2_300_000, 27],
+    ['piece', 22, 297_586, 18.9],
+    ['piece', 20, 300_272, 19.1],
+    ['piece', 20, 289_981, 19]
+  ]) {
+    const estimate = estimateOf(mode, kb * 1024);
+    for (const [named, got, want] of [
+      ['tokens', estimate.tokens, tokens],
+      ['minutes', estimate.wall_minutes, minutes]
+    ])
+      assert.ok(
+        Math.abs(got / want - 1) < 0.2,
+        `${mode} ${kb} KB ${named}: ${got} against ${want}`
+      );
+  }
 });
 
 test('homeOf and settleOf read the evidence the triage agents write', () => {

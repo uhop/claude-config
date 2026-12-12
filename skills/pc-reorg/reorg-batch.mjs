@@ -40,6 +40,7 @@ import {
   archivePathOf,
   buildPieces,
   byDate,
+  estimateOf,
   mergeResults,
   shardRows,
   shardText,
@@ -56,8 +57,6 @@ if (!import.meta.main)
 
 const PIECE_KB = 20; // the folder bound the 2026-10-27 reorganization wrote into _about.md
 const SHARD_KB = 110;
-const TOKENS_PER_KB = 3300; // measured 2026-10-27: 2.3M agent tokens over 697 KB of bullets
-const MINUTES_PER_SHARD = 25;
 const ATOMIZED = 'Atomized from `';
 
 const fail = (code, message) => {
@@ -140,6 +139,8 @@ const pool = async (jobs, width = 6) => {
 
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 const kb = bytes => Math.round(bytes / 1024);
+// projects/<name>/<note>.md, or projects/<name>/<note>/<piece>.md
+const modeOf = path => (path.split('/').length > 3 ? 'piece' : 'note');
 const inDir = (dir, file) => (isAbsolute(file) ? file : join(dir, file));
 
 /** Every record under a prefix with the fields asked, paged by what each page returned. */
@@ -168,7 +169,7 @@ const measure = async () => {
       kb: kb(n.bytes),
       bound_kb: kb(n.bound),
       remedy: n.remedy,
-      ...(n.role === 'lessons' ? {tokens: kb(n.bytes) * TOKENS_PER_KB} : {})
+      ...(n.role === 'lessons' ? {tokens: estimateOf(modeOf(n.filePath), n.bytes).tokens} : {})
     }));
   if (opts.json) {
     console.log(JSON.stringify({over}, null, 1));
@@ -289,7 +290,7 @@ const prepare = async () => {
           range: `${s.rows[0].n}–${s.rows.at(-1).n}`,
           out: join(dir, 'out', `${s.name}.json`)
         })),
-        estimate: {tokens: kb(bytes) * TOKENS_PER_KB, wall_minutes: MINUTES_PER_SHARD}
+        estimate: estimateOf(mode, bytes)
       },
       null,
       1

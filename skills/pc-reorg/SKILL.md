@@ -26,11 +26,11 @@ This skill is a triage, not a splitter: it drops the lessons that are dead or sa
 - **Notes of lessons:** `learnings.md` and notes like it, where each bullet is a reusable lesson. That is what the brief's classes judge.
 - **Not handled: a project's rules note.** `projects/<name>/feedback.md` and its folder are a person's to write, and the server refuses this skill's writes there (403 `personOnly`); split one past its bound with `split`, which any key may run.
 - **Not handled: records.** A decision log or a queue archive is a record of what happened. Its live part is the rulings in force, and judging that needs other classes (in force, superseded by a later decision, history). Name such a note in the report when `measure` lists it; do not run this skill on it.
-- **Two modes**, which `prepare` picks itself: **note mode** turns a flat note into a folder; **piece mode** re-triages one piece of such a folder past its bound and supersedes it in place. Piece mode is written and unit-tested but has not run on a real piece yet: read its output closely the first time.
+- **Two modes**, which `prepare` picks itself: **note mode** turns a flat note into a folder; **piece mode** re-triages one piece of such a folder past its bound and supersedes it in place.
 
 ## Cost — ask before dispatching
 
-Measured on 2026-10-27: six agents spent about 2.3M tokens and 27 minutes of wall time on 697 KB of bullets, about 3.3K tokens per KB. One shard of about 110 KB costs 350K to 450K tokens and about 25 minutes, and the shards run in parallel. So a first reorganization of a large note costs millions of tokens, while a 20 KB piece's re-triage costs about 65K.
+Measured on 2026-10-27: six agents spent about 2.3M tokens and 27 minutes of wall time on 697 KB of bullets, about 3.3K tokens per KB. One shard of about 110 KB costs 350K to 450K tokens and about 25 minutes, and the shards run in parallel. So a first reorganization of a large note costs millions of tokens. A piece costs more for its size, about 14K tokens per KB, so about 290K tokens and 19 minutes for 20 KB: every bullet of a curated piece is a lesson whose other homes the agent searches for.
 
 `prepare` prints the estimate. Put it to Eugene, with the note and its size, in the message before the dispatch, and dispatch on his word. A size suggestion never starts the agents by itself, and a sweep never runs this without that word. Report the cost afterwards against the estimate, a regression as its number.
 
@@ -81,4 +81,4 @@ R=~/.claude/skills/pc-reorg/reorg-batch.mjs
 - **A date cut is not safe.** The first run's 40-section sample suggested the old sections held almost nothing live; the full read found a sixth of their bytes live. Read bullet by bullet.
 - **The composed view carries `_about.md`'s frontmatter, never its body,** and composes only the pieces directly inside the folder, by `sequence_key` and then file name (vault-storage `src/records/compose.ts`, and `src/store/postgres.ts` for the hosted engine). A piece archived under `<folder>/archive/` stays out of the view, and a session reads the policy in `_about.md` itself.
 - **A new lesson goes to its subject piece** of a folder note; an append to the composed `learnings.md` is refused.
-- **Piece mode** keeps each kept bullet's own citation and drops its old half-saved or unsure note for the new one; the plan must name a piece with the old piece's name, which takes the old path.
+- **Piece mode** keeps each kept bullet's own citation, a session's `(2026-11-03, D568)` included, and drops its old half-saved or unsure note for the new one; a bullet with none is cited by its date, since `§n` names a section of the archived note; the plan must name a piece with the old piece's name, which takes the old path.

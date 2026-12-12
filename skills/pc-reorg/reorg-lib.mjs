@@ -72,13 +72,15 @@ export const splitNote = text => {
 
 const tailOf = text => {
   const at = text.lastIndexOf(' *(');
-  return at >= 0 && text.endsWith(')*') ? text.slice(at + 3, -2) : null;
+  if (at >= 0 && text.endsWith(')*')) return text.slice(at + 3, -2);
+  return /\((20\d\d-\d\d-\d\d[^()]*?)\.?\)\.?$/.exec(text)?.[1] ?? null;
 };
 
 /**
  * A folder piece's units: its intro (everything before the first bullet) and each top-level `- `
- * bullet with its continuation lines. A bullet's `tail` is the source citation a reorganization
- * wrote at its end, `*(§n, date; …)*`, kept so a second pass keeps the bullet's provenance.
+ * bullet with its continuation lines. A bullet's `tail` is the source citation at its end, kept so a
+ * second pass keeps the bullet's provenance: a reorganization's `*(§n, date; …)*`, or the dated
+ * parenthesis of the session that added it, `(2026-11-03, D568)`.
  */
 export const splitPiece = text => {
   const {frontmatter, body} = splitFrontmatter(text);
@@ -190,34 +192,66 @@ export const mergeResults = results => {
   return {sections, bullets, counts, bytes, keep, defects};
 };
 
-const clip = (text, max) =>
-  text.length <= max ? text : text.slice(0, max).replace(/\s+\S*$/, '') + ' …';
+/** The indexes of text outside its parentheses, double quotes, and code spans. */
+const outside = function* (text) {
+  let depth = 0;
+  let quote = null;
+  for (let i = 0; i < text.length; ++i) {
+    const c = text[i];
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (c === '"' || c === '`') quote = c;
+    else if (c === '(') ++depth;
+    else if (c === ')') depth = Math.max(depth - 1, 0);
+    else if (!depth) yield i;
+  }
+};
+
+/** The text up to its first `; ` or sentence end, one inside parentheses or quotes not counted. */
+const firstClause = text => {
+  for (const i of outside(text))
+    if (text[i + 1] === ' ' && (text[i] === ';' || (text[i] === '.' && text[i - 1] !== '.')))
+      return text.slice(0, i);
+  return text.replace(/\.$/, '');
+};
+
+/** The text's leading items that fit in max, at least one, so no phrase is cut open. */
+const clip = (text, max) => {
+  if (text.length <= max) return text;
+  let end = 0;
+  for (const i of outside(text)) {
+    if (end && i > max) break;
+    if (text.startsWith(', ', i) || text.startsWith(' and ', i)) end = i;
+  }
+  return end ? `${text.slice(0, end)} …` : text;
+};
 
 /** Where a half-saved lesson's only other copy lives, from its evidence. */
 export const homeOf = evidence => {
   const ev = evidence.replace(/\s+/g, ' ').trim();
   const found = /[Oo]nly homes?:\s*(.*)/.exec(ev);
-  const text = (found ? found[1] : ev).split(/(?<=[^.])\. |; /)[0].replace(/\.$/, '');
-  return clip(text, 170);
+  return clip(firstClause(found ? found[1] : ev), 170);
 };
 
 /** What would settle an unsure lesson, from its evidence. */
 export const settleOf = evidence => {
   const ev = evidence.replace(/\s+/g, ' ').trim();
-  const first = text => text.split(/(?<=[^.])\. |; /)[0].replace(/\.$/, '');
   const found = /\b[Ss]ettle(?:s|d)?(?: it| this)?\s+(by|when|with)\s+(.*)/.exec(ev);
-  if (found) return clip(`settled ${found[1]} ${first(found[2])}`, 200);
-  return clip(first(ev.replace(/^Unsure (?:whether|if)\s*/, '')), 200);
+  if (found) return clip(`settled ${found[1]} ${firstClause(found[2])}`, 200);
+  return clip(firstClause(ev.replace(/^Unsure (?:whether|if)\s*/, '')), 200);
 };
 
 /** The order lessons are read and written in: the oldest first, then by unit. */
 export const byDate = (a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.n - b.n;
 
-/** The source part of a kept unit's tail: `§n, date`, or a piece bullet's own citation. */
+/**
+ * The source part of a kept unit's tail: `§n, date`, or in piece mode the bullet's own citation
+ * without its old note, else its date alone, since a bullet's number names no section.
+ */
 const sourceOf = (item, sources) => {
-  const original = sources?.[item.n]?.tail;
-  if (original) return original.split(/; (?:half-saved|unsure):/)[0].trim();
-  return `§${item.n}, ${item.date}`;
+  if (!sources) return `§${item.n}, ${item.date}`;
+  const [own] = (sources[item.n]?.tail ?? '').split(/(?:^|; )(?:half-saved|unsure):/);
+  return own.trim() || (item.date ?? '');
 };
 
 /** The archive path a supersede in place gives a note: `<dir>/archive/<YYYY>/<name>`. */
@@ -258,13 +292,22 @@ export const buildPieces = (keep, plan, {sources = null, intro = ''} = {}) => {
     const items = piece.items.map(id => byId.get(id)).sort(byDate);
     const lines = items.map(item => {
       const parts = [sourceOf(item, sources), ...(extra.get(item.id) ?? [])];
-      let tail = parts.join('; ');
-      if (item.class === 'A_weak') tail += `; half-saved: ${homeOf(item.evidence ?? '')}`;
-      if (item.class === 'E') tail += `; unsure: ${settleOf(item.evidence ?? '')}`;
+      if (item.class === 'A_weak') parts.push(`half-saved: ${homeOf(item.evidence ?? '')}`);
+      if (item.class === 'E') parts.push(`unsure: ${settleOf(item.evidence ?? '')}`);
+      const tail = parts.filter(Boolean).join('; ');
       const text = (texts[item.id] ?? item.text).trim().replace(/\s*\n\s*/g, ' ');
-      return `- ${text} *(${tail})*`;
+      return `- ${text}${tail && ` *(${tail})*`}`;
     });
     const body = (intro ? `${intro.trim()}\n\n` : '') + lines.join('\n') + '\n';
     return {name: piece.name, items: items.length, bytes: bytesOf(body), body};
   });
 };
+
+// A raw note's bulk drops at a glance; each bullet of a curated piece is a lesson to search homes for.
+const COST = {note: {tokensPerKb: 3300, minutes: 25}, piece: {tokensPerKb: 14300, minutes: 19}};
+
+/** What a pass over the bytes costs: the agents' tokens, and the wall time with the shards in parallel. */
+export const estimateOf = (mode, bytes) => ({
+  tokens: Math.round(bytes / 1024) * COST[mode].tokensPerKb,
+  wall_minutes: COST[mode].minutes
+});
