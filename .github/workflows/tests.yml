@@ -25,6 +25,11 @@ jobs:
         run: git config --global user.name ci
       - name: Set the git email the hook tests commit under
         run: git config --global user.email ci@example.invalid
+      - name: Put the temporary folder behind a symlink, as macOS has it
+        run: |
+          mkdir "$RUNNER_TEMP/real"
+          ln -s "$RUNNER_TEMP/real" "$RUNNER_TEMP/link"
+          echo "TMPDIR=$RUNNER_TEMP/link" >> "$GITHUB_ENV"
       - name: Run the script tests
         run: node --test $(git ls-files '*.test.mjs')
       - name: Run the hook tests

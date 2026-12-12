@@ -10,6 +10,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readlinkSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync
@@ -26,7 +27,7 @@ const write = (path, text = 'x\n') => {
 };
 
 const fixture = t => {
-  const root = mkdtempSync(join(tmpdir(), 'install-test-'));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'install-test-')));
   t.after(() => rmSync(root, {recursive: true, force: true}));
   const repo = join(root, 'repo');
   const home = join(root, 'home');
