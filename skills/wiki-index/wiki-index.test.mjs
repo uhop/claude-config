@@ -23,11 +23,13 @@ let work;
 let project;
 let wiki;
 let call;
+let built;
 
 const env = () => ({
   ...process.env,
   PATH: `${join(work, 'bin')}:${process.env.PATH}`,
   CALL: call,
+  BUILT: built,
   GIT_CONFIG_GLOBAL: '/dev/null'
 });
 
@@ -49,7 +51,7 @@ const writeIndex = (dir, ...pages) =>
     JSON.stringify({v: 1, docs: pages.map((page, id) => ({id, page}))})
   );
 
-// The stand-in writes its folder, then one argument a line.
+// The stand-in writes its folder, then one argument a line, and copies `built` to an --out.
 const builderCall = () => {
   const [cwd, ...args] = readFileSync(call, 'utf8').trimEnd().split(/\r?\n/);
   return {cwd, args: args.slice(args.indexOf('wiki-search-index@latest') + 1)};
@@ -58,10 +60,21 @@ const builderCall = () => {
 before(() => {
   work = realpathSync(mkdtempSync(join(tmpdir(), 'wiki-index-')));
   call = join(work, 'call');
+  built = join(work, 'built');
   mkdirSync(join(work, 'bin'));
-  writeFileSync(join(work, 'bin/npx'), '#!/bin/sh\nprintf "%s\\n" "$PWD" "$@" >"$CALL"\n', {
-    mode: 0o755
-  });
+  writeFileSync(
+    join(work, 'bin/npx'),
+    [
+      '#!/bin/sh',
+      'printf "%s\\n" "$PWD" "$@" >"$CALL"',
+      'while [ $# -gt 0 ]; do',
+      '  if [ "$1" = --out ]; then cp "$BUILT" "$2" || exit 1; fi',
+      '  shift',
+      'done',
+      ''
+    ].join('\n'),
+    {mode: 0o755}
+  );
 
   const seed = join(work, 'seed');
   mkdirSync(seed);
@@ -81,7 +94,10 @@ before(() => {
   writeFileSync(join(project, 'docs/api.md'), '# API\n');
 });
 
-beforeEach(() => rmSync(call, {force: true}));
+beforeEach(() => {
+  rmSync(call, {force: true});
+  rmSync(built, {force: true});
+});
 
 after(() => rmSync(work, {recursive: true, force: true}));
 
@@ -134,4 +150,36 @@ test('an unreadable index stops the rebuild', () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /search-index\.json/);
   assert.equal(existsSync(call), false);
+});
+
+const indexText = () => readFileSync(join(wiki, 'search-index.json'), 'utf8');
+
+test('a check passes an index a rebuild would leave as it is', () => {
+  writeIndex(wiki, 'Home', '../blob/main/README.md');
+  writeFileSync(built, indexText());
+  const result = run(project, '--check');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /is current/);
+  const {cwd, args} = builderCall();
+  assert.equal(cwd, project);
+  assert.equal(args[args.indexOf('--file') + 1], 'README.md');
+});
+
+test('a check names a stale index with a status of its own, and leaves it as it was', () => {
+  writeIndex(wiki, 'Home');
+  const before = indexText();
+  writeFileSync(built, 'another index\n');
+  const result = run(work, '--check', 'demo/wiki');
+  assert.equal(result.status, 3, result.stderr);
+  assert.match(result.stdout, /is stale/);
+  assert.equal(indexText(), before);
+  const {args} = builderCall();
+  assert.equal(existsSync(args[args.indexOf('--out') + 1]), false);
+});
+
+test('a check whose builder did not run is neither current nor stale', () => {
+  writeIndex(wiki, 'Home');
+  const result = run(project, '--check');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /not checked/);
 });

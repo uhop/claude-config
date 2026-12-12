@@ -7,6 +7,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {wikiProject} from '../wiki-index/wiki-fixture.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'repo-facts.mjs');
 
@@ -150,4 +151,20 @@ test('a repository with no wiki says so', t => {
   const repo = repoAt(join(scratch(t), 'repo'), {'README.md': '# r\n'});
   assert.deepEqual(factsOf(repo).wiki, {dir: null});
   assert.equal(factsOf(repo).context.wiki_initialized, null);
+});
+
+test('an index is current, stale, or unknown, by a rebuild and not by file times', t => {
+  const {project, env} = wikiProject(t);
+  const readIndex = (more = {}) => {
+    const result = spawnSync(process.execPath, [SCRIPT, project], {
+      encoding: 'utf8',
+      env: {...env, ...more}
+    });
+    return JSON.parse(result.stdout).wiki.search_index_current;
+  };
+  write(join(project, 'wiki/Home.md'), '# Home\n');
+  assert.equal(readIndex(), true);
+  write(join(project, 'README.md'), '# demo, edited\n');
+  assert.equal(readIndex(), false);
+  assert.equal(readIndex({NO_CACHE: '1'}), null);
 });

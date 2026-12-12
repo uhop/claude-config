@@ -96,22 +96,24 @@ One JSON report, each check `ok | action | skip | error`; exit 1 when
 anything needs attention (run it solo or `|| true` in parallel Bash batches).
 `--no-network` skips the `npm outdated` registry call and the read of CI's runs
 and lists both under `summary.unchecked`, so an offline digest is never clean:
-a skipped check is not a pass. It probes: last tag +
+a skipped check is not a pass. The wiki index joins them when npm has no cached
+builder to check it with. It probes: last tag +
 commits since (step 0's input), `.d.ts` sidecar pairing + `@ts-self-types`
 directives, the retired-artifact removable set (mirrors, uppercase COPILOT,
 `.windsurf/`, promoted-skill `.claude/commands/` copies), AI-docs presence,
 `package.json` `files` / `exports` / `bin` modes, project metadata
 (`description`, `keywords`, and the npm-link fields `repository` / `homepage` /
 `bugs` / `funding` — `pkg_meta.absent` names any that are missing),
-LICENSE year, release-notes surfaces, wiki search-index staleness,
+LICENSE year, release-notes surfaces, the wiki search index against a rebuild of
+it (`wiki-index.sh --check`, which reads the project files it folds in too),
 dependency freshness (both `npm outdated`'s installed-behind class **and**
 stale declared range floors, which `npm outdated` structurally cannot see —
 each item carries `reason: "installed_behind" | "declared_floor_behind"` and
 the `declared` range; see [[topics/dep-version-freshness]]),
 lockfile-version sync, which test gates exist, what a push to this branch fires
 and what CI says of the pushed commit (`ci`), what changed for users since the
-last tag (`type_surface`, `test_assertions`), the paths a wiki page's code
-names (`wiki_paths`), and the
+last tag (`type_surface`, `test_assertions`, `test_setup`), the paths a wiki
+page's code names (`wiki_paths`), and the
 `npm pack --dry-run` tarball diff (required contents present, authoring-side
 files absent — see [[topics/tarball-ai-docs-convention]] and
 [[topics/full-path-imports-for-runtime-portability]] for the rules the
@@ -139,11 +141,19 @@ digest and each is yours to judge:
   name a theme and not its items ([[topics/two-tier-release-notes]]), so judge
   whether a name is covered. `fix_commits_adding_surface` names a commit whose
   subject says fix and whose diff adds public surface: say so in the verdict.
+  `defaults` holds the changed lines that speak of a default, for Step 2's
+  question on defaults.
 - `test_assertions` lists existing assertions removed or rewritten since the last
   tag, apart from added ones and moved ones. Each is a candidate for a change
   that breaks our own tests, which is what calling it breaking means
   ([[topics/semver-and-release-cadence]]): name the behavior it pinned, or say
   why it pinned none.
+- `test_setup` lists the changes since the last tag to what the tests share: a
+  file in a test folder that a test of the last release, or `package.json`,
+  loads, and that is no test by its name. A setup that now pins an option, a
+  store, or a clock can hide a changed behavior from every assertion, so for each
+  line that sets one, say which default it stands in for. Setup inside a test's
+  own file is not listed.
 - `wiki_paths` reads the code in `wiki/*.md`, old versions' pages and release
   notes aside. `unresolved` is a path under one of the repository's directories
   that resolves to nothing, and `partial_listings` is a page naming three or more
@@ -180,6 +190,13 @@ verdict, and `/release-prep` fixes it.
   cosmetic: `repository` is what npm renders as the source link and what
   provenance attests against, so without it the package page points nowhere.
   Measured 2026-08-20: 34 of 35 published fleet repos carry all three.
+- **Name every default that changed since the last tag.** A user who upgrades
+  without editing a line meets a changed default, so it is a behavior change even
+  when no test broke. Read `type_surface.defaults` and `test_setup`, then the
+  source diff for an initial value, a parameter's default, and a fallback, since
+  a type file may not state them. For each one, say what a caller who sets nothing
+  got before and gets in this release, weigh it in 0b, and check that the docs
+  and the release notes say so.
 - **Grep the docs for absolutes this release's features falsified.** Presence
   is not currency: adding a capability and documenting it *somewhere* leaves
   every sentence written when the old behaviour was the only behaviour, and

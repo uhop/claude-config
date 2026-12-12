@@ -13,6 +13,7 @@ user_invocable: true
 ```bash
 ~/.claude/skills/wiki-index/wiki-index.sh            # the wiki of the current repository
 ~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir> # a specific wiki clone
+~/.claude/skills/wiki-index/wiki-index.sh --check    # is the index current? changes nothing
 ```
 
 The script:
@@ -23,6 +24,8 @@ The script:
 4. Reads from the index which project files it folds in (`README.md`, through the builder's `--file`) and passes each one on with the branch it links to, from the project's folder. A rebuild from the pages alone drops those sections. The script stops, with the index as it was, when the index is unreadable, a folded file is gone from the project, or the wiki is a standalone clone with no project around it.
 5. Runs `npx -y wiki-search-index@latest` with retries off. Offline, npm serves the builder it cached last (measured 2026-09-25 with no network); with nothing cached, the run fails in under a second instead of retrying for about 70 seconds. Always `@latest`: a bare `npx wiki-search-index` runs whatever version npm cached, which on one fleet host was 0.1.1, with different heading output from the 0.2.0 indexes in the fleet.
 6. Reports whether the index changed.
+
+With `--check`, the script takes the same steps into a temporary file and compares. It exits 0 when the index is current, 3 when it is stale, and 1 when it could not be checked. `/release-check` and `/fleet-fix` read the index this way, since a checkout writes its files in an order of its own and their times say nothing.
 
 ## Add or drop a folded file
 

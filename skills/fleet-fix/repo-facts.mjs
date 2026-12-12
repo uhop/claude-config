@@ -17,10 +17,11 @@
 // Read-only; no network.
 
 import {execFileSync} from 'node:child_process';
-import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import {fileURLToPath} from 'node:url';
 
 if (!import.meta.main)
   throw new Error(
@@ -258,6 +259,22 @@ facts.workflows = list('.github/workflows')
   };
 }
 
+const WIKI_INDEX = fileURLToPath(new URL('../wiki-index/wiki-index.sh', import.meta.url));
+
+// Null when the index could not be checked, as with no builder in npm's cache.
+const isIndexCurrent = () => {
+  try {
+    execFileSync(WIKI_INDEX, ['--check', wikiDir], {
+      cwd: root,
+      stdio: 'ignore',
+      env: {...process.env, npm_config_offline: 'true'}
+    });
+    return true;
+  } catch (err) {
+    return err.status === 3 ? false : null;
+  }
+};
+
 // --- wiki surfaces -----------------------------------------------------------------
 if (wikiDir === null) facts.wiki = {dir: null};
 else if (!wikiInitialized) facts.wiki = {dir: wikiDir, initialized: false};
@@ -277,12 +294,7 @@ else {
     release_notes_present: exists(`${wikiDir}/Release-notes.md`),
     page_count: list(wikiDir).filter(f => f.endsWith('.md')).length
   };
-  if (facts.wiki.search_index_present) {
-    const indexMtime = statSync(path.join(root, wikiDir, 'search-index.json')).mtimeMs;
-    facts.wiki.pages_newer_than_search_index = list(wikiDir).filter(
-      f => f.endsWith('.md') && statSync(path.join(root, wikiDir, f)).mtimeMs > indexMtime
-    );
-  }
+  if (facts.wiki.search_index_present) facts.wiki.search_index_current = isIndexCurrent();
 }
 
 // --- LICENSE file ------------------------------------------------------------------

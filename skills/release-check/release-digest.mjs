@@ -9,17 +9,27 @@
 //   release-digest.mjs [project-dir] [--no-network]
 //
 // --no-network skips `npm outdated` (registry round-trip) and the read of the
-// pushed commit's CI runs; the tarball dry-run is local. Every check reports
+// pushed commit's CI runs, and checks the wiki index with the builder npm has
+// cached; the tarball dry-run is local. Every check reports
 // {status: "ok" | "action" | "skip" | "error", ...detail}. Exit 0 clean,
 // 1 when any check is "action"/"error" or unchecked (skipped by
 // --no-network) — run solo or `|| true` in parallel Bash batches.
 
 import {execFileSync} from 'node:child_process';
-import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import {assertionChanges, TEST_PATHS, TEST_PLACES} from '../process-review/test-assertions.mjs';
+import {fileURLToPath} from 'node:url';
+import {
+  assertionChanges,
+  isTestName,
+  TEST_PATHS,
+  TEST_PLACES,
+  unmovedLines
+} from '../process-review/test-assertions.mjs';
+
+const WIKI_INDEX = fileURLToPath(new URL('../wiki-index/wiki-index.sh', import.meta.url));
 
 if (!import.meta.main)
   throw new Error(
@@ -377,23 +387,24 @@ else {
     wiki_dir: wikiDir,
     wiki_release_notes: wikiDir ? exists(`${wikiDir}/Release-notes.md`) : false
   });
-  if (wikiDir && exists(`${wikiDir}/search-index.json`)) {
-    const indexMtime = statSync(path.join(root, wikiDir, 'search-index.json')).mtimeMs;
-    const staleSources = walk(path.join(root, wikiDir))
-      .filter(f => f.endsWith('.md') && statSync(f).mtimeMs > indexMtime)
-      .map(f => path.relative(root, f));
-    check('wiki_search_index', {
-      status: staleSources.length ? 'action' : 'ok',
-      note: staleSources.length
-        ? `regenerate: ~/.claude/skills/wiki-index/wiki-index.sh ${wikiDir}`
-        : undefined,
-      newer_than_index: staleSources
-    });
-  } else
-    check('wiki_search_index', {
-      status: 'skip',
-      reason: wikiDir ? 'no search-index.json' : 'no wiki'
-    });
+  if (!wikiDir) check('wiki_search_index', {status: 'skip', reason: 'no wiki'});
+  else if (!exists(`${wikiDir}/search-index.json`))
+    check('wiki_search_index', {status: 'skip', reason: 'no search-index.json'});
+  else {
+    // A rebuild compared, never file times: a checkout writes its files in an order of its own.
+    const env = noNetwork ? {...process.env, npm_config_offline: 'true'} : process.env;
+    const index = run(WIKI_INDEX, ['--check', wikiDir], {env});
+    const message = index.err?.split(/\r?\n/).at(-1);
+    if (index.ok) check('wiki_search_index', {status: 'ok'});
+    else if (index.status === 3)
+      check('wiki_search_index', {
+        status: 'action',
+        note: `regenerate: ~/.claude/skills/wiki-index/wiki-index.sh ${wikiDir}`
+      });
+    else if (noNetwork)
+      check('wiki_search_index', {status: 'skip', reason: '--no-network', message});
+    else check('wiki_search_index', {status: 'error', message});
+  }
 }
 
 // --- dependency freshness (bump EVERYTHING reported, majors included) -------
@@ -698,6 +709,36 @@ const declared = text => {
 const namesOn = (lines, added) =>
   new Set(lines.filter(line => line.added === added).flatMap(line => declared(line.text)));
 
+// Changed lines by file, each with its side of the diff, cut to what an agent can read.
+const groupByFile = lines => {
+  const files = new Map();
+  for (const line of lines) files.set(line.file, [...(files.get(line.file) ?? []), line]);
+  return [...files].map(([file, changed]) => ({
+    file,
+    removed_count: changed.filter(({added}) => !added).length,
+    added_count: changed.filter(({added}) => added).length,
+    lines: changed.slice(0, 20).map(({added, text}) => `${added ? '+' : '-'} ${text.slice(0, 200)}`)
+  }));
+};
+
+const withoutSuffix = file => file.replace(/\.[cm]?[jt]sx?$/, '');
+
+// What a test of the last release loads, as `./helper.js`, and what package.json names.
+const loadedByTests = tag => {
+  const atTag = new Set(run('git', ['ls-tree', '-r', '--name-only', tag]).out.split(/\r?\n/));
+  const tests = run('git', ['ls-files', '--', ...TEST_PATHS])
+    .out.split(/\r?\n/)
+    .filter(file => /\.(?:[cm]?[jt]sx?|html)$/.test(file) && atTag.has(file) && exists(file));
+  const loaded = new Set();
+  const read = (file, names) => {
+    for (const [, name] of readFileSync(path.join(root, file), 'utf8').matchAll(names))
+      loaded.add(withoutSuffix(path.posix.join(path.posix.dirname(file), name)));
+  };
+  read('package.json', /["'\s=]\.?\/?([\w@-][\w.@/-]*)(?=["'\s])/g);
+  for (const file of tests) read(file, /['"`](\.{1,2}\/[^'"`\s]+)['"`]/g);
+  return loaded;
+};
+
 // The new release's text in both tiers: its section in the wiki, its bullet in the README.
 const notesFor = version => {
   const named = new RegExp(`(?:^|[^\\d.])${version.replaceAll('.', '\\.')}(?![\\d.])`);
@@ -737,6 +778,7 @@ const notesFor = version => {
   if (!tag) {
     check('type_surface', {status: 'skip', reason: 'no tag'});
     check('test_assertions', {status: 'skip', reason: 'no tag'});
+    check('test_setup', {status: 'skip', reason: 'no tag'});
   } else {
     const typeLines = changedLines(['diff', ...DIFF_FLAGS, tag, '--', ...TYPE_PATHS]);
     const plus = namesOn(typeLines, true);
@@ -757,13 +799,17 @@ const notesFor = version => {
       const fresh = [...namesOn(lines, true)].filter(name => !gone.has(name));
       if (fresh.length) fixes.push({commit: sha, subject, added: fresh});
     }
+    const defaults = unmovedLines(typeLines).filter(
+      ({text}) => /\bdefaults?\b/i.test(text) && !/^export\b.*\bdefault\b/.test(text)
+    );
     check('type_surface', {
       status: 'ok',
-      review: Boolean(unmentioned.length || removed.length || fixes.length),
+      review: Boolean(unmentioned.length || removed.length || fixes.length || defaults.length),
       added,
       changed,
       removed,
       unmentioned,
+      defaults: groupByFile(defaults),
       fix_commits_adding_surface: fixes
     });
 
@@ -778,6 +824,16 @@ const notesFor = version => {
       removed_count: rewritten.length,
       added_count: addedCount,
       removed: [...byFile].map(([file, lines]) => ({file, lines}))
+    });
+
+    const loaded = loadedByTests(tag);
+    const setup = unmovedLines(testLines).filter(
+      ({file, text}) => /\w/.test(text) && !isTestName(file) && loaded.has(withoutSuffix(file))
+    );
+    check('test_setup', {
+      status: 'ok',
+      review: setup.length > 0,
+      files: groupByFile(setup)
     });
   }
 }

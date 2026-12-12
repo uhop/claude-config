@@ -3,10 +3,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import {wikiProject} from '../wiki-index/wiki-fixture.mjs';
 
 const DIGEST = new URL('release-digest.mjs', import.meta.url).pathname;
 
@@ -501,11 +502,13 @@ const tagged = t => {
 };
 const surface = (c, sub) => c.full(sub).checks.type_surface;
 const tests = (c, sub) => c.full(sub).checks.test_assertions;
+const setup = (c, sub) => c.full(sub).checks.test_setup;
 
 test('with no tag there is no change to read', t => {
   const c = tagged(t);
   assert.equal(surface(c).reason, 'no tag');
   assert.equal(tests(c).reason, 'no tag');
+  assert.equal(setup(c).reason, 'no tag');
 });
 
 test('a release that touches no types has nothing to review', t => {
@@ -891,6 +894,230 @@ test('rewritten assertions are for review, never unclean', t => {
   assert.equal(d.checks.test_assertions.status, 'ok');
   assert.ok(d.summary.review.includes('test_assertions'));
   assert.ok(!d.summary.action.includes('test_assertions'));
+});
+
+// double-meh 1.3.0: the default store changed, and the suite's helper pinned the old one, so no
+// assertion moved.
+test('a default pinned in the setup the tests share is for review, never unclean', t => {
+  const c = tagged(t);
+  c.save('tests/helper.js', "import io from '../src/index.js';\n\nexport {io};\n");
+  c.save('tests/test-cache.js', "import {io} from './helper.js';\nt.ok(io);\n");
+  c.git('tag', '1.0.0');
+  c.save(
+    'tests/helper.js',
+    "import io from '../src/index.js';\n\nio.cache.storage = memoryStorage();\n\nexport {io};\n"
+  );
+  const d = c.full();
+  assert.equal(d.checks.test_assertions.review, false);
+  assert.deepEqual(d.checks.test_setup, {
+    status: 'ok',
+    review: true,
+    files: [
+      {
+        file: 'tests/helper.js',
+        removed_count: 0,
+        added_count: 1,
+        lines: ['+ io.cache.storage = memoryStorage();']
+      }
+    ]
+  });
+  assert.ok(d.summary.review.includes('test_setup'));
+  assert.ok(!d.summary.action.includes('test_setup'));
+});
+
+test('a setup file is found however the tests load it', t => {
+  const c = tagged(t);
+  const loads = {
+    'tests/plain.js': "import './plain.js';",
+    'tests/up.js': "import {up} from '../up.js';",
+    'tests/bare.cjs': "const bare = require('./bare');",
+    'tests/late.mjs': 'const late = await import(`./late.mjs`);',
+    'tests/typed.ts': 'import {typed} from "./typed.js";',
+    'tests/data/rows.json': "readFileSync(new URL('./data/rows.json', import.meta.url))"
+  };
+  const places = {'tests/up.js': 'tests/deep/test-up.js'};
+  for (const [file, load] of Object.entries(loads)) {
+    c.save(file, 'old\n');
+    c.save(places[file] ?? `tests/test-${path.basename(file)}.js`, load + '\n');
+  }
+  c.save('tests/plugin.js', 'old\n');
+  c.save('tests/rooted.js', 'old\n');
+  c.save(
+    'package.json',
+    JSON.stringify({
+      name: 'root',
+      version: '1.0.0',
+      scripts: {test: 'node --import ./tests/rooted.js --test'},
+      tape6: {server: {plugins: ['tests/plugin.js']}}
+    })
+  );
+  c.git('tag', '1.0.0');
+  const files = [...Object.keys(loads), 'tests/plugin.js', 'tests/rooted.js'];
+  for (const file of files) c.save(file, 'new\n');
+  assert.deepEqual(
+    setup(c)
+      .files.map(({file}) => file)
+      .sort(),
+    files.sort()
+  );
+});
+
+test('a test, a file no test loads, and a line that only moved are no shared setup', t => {
+  const c = tagged(t);
+  c.save('tests/helper.js', 'const a = 1;\n{\n  moved();\n}\n');
+  c.save('tests/alone.js', 'old\n');
+  c.save('tests/test-a.js', "import './helper.js';\nimport './test-b.js';\n");
+  c.save('tests/test-b.js', 'old\n');
+  c.save('src/b.test.js', 'old\n');
+  c.git('tag', '1.0.0');
+  c.save('tests/helper.js', '{\n  {\n    moved();\n  }\n}\nconst a = 1;\n');
+  c.save('tests/alone.js', 'new\n');
+  c.save('tests/test-b.js', 'new\n');
+  c.save('src/b.test.js', 'new\n');
+  assert.deepEqual(setup(c).files, []);
+  assert.equal(setup(c).review, false);
+});
+
+test('a new setup file counts once a test from the last release loads it', t => {
+  const c = tagged(t);
+  c.save('tests/test-a.js', "import io from '../src/index.js';\n");
+  c.git('tag', '1.0.0');
+  c.save('tests/pinned.js', 'pin();\n');
+  c.save('tests/fresh.js', 'fresh();\n');
+  c.save('tests/test-b.js', "import './fresh.js';\nimport './pinned.js';\n");
+  assert.deepEqual(setup(c).files, []);
+  c.save('tests/test-a.js', "import io from './pinned.js';\n");
+  assert.deepEqual(setup(c).files, [
+    {file: 'tests/pinned.js', removed_count: 0, added_count: 1, lines: ['+ pin();']}
+  ]);
+});
+
+test('a sub-package answers for its own setup', t => {
+  const c = tagged(t);
+  for (const dir of ['', 'mcp/']) {
+    c.save(`${dir}tests/helper.js`, 'old\n');
+    c.save(`${dir}tests/test-a.js`, "import './helper.js';\n");
+  }
+  c.git('tag', 'mcp-1.0.0');
+  c.save('tests/helper.js', 'outside\n');
+  c.save('mcp/tests/helper.js', 'inside\n');
+  assert.deepEqual(setup(c, 'mcp').files, [
+    {file: 'tests/helper.js', removed_count: 1, added_count: 1, lines: ['- old', '+ inside']}
+  ]);
+});
+
+test('a long setup change is cut in each file, and the counts still say all of it', t => {
+  const c = tagged(t);
+  const names = ['tests/a.js', 'tests/b.js'];
+  for (const name of names) c.save(name, 'old\n');
+  c.save('tests/test-a.js', "import './a.js';\nimport './b.js';\n");
+  c.git('tag', '1.0.0');
+  for (const name of names)
+    c.save(
+      name,
+      Array.from({length: 40}, (_, i) => `${path.basename(name, '.js')}(${i});\n`).join('')
+    );
+  const {files} = setup(c);
+  assert.deepEqual(
+    files.map(({file, added_count, lines}) => [file, added_count, lines.length]),
+    [
+      ['tests/a.js', 40, 20],
+      ['tests/b.js', 40, 20]
+    ]
+  );
+});
+
+test('a fixture on one long line is cut too', t => {
+  const c = tagged(t);
+  c.save('tests/rows.json', '[]\n');
+  c.save('tests/test-a.js', "read(new URL('./rows.json', import.meta.url));\n");
+  c.git('tag', '1.0.0');
+  c.save('tests/rows.json', `[${'1,'.repeat(5000)}1]\n`);
+  assert.equal(setup(c).files[0].lines[0].length, 202);
+});
+
+test('a changed line of the types that speaks of a default is listed, for review', t => {
+  const c = tagged(t);
+  c.write('README.md', '## 1.1.0\n\n`storage`, `kept`\n');
+  c.save(
+    'index.d.ts',
+    [
+      '/** Default: memory. */',
+      'storage: string;',
+      '  /** Defaults to 5. */',
+      'export default kept;',
+      'declare const defaultCandidates: string[];',
+      ''
+    ].join('\n')
+  );
+  c.git('tag', '1.0.0');
+  c.write('package.json', '{"name": "root", "version": "1.1.0"}\n');
+  c.save(
+    'index.d.ts',
+    [
+      '/** Default: IndexedDB. */',
+      'storage: string;',
+      '/** Defaults to 5. */',
+      'export default storage;',
+      'export {kept as default};',
+      ''
+    ].join('\n')
+  );
+  const s = surface(c);
+  assert.deepEqual(s.defaults, [
+    {
+      file: 'index.d.ts',
+      removed_count: 1,
+      added_count: 1,
+      lines: ['- /** Default: memory. */', '+ /** Default: IndexedDB. */']
+    }
+  ]);
+});
+
+test('a changed default alone is for review', t => {
+  const c = tagged(t);
+  c.save('index.d.ts', '/** Default: memory. */\nstorage: string;\n');
+  c.git('tag', '1.0.0');
+  c.save('index.d.ts', '/** Default: IndexedDB. */\nstorage: string;\n');
+  const s = surface(c);
+  assert.deepEqual([s.added, s.changed, s.removed], [[], [], []]);
+  assert.equal(s.review, true);
+});
+
+// The index against a rebuild, by a stand-in builder.
+const indexCheck = ({project, env}, {more = {}, flags = ['--no-network']} = {}) => {
+  const out = spawnSync('node', [DIGEST, project, ...flags], {
+    encoding: 'utf8',
+    env: {...env, ...more}
+  });
+  const {checks, summary} = JSON.parse(out.stdout);
+  return {...checks.wiki_search_index, unchecked: summary.unchecked.includes('wiki_search_index')};
+};
+
+test('an index is stale once a page or a README it folds in changed', t => {
+  const wiki = wikiProject(t);
+  assert.equal(indexCheck(wiki).status, 'ok');
+  for (const file of ['README.md', 'wiki/Home.md']) {
+    const before = readFileSync(path.join(wiki.project, file));
+    writeFileSync(path.join(wiki.project, file), '# edited\n');
+    const stale = indexCheck(wiki);
+    assert.equal(stale.status, 'action', file);
+    assert.match(stale.note, /wiki-index\.sh wiki$/);
+    writeFileSync(path.join(wiki.project, file), before);
+    assert.equal(indexCheck(wiki).status, 'ok', `${file}, written again with the same text`);
+  }
+});
+
+test('an index no builder could check is never a pass', t => {
+  const wiki = wikiProject(t);
+  const uncached = {NO_CACHE: '1'};
+  const offline = indexCheck(wiki, {more: uncached});
+  assert.equal(offline.status, 'skip');
+  assert.equal(offline.unchecked, true);
+  assert.equal(indexCheck(wiki, {more: uncached, flags: []}).status, 'ok');
+  const failed = indexCheck(wiki, {more: {NO_BUILDER: '1'}, flags: []});
+  assert.equal(failed.status, 'error');
+  assert.match(failed.message, /not checked/);
 });
 
 // The paths a wiki page's code names.
