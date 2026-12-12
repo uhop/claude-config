@@ -1,12 +1,7 @@
 // How a session divides between the agent working and the session waiting on the user. A wait runs
 // from the last agent row to the prompt that answers it, labeled by what that row's message asked for.
 
-import {
-  asHumanRow,
-  isAutomatedEntrypoint,
-  isHumanUserRow,
-  stripSyntheticBlocks
-} from '../reflect/reflect-lib.mjs';
+import {asHumanRow, isAutomatedEntrypoint, isHumanUserRow, stripSyntheticBlocks} from './rows.mjs';
 
 // A longer gap is often work in another session.
 export const SHORT_WAIT_MS = 30 * 60_000;

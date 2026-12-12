@@ -172,8 +172,8 @@ const stripMachineText = s =>
     // turn goes. Requires the envelope to follow the preamble, so a user
     // quoting the phrase keeps their text.
     // A background sub-agent's hand-back arrives the same way in an
-    // `<agent-message>` envelope; the row loop drops it on `origin.kind`, and this is the fallback for a
-    // transcript without `origin`.
+    // `<agent-message>` envelope; the row loop drops it on `origin.kind`, and this
+    // is the fallback for a transcript without `origin`.
     .replace(
       /Another Claude session sent a message:\s*<(?:cross-session-message|agent-message)[\s\S]*/g,
       ''

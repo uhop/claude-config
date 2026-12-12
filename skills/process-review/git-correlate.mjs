@@ -11,7 +11,7 @@
 import {execFileSync} from 'node:child_process';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {basename, join} from 'node:path';
-import {asHumanRow} from '../reflect/reflect-lib.mjs';
+import {asHumanRow} from './rows.mjs';
 
 export const VERSION_BUMP =
   /^\s*(new version|version|release|bump(?:ing)? (?:the )?version|v?\d+\.\d+\.\d+)\b/i;
