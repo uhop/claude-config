@@ -198,7 +198,11 @@ what your reading found, or that it found nothing, and file the note.
   producer the syntax cannot see (a `find`, a `split`) is your fact to pin. A
   value only handed on is counted in one line, not listed. A C repository
   passes `bin/harvest.js`'s declaring flags (`--headers c`, the
-  assertion-macro flags). Answer through the service, with the host's
+  assertion-macro flags), or keeps them in `apodictum.json` at its root
+  (`{"headers": "c"}`). The gate reads that file as the base commits it, so an
+  edit to it applies from the next change, and a flag on the command line wins.
+  The listing's first line names the settings a run took, and from where.
+  Answer through the service, with the host's
   `APODICTUM_API_URL` and `APODICTUM_API_TOKEN` from `~/.env`:
   `APODICTUM_API_KEY="$APODICTUM_API_TOKEN" node ~/.cache/apodict/pinned/current/bin/query.js
   --summary --url "$APODICTUM_API_URL" "$WORK/batch.json"`, and keep the records
