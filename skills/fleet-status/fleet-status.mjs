@@ -1374,8 +1374,8 @@ const fileItem = async () => {
   const source = opts.source?.trim().replace(/\s+/g, ' ');
   if (source !== undefined && !SOURCE_RE.test(source)) fail(1, `${SOURCE_HELP}; got: ${source}`);
   // Where the item lands: Active (reflected review items, the default) or the
-  // Inbox, when the project's GitHub entry declares `intake: triage`
-  // (vault-storage D109; server ≥ 2026-09-30 parses the section).
+  // Inbox, when a stranger wrote its title or the project's GitHub entry declares
+  // `intake: triage` (vault-storage D109; server ≥ 2026-09-30 parses the section).
   const section = opts.section === undefined ? 'Active' : opts.section;
   if (section !== 'Active' && section !== 'Inbox')
     fail(1, `--section is Active or Inbox; got: ${section}`);

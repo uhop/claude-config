@@ -248,14 +248,22 @@ you write the body:
 
 - **The section follows the project's declaration** (vault-storage D109, 2026-09-30). Read
   `queue-items.mjs trackers <project>` once per project before filing: with no GitHub entry, or
-  one whose `intake` is `reflect`, file under Active as above; `intake: triage` files under the
+  one whose `intake` is `reflect`, file under Active as above, except what a stranger titled (the
+  next rule); `intake: triage` files under the
   Inbox (`--section Inbox`; the server creates the section first in the file), where the user triages
   it; `intake: none` files nothing, and the events go to the digest and the
   resume output only. A GitHub entry that is `primary` takes no items either: Program Clerk records
   the item in flight, not a mirror.
 
-- **Same thread, updated in place.** An item that is still under Active when the next sweep or
-  resume finds more movement is replaced, never duplicated (ruled 2026-08-28). `--source` is
+- **A stranger's title waits in the Inbox** (`--section Inbox`), since every session's start prints
+  the Active titles. File a thread under Active only when its `author` is the collecting account
+  (`ghUser`), or its event's `association` is `OWNER`, `MEMBER`, or `COLLABORATOR`. Only a `.new`
+  event carries an `association`, so a comment on anyone else's thread files under the Inbox, and so
+  does every advisory.
+- **Same thread, updated in place.** An item that is still open when the next sweep or
+  resume finds more movement is replaced, never duplicated (ruled 2026-08-28). `file` also moves it
+  to the section you give, so pass `--section Inbox` for an item still waiting there, and leave the
+  flag out for one Eugene moved to Active. `--source` is
   the key (since 2026-09-30; vault-storage D107): it writes `  - source: github <repo>#<number>`
   under the item, and the server replaces the open item that carries the same source, so a
   thread whose title changed still updates its item. Pass it for every numbered thread:
