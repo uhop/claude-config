@@ -61,24 +61,26 @@ const replaces = [];
 
 for (let i = 0; i < args.length; ++i) {
   const arg = args[i];
+  const value = () => args[++i] ?? fail(1, `${arg} needs a value\n${usage}`);
   switch (arg) {
     case '--fm':
-      fmFile = args[++i];
+      fmFile = value();
       break;
     case '--body':
-      bodyFile = args[++i];
+      bodyFile = value();
       break;
     case '--append':
-      appendFile = args[++i];
+      appendFile = value();
       break;
     case '--replace':
-      replaces.push({old: args[++i], new: args[++i]});
+      replaces.push({old: value(), new: value()});
       break;
     case '--replace-file':
-      replaces.push({old: readFileSync(args[++i], 'utf8'), new: readFileSync(args[++i], 'utf8')});
+      replaces.push({old: readFileSync(value(), 'utf8'), new: readFileSync(value(), 'utf8')});
       break;
     case '--if-match':
-      ifMatch = args[++i];
+      // Empty is a read that failed: sent on, it would leave the write unguarded.
+      ifMatch = value() || fail(1, '--if-match is empty: read the ETag again');
       break;
     case '--all':
       all = true;
@@ -100,8 +102,7 @@ for (let i = 0; i < args.length; ++i) {
 if (!path) fail(1, usage);
 const modes = [fmFile || bodyFile, appendFile, replaces.length].filter(Boolean).length;
 if (modes !== 1) fail(1, `exactly one mode required (json write | --append | --replace)\n${usage}`);
-if ((fmFile && !bodyFile) || (bodyFile && !fmFile))
-  fail(1, 'the JSON write mode needs both --fm and --body');
+if (!fmFile !== !bodyFile) fail(1, 'the JSON write mode needs both --fm and --body');
 
 const route = `/notes/${path}`;
 

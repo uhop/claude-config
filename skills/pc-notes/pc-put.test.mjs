@@ -102,3 +102,62 @@ test('what a write answers beyond its ETag is printed', async () => {
   assert.equal(edit.code, 0, edit.stderr);
   assert.match(edit.stdout, /"unresolvedEdges":\[\{"target":"y"\}\]/);
 });
+
+const replaceable = (req, res) => {
+  if (req.method === 'GET')
+    res
+      .writeHead(200, {'content-type': 'text/markdown', etag: '"e1"'})
+      .end('---\ntitle: x\n---\none two\n');
+  else json(res, 200, {path: 'notes/x.md', etag: '"e2"'}, {etag: '"e2"'});
+};
+
+test('an option with no value after it is refused, and nothing is sent', async () => {
+  const fm = join(work, 'fm.json');
+  const body = join(work, 'body.md');
+  writeFileSync(fm, JSON.stringify({title: 'x'}));
+  writeFileSync(body, 'text\n');
+  for (const args of [
+    ['--replace', 'one', '1', '--replace', 'two'],
+    ['--replace', 'one'],
+    ['--fm', fm, '--body', body, '--if-match']
+  ]) {
+    const {code, stderr, seen} = await run(['notes/x.md', ...args], replaceable);
+    assert.equal(code, 1, args.join(' '));
+    assert.match(stderr, /needs a value/, args.join(' '));
+    assert.deepEqual(seen, [], args.join(' '));
+  }
+});
+
+test('an empty ETag is refused, since it would send the write unguarded', async () => {
+  const fm = join(work, 'fm.json');
+  const body = join(work, 'body.md');
+  writeFileSync(fm, JSON.stringify({title: 'x'}));
+  writeFileSync(body, 'text\n');
+  const args = ['notes/x.md', '--fm', fm, '--body', body, '--if-match', ''];
+  const {code, stderr, seen} = await run(args, replaceable);
+  assert.equal(code, 1);
+  assert.match(stderr, /--if-match is empty/);
+  assert.deepEqual(seen, []);
+});
+
+test('an empty replacement is a value: it deletes the text', async () => {
+  let written = '';
+  const args = ['notes/x.md', '--replace', 'one ', '', '--replace', 'two', '2'];
+  const {code, stderr} = await run(args, (req, res, body) => {
+    if (req.method === 'PUT') written = body;
+    replaceable(req, res);
+  });
+  assert.equal(code, 0, stderr);
+  assert.equal(written, '---\ntitle: x\n---\n2\n');
+});
+
+test('the JSON write needs both of its files', async () => {
+  const body = join(work, 'body.md');
+  writeFileSync(body, 'text\n');
+  for (const option of ['--fm', '--body']) {
+    const {code, stderr, seen} = await run(['notes/x.md', option, body], replaceable);
+    assert.equal(code, 1);
+    assert.match(stderr, /needs both --fm and --body/);
+    assert.deepEqual(seen, []);
+  }
+});
