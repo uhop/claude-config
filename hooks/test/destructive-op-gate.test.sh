@@ -241,6 +241,12 @@ check DENY  $'x | bash <<EOF\ngh issue create --title x\nEOF'
 check DENY  $'cd /tmp && bash <<EOF\ngh issue create --title x\nEOF'
 check DENY  $'cat > f <<EOF\n$(gh issue create --title x)\nEOF'
 check DENY  $'cat <<EOF | bash\ngit push\nEOF'
+check DENY  'git -C $(git rev-parse --show-toplevel 2>/dev/null) push'
+check DENY  'gh -R $(cat <r.txt) issue create --title x'
+check DENY  $'m="$(cat <<\'EOF\'\nsay "a # b"\nEOF\n)"; gh issue create --title "$m"'
+check DENY  $'echo "a\nsee <<EOF there\n"; gh issue create --title x'
+check DENY  $'cat <<\\EOF\ndon\'t\nEOF\ngit push'
+check ALLOW $'m="$(cat <<\'EOF\'\nsay "a"; gh issue create --title x\nEOF\n)"; echo "$m"'
 check DENY  $'echo "x <<EOF"\ngh issue create --title x'                   # a quoted marker opens no heredoc
 check DENY  $'jq . <<<y\ngh issue create --title x'                         # a here-string opens no heredoc
 # ── a file the command writes and names again may run: what it wrote is code ──

@@ -25,7 +25,8 @@ import re
 import shlex
 
 HOME = os.path.expanduser('~')
-HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+# A here-string, or a heredoc's operator, its dash, and its word as written.
+HEREDOC_RE = re.compile(r'''<<<|<<(-?)[ \t]*((?:\\.|'[^'\n]*'|"[^"\n]*"|[^\s;&|<>()'"\\`])+)''')
 ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
 REDIRECT_OP = re.compile(r'<<<|&>|>\|?|<')
 VAR_RE = re.compile(r'\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))')
@@ -75,15 +76,23 @@ def _opens(text, i):
     return "$'" if text[i] == "'" and _bare_dollar(text, i) else text[i]
 
 
-def _units(text, start=0, backticks=False, comments=False):
-    """The one quote reader: each unit of text from start as (start, end, quote before, quote
+def _units(text, start=0, backticks=False, comments=False, heredocs=None, stop=None):
+    """The one quote reader: each unit of text from start to stop as (start, end, quote before, quote
     after), a character, or a backslash and the character it escapes outside quotes and in `"`, `$'`,
     or a backtick string, where bash's escapes of a backtick and a backslash decide its end; an
     escape that ends the text ends past it. A quote is what _opens names; with backticks a
     backtick is one, and with comments a comment is one, from its `#` to its line's end. A substitution
-    a `"` string holds is one unit of that string, whatever it quotes, up to the first that
-    _nested_end cannot read: the text past it is read flat, since its quotes may be prose's."""
-    q, i, n, flat = None, start, len(text), False
+    a `"` string holds is one unit of that string, whatever it quotes, unless it never closes.
+
+    With heredocs, a list, it reads as bash does: backticks and comments count, a substitution outside
+    quotes is one unit too, and so are a heredoc's operator with its word, and its body from the newline
+    before it to its terminator's end. The list takes each heredoc as (where its line starts, its
+    operator's match, the body's newline, the terminator's start, its end). An operator with no
+    terminator is plain text, such as a shift's."""
+    exact, q, i, n = heredocs is not None, None, start, len(text) if stop is None else stop
+    backticks, comments = backticks or exact, comments or exact
+    inside = text[max(start - 1, 0):start + 1] == '$('
+    line, pending = start, []
     while i < n:
         c = text[i]
         if q == '#':
@@ -96,13 +105,32 @@ def _units(text, start=0, backticks=False, comments=False):
             yield i, i + 2, q, q
             i += 2
             continue
-        if q == '"' and not flat and (c == '`' or text.startswith('$(', i) and _bare_dollar(text, i + 1)):
+        if (q == '"' or exact and not q) and (
+                c == '`' or text.startswith('$(', i) and _bare_dollar(text, i + 1)):
             end = _nested_end(text, i)
             if end:
                 yield i, end, q, q
                 i = end
                 continue
-            flat = True
+        if exact and not q and c in '<\n':
+            end = i
+            if c == '<':
+                op = HEREDOC_RE.match(text, i)
+                if op:
+                    end = op.end()
+                    if op[2]:
+                        pending.append((line, op))
+            else:
+                for at, op in pending:
+                    close = _terminator(op, inside).search(text, end, n)
+                    if close:
+                        heredocs.append((at, op, end, close.start(), close.end()))
+                        end = close.end()
+                line, pending = max(end, i + 1), []
+            if end > i:
+                yield i, end, None, None
+                i = end
+                continue
         before = q
         if q:
             if c == q[-1]:
@@ -115,62 +143,55 @@ def _units(text, start=0, backticks=False, comments=False):
         i += 1
 
 
+def _terminator(op, inside):
+    """What ends a heredoc's body, from the newline before it: its word alone on a line, after tabs for
+    `<<-`; inside a `$( … )` the parenthesis that closes it may follow the word."""
+    word = re.escape(re.sub(r'''\\(.)|['"]''', r'\1', op[2]))
+    return re.compile(r'\n' + (r'\t*' if op[1] else '') + word + (r'(?=[\n)]|\Z)' if inside else r'(?=\n|\Z)'))
+
+
 @functools.lru_cache(maxsize=None)
 def _nested_end(text, i):
-    """Past the end of the substitution at i, whose quotes are its own; 0 when it never closes or holds a
-    heredoc, whose body is prose: an apostrophe there would carry the end past the commands after it."""
+    """Past the end of the substitution at i, whose quotes and heredocs are its own; 0 when it never closes."""
     end = _backtick_close(text, i) if text[i] == '`' else _closing_paren(text, i + 1, exact=True)
-    return 0 if end == len(text) or '<<' in text[i:end] else end + 1
+    return 0 if end == len(text) else end + 1
 
 
-def _outside_quotes(line, pos):
-    """True when pos is in neither a quoted string nor a comment."""
-    q = None
-    for i, _, before, q in _units(line, comments=True):
-        if i >= pos:
-            return before is None
-        if q == '#':
-            return False
-    return q is None
-
-
-def _heredoc_at(line):
-    """The first heredoc operator: a `<<<` here-string or a quoted `<<` opens none,
-    and taking either for one would hide the lines after it from every gate."""
-    for m in HEREDOC_RE.finditer(line):
-        if line[m.start() - 1:m.start()] != '<' and _outside_quotes(line, m.start()):
-            return m
-    return None
+def _heredocs(text, start=0, stop=None):
+    """Each heredoc of the text, as _units lists them, those inside its substitutions included."""
+    found = []
+    for i, j, _, _ in _units(text, start, heredocs=found, stop=stop):
+        if j - i > 2 and text[i] in '$`':
+            found += _heredocs(text, i + 1, j if text[i] == '$' else j - 1)
+    return found
 
 
 def parse_heredocs_at(cmd):
     """parse_heredocs, each body with a fifth item: the offset in the text where its operator stood."""
-    lines, bodies, cur, pos, at = [], [], [], 0, 0
-    term = prefix = rest = None
-    quoted = False
-    for line in cmd.split('\n'):
-        if term is not None:
-            if line.strip() == term:
-                bodies.append((prefix, '\n'.join(cur), quoted, rest, at))
-                term, cur = None, []
-            else:
-                cur.append(line)
-            continue
-        m = _heredoc_at(line)
-        if m:
-            term, quoted, prefix, rest = m.group(2), bool(m.group(1)), line[:m.start()], line[m.end():]
-            at, line = pos + len(prefix), prefix + rest
-        lines.append(line)
-        pos += len(line) + 1
-    if term is not None:
-        bodies.append((prefix, '\n'.join(cur), quoted, rest, at))
-    return '\n'.join(lines), bodies
+    found = sorted(_heredocs(cmd), key=lambda h: h[1].start()) if '<<' in cmd else []
+    cuts = sorted([h[1].span() for h in found] + [(h[2], h[4]) for h in found])
+    kept, last = [], 0
+    for start, end in cuts:
+        kept.append(cmd[last:start])
+        last = end
+    text = ''.join(kept) + cmd[last:]
+
+    def moved(o):
+        return o - sum(end - start for start, end in cuts if end <= o)
+
+    bodies = []
+    for line, op, newline, close, _ in found:
+        at = moved(op.start())
+        bodies.append((text[moved(line):at], cmd[newline + 1:close], bool(re.search(r'''[\\'"]''', op[2])),
+                       text[at:moved(newline)], at))
+    return text, bodies
 
 
 def parse_heredocs(cmd):
     """(text, bodies): the command without its heredoc bodies, and one
     (line_before_operator, body, quoted_terminator, line_after_operator) per
-    heredoc. An unquoted terminator means the body still expands `$(...)`."""
+    heredoc, the line being the innermost substitution's own. An unquoted
+    terminator means the body still expands `$(...)`."""
     text, bodies = parse_heredocs_at(cmd)
     return text, [b[:4] for b in bodies]
 
@@ -224,29 +245,36 @@ def segment_spans(text):
     return segs
 
 
+def _depth(seg, k, depth):
+    """How many parentheses of an unquoted `$( … )` are open after the unquoted character at k, given how
+    many were before it."""
+    if seg[k] == '(' and (depth or seg[k - 1:k] == '$'):
+        return depth + 1
+    return depth - 1 if seg[k] == ')' and depth else depth
+
+
 def _word_end(seg, i):
     """Where the shell word starting at i ends; a `$( … )` in it holds spaces."""
     depth, end = 0, i
     for k, end, before, after in _units(seg, i, backticks=True):
         if before or after or end - k == 2:
             continue
-        c = seg[k]
-        if c == '(' and (depth or seg[k - 1:k] == '$'):
-            depth += 1
-        elif c == ')' and depth:
-            depth -= 1
-        elif not depth and (c.isspace() or c in '<>'):
+        if not depth and (seg[k].isspace() or seg[k] in '<>'):
             return k
+        depth = _depth(seg, k, depth)
     return end
 
 
 def split_redirects(seg):
     """(the segment with each redirection and its target removed, wherever it sits, so what is left
-    is the command's own words; the words of its here-strings). Quoted text stays."""
-    out, here, i, n = [], [], 0, len(seg)
+    is the command's own words; the words of its here-strings). Quoted text stays, and so does a
+    redirection inside a `$( … )`, which is that substitution's."""
+    out, here, i, n, depth = [], [], 0, len(seg), 0
     while i < n:
         for k, j, before, after in _units(seg, i, backticks=True):
-            m = None if before or after or j - k == 2 else REDIRECT_OP.match(seg, k)
+            code = not before and not after and j - k != 2
+            depth = _depth(seg, k, depth) if code else depth
+            m = REDIRECT_OP.match(seg, k) if code and not depth else None
             if not m:
                 out += seg[k:j]
                 continue
@@ -576,10 +604,10 @@ def _blank_single_quoted(text):
 
 def _closing_paren(scan, k, exact=False):
     """Where the `(` at k closes, quoted text counting no parenthesis; len(scan) when it never does.
-    It walks _units. Exact, for where a string ends, a backtick string and a comment count none
-    either; a substitution's body stays the longer reading, since text read as code is still checked."""
+    It walks _units. Exact, for where a string ends, a backtick string, a comment, and a heredoc's body
+    count none either; a substitution's body stays the longer reading, since text read as code is still checked."""
     depth = 0
-    for i, _, before, _ in _units(scan, k, backticks=exact, comments=exact):
+    for i, _, before, _ in _units(scan, k, heredocs=[] if exact else None):
         if before is None and scan[i] in '()':
             depth += 1 if scan[i] == '(' else -1
             if not depth:
@@ -614,7 +642,7 @@ def _backtick_close(text, i):
 
 def substitution_extents(text, quotes=True):
     """(offset of its `$` or backtick, offset of its closing character, or len(text) when it never
-    closes) per outermost substitution."""
+    closes) per outermost substitution. A `$( … )` ends at the later of its two readings."""
     scan = _blank_single_quoted(text) if quotes else text
     extents, i = [], 0
     while i < len(scan):
@@ -622,7 +650,7 @@ def substitution_extents(text, quotes=True):
             i += 2
             continue
         if scan.startswith('$(', i):
-            end = _closing_paren(scan, i + 1)
+            end = max(_closing_paren(scan, i + 1), _nested_end(text, i) - 1)
         elif scan[i] == '`':
             end = _backtick_close(scan, i)
         else:

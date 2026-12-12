@@ -186,6 +186,10 @@ check ALLOW 'echo "$(echo "|#")"; git log --grep commit'
 check DENY  "echo \"\$(echo \"a # b\")\"; $V -m x"
 check ALLOW "echo \"\$(echo \"a # b\")\"; $V -m x" "$MARKED"
 check DENY  "git -C \"\$(dirname \"a b\")\" commit -m x" "$MARKED"
+check DENY  'git -C $(git rev-parse --show-toplevel 2>/dev/null) commit -m x' "$MARKED"
+check DENY  $'echo "$(cat <<\'EOF\'\nsay "a # b"\nEOF\n)"; cd '"$PLAIN"$' && '"$V"$' -m x' "$MARKED"
+check DENY  $'cd '"$PLAIN"$' && m="$(bash <<\'EOF\'\n'"$V"$' -m x\nEOF\n)"' "$MARKED"
+check ALLOW $'cd '"$PLAIN"$' && m="$(cat <<\'EOF\'\n'"$V"$' -m x\nEOF\n)"'
 check DENY  "echo \"\$(echo \"a # b\")\"; cd $PLAIN && $V -m x" "$MARKED"
 check DENY  "echo \"\$(echo \${x#(} )\"; cd $PLAIN && $V -m x" "$MARKED"                # one that seems never to close is read flat
 check ALLOW $'git commit -m "$(cat <<\'EOF\'\nsay "a # b", don\'t\nEOF\n)"' "$MARKED"
