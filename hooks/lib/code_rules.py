@@ -15,6 +15,14 @@ from collections import Counter
 JS = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.mts', '.cts', '.tsx'}
 PY = {'.py'}
 
+# Bidirectional controls, zero-width characters, the byte-order mark, and tag characters, by code
+# point: this file holds none of them.
+BOM = chr(0xFEFF)
+HIDDEN = ''.join(f'{chr(first)}-{chr(last)}' for first, last in (
+    (0x061C, 0x061C), (0x200B, 0x200F), (0x202A, 0x202E), (0x2060, 0x2060), (0x2066, 0x2069),
+    (0xFEFF, 0xFEFF), (0xE0000, 0xE007F)))
+UNSEEN = re.compile(f'[{chr(0)}{HIDDEN}]')
+
 RULES = [
     {
         'id': 'split-lf',
@@ -58,11 +66,24 @@ RULES = [
     {
         'id': 'raw-nul',
         'applies': lambda ext: True,
+        'unseen': True,
         'pattern': re.compile('\x00'),
         'rule': "no raw NUL byte in a text file: write the two-character escape ('\\0' or '\\t' "
                 "for a compound key's separator) in source",
         'why': 'one raw NUL makes git classify the file binary, so its diff becomes unreviewable '
                '("Binary files differ")',
+    },
+    {
+        'id': 'hidden-char',
+        'applies': lambda ext: True,
+        'unseen': True,
+        'pattern': re.compile(f'[{HIDDEN}]'),
+        'rule': 'no raw invisible character in a text file: a bidirectional control, a zero-width '
+                'character, a tag character, or a byte-order mark past the first character. Build '
+                'it from its code point, as String.fromCodePoint(0x202E) or chr(0x202E), and name '
+                'it U+202E in prose',
+        'why': 'it can show a reader other text than a program runs, and a review cannot see it. A '
+               'backslash-u escape in a tool call can arrive as the character itself',
     },
 ]
 
@@ -70,14 +91,17 @@ RULES = [
 EOL = re.compile(r'\r?\n')
 
 
+def is_allowed(rule, line):
+    return f"code-rules: allow {rule['id']}" in line
+
+
 def tally(rule, text):
-    marker = f"code-rules: allow {rule['id']}"
     plain, allowed = 0, []
     for line in EOL.split(text):
         n = len(rule['pattern'].findall(line))
         if not n:
             continue
-        if marker in line:
+        if is_allowed(rule, line):
             allowed.append(line.strip())
         else:
             plain += n
@@ -98,17 +122,37 @@ def verdicts(path, old, new):
     return refused, asked
 
 
+def shown(text):
+    return UNSEEN.sub(lambda hit: f'<U+{ord(hit[0]):04X}>', text)
+
+
+def places(rule, old, new):
+    kept = Counter(EOL.split(old))
+    found = []
+    for number, line in enumerate(EOL.split(new), 1):
+        hit = rule['pattern'].search(line)
+        if not hit or is_allowed(rule, line):
+            continue
+        if kept[line]:
+            kept[line] -= 1
+            continue
+        around = line[max(0, hit.start() - 40):hit.end() + 40]
+        found.append(f'  in the new text, line {number}: {shown(around)}')
+    rest = len(found) - 5
+    return found[:5] + ([f'  and {rest} more'] if rest > 0 else [])
+
+
 def texts(tool, ti):
     if tool == 'Edit':
         return ti.get('old_string') or '', ti.get('new_string') or ''
     if tool != 'Write':
         return None
     try:
-        with open(ti.get('file_path') or '', encoding='utf-8', errors='replace') as f:
+        with open(ti.get('file_path') or '', encoding='utf-8-sig', errors='replace') as f:
             old = f.read()
     except OSError:
         old = ''
-    return old, ti.get('content') or ''
+    return old, (ti.get('content') or '').removeprefix(BOM)
 
 
 def main():
@@ -121,14 +165,18 @@ def main():
     refused, asked = verdicts(path, *pair)
     if refused:
         lines = [f'code-rules: this edit to {path} adds what a house rule forbids:']
-        lines += [f"- {r['id']}: {r['rule']}. Why: {r['why']}." for r in refused]
+        for r in refused:
+            lines.append(f"- {r['id']}: {r['rule']}. Why: {r['why']}.")
+            if r.get('unseen'):
+                lines += places(r, *pair)
         lines.append('Rewrite it. A line that is a real exception takes the comment '
                      '`code-rules: allow <id>`, and the gate then asks Eugene to approve the edit.')
         print('\n'.join(lines), file=sys.stderr)
         return 2
     if asked:
         lines = [f'code-rules: this edit to {path} adds an exception to a house rule:']
-        lines += [f"- {r['id']} ({r['rule']}): {line}" for r, added in asked for line in added]
+        lines += [f"- {r['id']} ({r['rule']}): {shown(line)}"
+                  for r, added in asked for line in added]
         reason = '\n'.join(lines + ['Approve to keep it; deny to have it rewritten.'])
         print(json.dumps({'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',

@@ -90,6 +90,79 @@ run_json '{"tool_name":"Write","tool_input":{"file_path":"/nowhere/f.md","conten
 refused 'a raw NUL in Markdown' raw-nul
 write "$W/f.mjs" "const SEP = '\\\\0';";                       allowed 'the escape written as text'
 
+# ── hidden-char ──
+# Each is spelled in octal, since macOS's bash 3.2 reads no \u in printf.
+raw() { printf "$1"; }
+while read -r name bytes; do
+  write "$W/l.md" "a$(raw "$bytes")b";                         refused "a raw $name" hidden-char
+  [[ "$err" == *"line 1: a<$name>b"* ]] && ok || bad "the message places $name (err=$err)"
+done <<'EOF'
+U+061C \330\234
+U+200B \342\200\213
+U+200C \342\200\214
+U+200D \342\200\215
+U+200E \342\200\216
+U+200F \342\200\217
+U+202A \342\200\252
+U+202E \342\200\256
+U+2060 \342\201\240
+U+2066 \342\201\246
+U+2069 \342\201\251
+U+FEFF \357\273\277
+U+E0000 \363\240\200\200
+U+E0041 \363\240\201\201
+U+E007F \363\240\201\277
+EOF
+while read -r name bytes; do
+  write "$W/l.md" "a$(raw "$bytes")b";                         allowed "the neighbor $name"
+done <<'EOF'
+U+061B \330\233
+U+200A \342\200\212
+U+2010 \342\200\220
+U+2029 \342\200\251
+U+202F \342\200\257
+U+2061 \342\201\241
+U+2065 \342\201\245
+U+206A \342\201\252
+U+FE0F \357\270\217
+U+E0080 \363\240\202\200
+EOF
+write "$W/l.mjs" 'const RLO = String.fromCodePoint(0x202e), re = /\u{202e}/u;'; allowed 'a character named by its code point or an escape'
+B='\'
+run_json '{"tool_name":"Write","tool_input":{"file_path":"/nowhere/l.sql","content":"-- a '"$B"'u202e b"}}'
+refused 'an escape the tool call itself decodes' hidden-char
+run_json '{"tool_name":"Write","tool_input":{"file_path":"/nowhere/l.sql","content":"-- a '"$B"'udb40'"$B"'udc41 b"}}'
+refused 'a tag character sent as a surrogate pair' hidden-char
+
+BOM=$(raw '\357\273\277') RLO=$(raw '\342\200\256')
+write "$W/m.csv" "${BOM}a,b";                                  allowed 'a byte-order mark as the first character of a file'
+write "$W/m.csv" "${BOM}${BOM}a,b";                            refused 'a second byte-order mark' hidden-char
+printf 'a,b' > "$W/n.csv"
+write "$W/n.csv" "${BOM}a,b";                                  allowed 'a Write that gives a file its byte-order mark'
+printf '\357\273\277a,b' > "$W/n.csv"
+write "$W/n.csv" "a${BOM},b";                                  refused 'a Write that moves the mark past the first character' hidden-char
+edit "$W/n.csv" 'a,b' "a${BOM},b";                             refused 'an Edit that adds a byte-order mark' hidden-char
+edit "$W/n.csv" "${BOM}a" "${BOM}c";                           allowed 'an Edit that keeps one'
+
+edit "$W/o.md" "a${RLO}b" "a${RLO}c";                          allowed 'an Edit whose old text holds the same character'
+edit "$W/o.md" "a${RLO}b" 'ab';                                allowed 'an Edit that removes one'
+printf 'one\342\200\256\ntwo\n' > "$W/p.md"
+write "$W/p.md" "one${RLO}
+two
+thr${RLO}ee";                                                  refused 'a Write that adds a second one' hidden-char
+[[ "$err" == *'line 3: thr<U+202E>ee'* && "$err" != *'line 1:'* ]] && ok || bad "only the added line is placed (err=$err)"
+write "$W/q.md" "$(for i in 1 2 3 4 5 6 7; do printf '%s\342\200\256\n' "$i"; done)"
+[[ "$err" == *'line 5: 5<U+202E>'* && "$err" != *'line 6:'* && "$err" == *'and 2 more'* ]] && ok || bad "a long list is cut, and says so (err=$err)"
+write "$W/q.md" "$(printf '%0500d' 0)${RLO}$(printf '%0500d' 0)"
+[[ "$err" == *'0<U+202E>0'* && "$err" != *"$(printf '%050d' 0)"* ]] && ok || bad "a long line is cut on both sides of the character (err=$err)"
+write "$W/q.md" "x${RLO}y <!-- code-rules: allow hidden-char -->
+z${RLO}"
+[[ "$err" == *'line 2: z<U+202E>'* && "$err" != *'line 1:'* ]] && ok || bad "an allowed line is not placed (err=$err)"
+write "$W/r.md" "x${RLO}y <!-- code-rules: allow hidden-char -->"; asks 'a line with the allow comment' hidden-char
+[[ "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$out")" == *'x<U+202E>y'* ]] && ok || bad "the prompt shows the character by name (out=$out)"
+run_json '{"tool_name":"Write","tool_input":{"file_path":"/nowhere/s.md","content":"a\nb\u0000c"}}'
+[[ "$err" == *'line 2: b<U+0000>c'* ]] && ok || bad "a raw NUL is placed too (err=$err)"
+
 # ── the message ──
 write "$W/g.mjs" "const k = Symbol('x'); const l = s.split('\n');"
 [[ "$err" == *'- split-lf:'* && "$err" == *'- bare-symbol:'* && "$err" == *"$W/g.mjs"* ]] && ok || bad "both rules and the path are named (err=$err)"
