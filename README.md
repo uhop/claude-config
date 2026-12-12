@@ -125,6 +125,10 @@ Both need Node.js 22 or later.
   aliases, which ask before they act, from the Bash tool's shell, where nobody can answer. It writes
   one `unalias` line to the file `CLAUDE_ENV_FILE` names, which Claude Code runs before each Bash
   command. A person's own terminal keeps the aliases.
+- `session-title.sh` — a `SessionStart` hook: titles a session after its folder, unless the person
+  named it. Claude Code otherwise writes a title from the first prompt, and every session that opens
+  with `/pickup` gets the same one, under which no other session can tell them apart. With a title
+  set, a session keeps the name `<folder>-<xx>`, which is how a handoff finds its peer. Fails open.
 - `fleet-brief.sh` — a `SessionStart` hook for the brief's lines that only this fleet needs, which
   the plugin leaves out: agent-workflow's Active items, the count waiting for `/clarify`, and the
   queue's finished titles (`hooks/lib/queue-lint.mjs`), as one `[pc] fleet:` line when one of them

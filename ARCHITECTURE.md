@@ -35,7 +35,8 @@ the root documents (`AGENTS.md`, this file, `README.md`) stay out of it.
   `rm-guard-gate.sh` refuses an `rm` whose path starts with an unguarded variable;
   `pc-lease-gate.sh` blocks a Bash write into a repository another session holds.
 - **SessionStart:** `fleet-brief.sh` prints the brief's fleet-only lines; `agent-aliases.sh` drops
-  the aliases that ask first from the Bash tool's shell; the `herdr-*` hooks label the terminal
+  the aliases that ask first from the Bash tool's shell; `session-title.sh` titles a session after
+  its folder, so other sessions can find it by project; the `herdr-*` hooks label the terminal
   multiplexer's pane.
 - **Stop:** `bg-shells-open.sh` names a background shell still running.
 
