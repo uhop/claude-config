@@ -4,111 +4,49 @@ Part of the pc-notes skill: the table in its `SKILL.md` says which file holds a 
 
 ### Note leases — a maintenance pass reserves its notes
 
-A pass that processes notes (an ingest, an enrichment, a duplicate merge, a
-compaction) leases them first, as one batch of `note:<path>` resources, a
-folder's `note:<prefix>/` covering every note under it (vault-storage D609,
-D610; work claims until 11e-5), so a pass running beside it leaves them
-alone:
+A pass that processes notes (an ingest, an enrichment, a duplicate merge, a compaction) leases them
+first, so a pass running beside it leaves them alone: `lease_claim` with `resources`, a
+`note:<path>` for each note and a `note:<folder>/` for every note under a folder. The plugin's
+`/sweep` scripts and `reorg-batch.mjs` lease for you; `/ingest` and the duplicate merge lease by
+hand (their procedures say where).
 
-```bash
-pc-curl /leases/claim -X POST -H 'Content-Type: application/json' \
-  --data-binary '{"holder": "<host>/<session>", "resources": ["note:<path>", "note:<folder>/"], "ttlSeconds": 1800}'
-```
+- **Always send `ttlSeconds`,** sized to the run: a batch with none holds for four hours, so a
+  crashed pass would keep its notes that long.
+- **Read the worklist before you lease, never after:** the raw inbox's `ready` list and lint's
+  `unenrichedRecords` leave leased notes out.
+- The batch is partial: work on what `claimed` names, and skip what `held` names.
+- Keep the `claimToken`: pass it to your own moves, supersedes, and deletes of those notes, to
+  `lease_renew` when a run outlasts its time, and to `lease_release` when the pass ends.
 
-**Always send `ttlSeconds`,** sized to the run: a batch with none holds for
-the lease's four hours, so a crashed pass would keep its notes that long. The
-batch is partial: `claimed` is what you got, `held` lists each resource
-another lease holds, with its holder and expiry; work on what you got and
-skip the rest. Keep the `claimToken`, pass it to your own moves, supersedes,
-and deletes of those notes, renew with `POST /leases/renew` and `{holder,
-claimToken, ttlSeconds}` when a run outlasts its TTL, and release with
-`POST /leases/release` and `{holder, claimToken}` when the pass ends. The
-raw inbox's `ready` list and lint's `unenrichedRecords` already leave
-leased notes out, so read a worklist before you lease, never after.
-The plugin's `/sweep` scripts and `reorg-batch.mjs` lease for you; `/ingest`
-and the duplicate merge lease by hand (their procedures say where). `lease_claim` takes the batch in `resources`.
+**A 409 `claimedByOther` on a move, supersede, or delete** means another pass holds that note, or the
+path it would arrive at; `details.item` names the lease's resource. Leave the note, move it
+elsewhere, or come back after the pass. Edits and appends are never blocked, so an ordinary write
+needs no lease. **Never force a release**, even when a lease looks stuck: one another holder left
+behind is the operator's to end on the agents page (`/ui/agents`).
 
-**A 409 `claimedByOther` on a move, supersede, or delete** means another
-pass holds that note, or, on a move or a supersede's archive slot, the path
-the note would arrive at (server from 2026-10-21, vault-storage D396;
-`details.item` names the lease's resource, or a work claim's item). Leave
-the note, move it elsewhere, or come back after the pass; edits and appends
-are never blocked, so ordinary writes need no lease. **Never force a
-release**, even when a lease looks stuck: one another holder left behind is
-the operator's to end on the agents page (`/ui/agents`). `lease_release` offers no
-`force`; the REST route's `force` is a signed-in person's act, refused to
-an agent's key.
+### A write that fails or is refused
 
-**A call that fails with `code: "network"` says what happened** (adapter ≥
-0.12.0; server from 2026-09-29, vault-storage D99). The usual cause is a
-deploy: the server restarts briefly. From adapter 0.18.0 (vault-storage D457,
-D459) a connection never made (refused, timed out, no route or name server)
-is repeated whatever the method, the waits doubling from a quarter second to
-16 s, for two minutes, and the hosted front's 503 `tenantUnavailable` and
-`verificationUnavailable`, which applied nothing, are waited out the same
-way, so a restart, or a reboot of about a minute, passes unseen. From adapter
-0.19.0 a `tenantUnavailable` whose `details.reason` is `database`, a request
-that reached no database, is waited out for ten minutes, the time a resize of
-the database takes (vault-storage D491). Once one
-call has waited the two minutes out, later calls try once until Program Clerk
-answers again, their error naming since when in `details.unreachableSince`:
-Program Clerk is down, so do not repeat such a call at once. When the error still
-arrives, read `details.cause`: a connection never made sent nothing, so
-repeat the call once `health` answers; a message that says the write
-may have applied went out before the connection dropped, as did a 502
-`tenant_dropped`, so read the document before sending it again, since an
-`append`, or a `replace` whose `to` contains its `from`, applies twice. An
-adapter before 0.18.0 repeats only a refused connection, every half second
-for eight seconds, and one before 0.12.0 reports every case as `network
-error: fetch failed`: treat a failed write there as possibly applied.
+**No MCP call is sent again for you.** After a 503 or a refused connection, wait and repeat a read.
+Before you repeat a write, read the error's `applied`, or the note itself when the answer has none:
+an `append`, or a `replace` whose `to` contains its `from`, applies twice.
 
-**A 400 `secretDetected` means the write carried something key-shaped**
-(server from 2026-10-08, vault-storage D171): `details.found` names each find
-as `{field, line, kind}`, never the value. `field` is a JSON pointer into the
-body, `body` for a raw one, `path` for the note path or other path the request
-names, or `?<name>` for a query value (server from 2026-10-09, vault-storage
-D178), since a path becomes a file name and a query value can be stored. Take a real secret out of the text
-and write again; it never belongs in Program Clerk. **The override is
-Eugene's call, never yours**, as `git commit --no-verify` is for the dotfiles
-hook: an override you send on your own judgment stores a value you may have
-misread as a fake. So stop, tell him which field, line, and kind were refused and
-why you believe it is a fake, and send the override only on his word for
-that write. On his word, pass `allowSecret: true` to that one call (adapter ≥
-0.16.0, on every tool that sends a body). An older adapter refuses the argument
-as undeclared, so there use the `POST /notes/edit` or `PUT /notes/{path}`
-fallback through `pc-curl` with `-H 'X-Program-Clerk-Allow-Secret: 1'`.
-**A 400 `unscannableContent`** (server from 2026-10-09, vault-storage D179)
-is the same refusal for a handoff artifact the server cannot read, a bundle
-or a patch's binary hunk (kinds `bundle`, `binary-hunk`), and the same rule
-holds: send a text patch, or ask Eugene before `allowSecret`.
+**A 400 `secretDetected` means the write carried something key-shaped.** `details.found` names each
+find as `{field, line, kind}`, never the value: `field` is a JSON pointer into the body, `body` for a
+raw one, `path` for a path the request names, or `?<name>` for a query value. Take a real secret out
+of the text and write again. **The override is Eugene's call, never yours:** stop, tell him which
+field, line, and kind were refused and why you believe it is a fake, and only on his word for that
+write pass `allowSecret: true` to that one call (`-H 'X-Program-Clerk-Allow-Secret: 1'` through
+`pc-curl`). A 400 `unscannableContent` is the same refusal for a handoff artifact the server cannot
+read, a bundle or a patch's binary hunk: send a text patch, or ask him first.
 
-**Never rewrite a whole document to change one frontmatter key.** That is the
-single most common reason an agent reaches for a full-document write, and it is
-the highest-risk way to do the lowest-risk edit. Use the atomic FM patch —
-`patch_fm({recordId, ops: [{op: "add", path: "/related", value:
-"[[projects/x/queue-archive]]"}]})`, or on a pre-0.1.0 adapter:
+**Never rewrite a whole document to change one frontmatter key.** Use `patch_fm({recordId, ops: [{op:
+"add", path: "/related", value: "[[projects/x/queue-archive]]"}]})`, one op for each array member.
+The `recordId` comes from `list_pieces({filePrefix: "<path>"})`; it is not a path.
 
-```bash
-pc-curl /sections/<recordId>/fm -X PATCH -H 'Content-Type: application/json' \
-  --data-binary '{"ops": [{"op": "add", "path": "/related", "value": "[[projects/x/queue-archive]]"}]}'
-```
-
-One op per array member; `add` is idempotent on an existing member. The response
-echoes the resulting array, so the effect is visible without a re-read. Get the
-`recordId` from `list_pieces({filePrefix: "<path>"})`. Note the id is a *record* id, not a path.
-
-**Conditional writes from an MCP read** work as of adapter 0.1.0:
-`read_file({path, includeEtag: true})` returns `{path, etag, composed,
-content}`, and that `etag` goes straight back as `expectedEtag` on
-`write_file` / `update_piece` — the write lands only if nobody
-else wrote in between, otherwise 412 `preconditionFailed` with
-`details.currentEtag` to re-read and retry against. `composed: true` marks an
-atomized-folder view with no single file behind it; edit its pieces instead.
-On a pre-0.1.0 adapter the read carries no tag at all, so there is nothing to
-seed a conditional write with — use `pc-put --replace`/`--append` there,
-which performs its own atomic server-side op and never trusts your earlier
-read. Either way, prefer `append`/`replace` over a
-read-then-rewrite: they need no ETag because the server holds the document.
+**A read you will write back carries its etag:** `read_file({path, includeEtag: true})`, then that
+`etag` as `expectedEtag` on `write_file` or `update_piece`, so a write in between is a 412 to re-read
+and retry. `composed: true` marks a folder's view with no file behind it: edit its pieces. Prefer
+`append` and `replace`, which need no etag.
 
 ### Agent coordination — repo leases and handoffs
 

@@ -29,10 +29,10 @@ plugin command's that replaced it.
 
 | Before you | Read | Its sections |
 | --- | --- | --- |
-| Pick a Program Clerk tool the next section does not name, or split or join a note | `references/tools.md` | Surface split (with A split note, A decisions note), Reads: the MCP tools |
+| Pick a Program Clerk tool the next section does not name, or split or join a note | `references/tools.md` | Which tool, What the descriptions leave out, Operations with no tool |
 | Give a note frontmatter, tags, or edges, or declare trackers (a topic note's `type` is `permanent`: there is no `topic` type) | the plugin's `notes` skill, its `format.md` | Frontmatter, Links, Tags, Relations, Trackers |
 | Call `pc-curl` or `pc-put`, or page through a list | `references/shell.md` | `pc-put`, Use `pc-curl`, Pagination, Guard `jq` pipes, Fallback: raw `curl` |
-| Edit another repository, or touch a lease, a handoff, or a pass's note leases | `references/coordination.md` | Note leases, Agent coordination |
+| Edit another repository, touch a lease, a handoff, or a pass's note leases, or repeat a write that failed or was refused | `references/coordination.md` | Note leases, A write that fails or is refused, Agent coordination |
 | Take up a line of the digest | the plugin's `pickup` skill, its `lines.md`; for a session that ended with no log, `references/resume-lines.md` | A session with no log |
 
 ## Writing to Program Clerk
