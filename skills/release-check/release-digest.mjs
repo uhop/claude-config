@@ -9,7 +9,7 @@
 //   release-digest.mjs [project-dir] [--no-network]
 //
 // --no-network skips `npm outdated` (registry round-trip) and the read of the
-// pushed commit's CI runs; the tarball dry-run is local and always runs. Every check reports
+// pushed commit's CI runs; the tarball dry-run is local. Every check reports
 // {status: "ok" | "action" | "skip" | "error", ...detail}. Exit 0 clean,
 // 1 when any check is "action"/"error" or unchecked (skipped by
 // --no-network) — run solo or `|| true` in parallel Bash batches.
@@ -78,9 +78,34 @@ const walk = (dir, files = []) => {
   return files;
 };
 
+const readJson = rel => {
+  try {
+    return JSON.parse(readFileSync(path.join(root, rel), 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+// npm refuses to publish a private package, so what only a published one needs is never asked of it.
+const PRIVATE = {status: 'skip', reason: 'private: npm never publishes it'};
+
+// The plugins a Claude Code marketplace keeps in this repository; a source that is no path is
+// another repository's. A manifest that does not read is left to the validator to name.
+const MARKETPLACE = '.claude-plugin/marketplace.json';
+const isMarketplace = exists(MARKETPLACE);
+const plugins = (readJson(MARKETPLACE)?.plugins ?? [])
+  .filter(({source}) => typeof source === 'string')
+  .map(({name, source}) => {
+    const manifest = path.join(source, '.claude-plugin/plugin.json');
+    return {name, manifest, version: readJson(manifest)?.version};
+  });
+
+// A lone plugin's version is the release's when the package has none.
+const version = pkg.version ?? (plugins.length === 1 ? plugins[0].version : undefined);
+
 const digest = {
   project: pkg.name,
-  version: pkg.version,
+  version,
   generated_at: new Date().toISOString(),
   checks: {}
 };
@@ -175,15 +200,48 @@ const check = (name, value) => (digest.checks[name] = value);
 }
 
 // --- ai-docs presence (currency stays judgment — see /ai-docs-update) -------
-check('ai_docs', {
-  status: ['llms.txt', 'llms-full.txt', 'AGENTS.md'].every(exists) ? 'ok' : 'action',
-  present: ['llms.txt', 'llms-full.txt', 'AGENTS.md', 'ARCHITECTURE.md', 'CLAUDE.md'].filter(
-    exists
-  ),
-  absent: ['llms.txt', 'llms-full.txt', 'AGENTS.md', 'ARCHITECTURE.md', 'CLAUDE.md'].filter(
-    f => !exists(f)
-  )
-});
+{
+  // llms.txt is an API reference for a downstream project, and a plugin has no API to import.
+  const required =
+    isMarketplace && pkg.private ? ['AGENTS.md'] : ['llms.txt', 'llms-full.txt', 'AGENTS.md'];
+  const docs = ['llms.txt', 'llms-full.txt', 'AGENTS.md', 'ARCHITECTURE.md', 'CLAUDE.md'];
+  check('ai_docs', {
+    status: required.every(exists) ? 'ok' : 'action',
+    required,
+    present: docs.filter(exists),
+    absent: docs.filter(f => !exists(f))
+  });
+}
+
+// --- plugin manifests, as Claude Code's own validator reads them ------------
+// The marketplace's validation passes over a plugin with no manifest, so each is named.
+if (!isMarketplace) check('plugin_manifests', {status: 'skip', reason: 'no plugin marketplace'});
+else {
+  const invalid = [],
+    warnings = [];
+  let message = null;
+  for (const file of [MARKETPLACE, ...plugins.map(({manifest}) => manifest)]) {
+    const validate = run('claude', ['plugin', 'validate', '--json', file]);
+    let report = null;
+    try {
+      report = JSON.parse(validate.out);
+    } catch {}
+    if (!report) {
+      message = (validate.err || 'unparseable claude plugin validate output').slice(0, 300);
+      break;
+    }
+    const lines = key =>
+      (report.manifest?.[key] ?? []).map(item => `${item.path}: ${item.message}`);
+    if (!report.success) invalid.push({file, errors: lines('errors')});
+    if (lines('warnings').length) warnings.push({file, warnings: lines('warnings')});
+  }
+  check(
+    'plugin_manifests',
+    message
+      ? {status: 'error', message, plugins}
+      : {status: invalid.length ? 'action' : 'ok', plugins, invalid, warnings}
+  );
+}
 
 // --- package.json: files hygiene, exports shape, description/keywords, bin --
 {
@@ -202,16 +260,18 @@ check('ai_docs', {
   const files = pkg.files ?? null;
   const forbidden = files?.filter(entry => FORBIDDEN.includes(entry.replace(/\/$/, ''))) ?? [];
   const missing = files ? ['llms.txt', 'llms-full.txt'].filter(f => !files.includes(f)) : [];
-  check(
-    'pkg_files',
-    files
-      ? {
-          status: forbidden.length || missing.length ? 'action' : 'ok',
-          missing_required: missing,
-          forbidden_present: forbidden
-        }
-      : {status: 'action', reason: 'no files array — tarball contents are implicit'}
-  );
+  if (pkg.private) check('pkg_files', PRIVATE);
+  else if (!files)
+    check('pkg_files', {
+      status: 'action',
+      reason: 'no files array — tarball contents are implicit'
+    });
+  else
+    check('pkg_files', {
+      status: forbidden.length || missing.length ? 'action' : 'ok',
+      missing_required: missing,
+      forbidden_present: forbidden
+    });
 
   const flagged = [];
   const inspect = (key, value) => {
@@ -250,7 +310,8 @@ check('ai_docs', {
   // (30/35), which is already a bundle slice. invariants-sidecar shipped 0.0.1
   // and 0.1.0 without them precisely because this check looked only at
   // description/keywords; a consumer found it, not the release check.
-  {
+  if (pkg.private) check('pkg_meta', PRIVATE);
+  else {
     const meta = {
       description_present: !!pkg.description,
       keywords_present: !!pkg.keywords?.length,
@@ -283,17 +344,21 @@ check('ai_docs', {
 {
   if (!exists('LICENSE')) check('license_year', {status: 'action', reason: 'no LICENSE file'});
   else {
-    const line =
-      readFileSync(path.join(root, 'LICENSE'), 'utf8')
-        .split(/\r?\n/)
-        .find(l => /copyright/i.test(l)) ?? '';
-    const years = [...line.matchAll(/\d{4}/g)].map(m => +m[0]);
-    const covered = years.length > 0 && Math.max(...years) >= new Date().getFullYear();
-    check('license_year', {
-      status: covered ? 'ok' : 'action',
-      line: line.trim(),
-      spdx: pkg.license ?? null
-    });
+    const text = readFileSync(path.join(root, 'LICENSE'), 'utf8');
+    const spdx = pkg.license ?? null;
+    // A holder's line, never the terms' own words on copyright, nor Apache-2.0's blank for one.
+    const line = text.split(/\r?\n/).find(l => /^\W*Copyright\b(?!\s*\[yyyy\])/.test(l));
+    if (line) {
+      const years = [...line.matchAll(/\d{4}/g)].map(m => +m[0]);
+      const covered = years.length > 0 && Math.max(...years) >= new Date().getFullYear();
+      check('license_year', {status: covered ? 'ok' : 'action', line: line.trim(), spdx});
+    } else if (/above copyright notice/i.test(text))
+      check('license_year', {
+        status: 'action',
+        reason: 'no copyright notice above the terms',
+        spdx
+      });
+    else check('license_year', {status: 'skip', reason: 'no copyright line in LICENSE', spdx});
   }
 }
 
@@ -674,9 +739,8 @@ const notesFor = version => {
     const added = [...plus].filter(name => !minus.has(name));
     const changed = [...plus].filter(name => minus.has(name));
     const removed = [...minus].filter(name => !plus.has(name));
-    // With no version in package.json (a plugin's lives in its manifest) there are no notes to find.
-    const notes =
-      pkg.version === undefined || tag.endsWith(pkg.version) ? new Set() : notesFor(pkg.version);
+    // With no version, as a marketplace of several plugins has none, there are no notes to find.
+    const notes = version === undefined || tag.endsWith(version) ? new Set() : notesFor(version);
     const unmentioned = [...plus].filter(name => !notes.has(name));
     const fixes = [];
     const log = run('git', ['log', '--format=%h%x09%s', `${tag}..HEAD`, '--', ...TYPE_PATHS]).out;
@@ -790,7 +854,8 @@ const wikiCode = text => {
 }
 
 // --- tarball contents (npm pack --dry-run is the ground truth) --------------
-{
+if (pkg.private) check('tarball', PRIVATE);
+else {
   const pack = run('npm', ['pack', '--dry-run', '--json']);
   let files = null;
   try {

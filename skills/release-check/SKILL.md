@@ -92,7 +92,7 @@ cutting the first one early.
 ~/.claude/skills/release-check/release-digest.mjs        # from the project root
 ```
 
-One JSON report, 20 checks, each `ok | action | skip | error`; exit 1 when
+One JSON report, each check `ok | action | skip | error`; exit 1 when
 anything needs attention (run it solo or `|| true` in parallel Bash batches).
 `--no-network` skips the `npm outdated` registry call and the read of CI's runs
 and lists both under `summary.unchecked`, so an offline digest is never clean:
@@ -116,6 +116,14 @@ names (`wiki_paths`), and the
 files absent — see [[topics/tarball-ai-docs-convention]] and
 [[topics/full-path-imports-for-runtime-portability]] for the rules the
 `pkg_files` / `pkg_exports` checks encode).
+
+What the repository is decides what applies. A `private` package skips
+`pkg_files`, `pkg_meta`, and `tarball`, since npm never publishes it. A
+repository with a Claude Code marketplace (`.claude-plugin/marketplace.json`)
+gets `plugin_manifests`: `claude plugin validate` on the marketplace's manifest
+and on each plugin kept in the repository. When its package has no version, a
+lone plugin's is the release's; when its package is private, `AGENTS.md` is the
+only AI doc it needs.
 
 The digest is itself read-only — it probes and reports, so running it costs
 nothing but time.

@@ -1103,3 +1103,182 @@ test('a long list is cut, and the count still says all of it', t => {
   assert.equal(w.unresolved.length, 30);
   assert.equal(w.paths_read, 50);
 });
+
+// What a repository is decides which checks can apply to it: npm never publishes a private package,
+// and a plugin marketplace ships plugins. `claude` is a stand-in on PATH, as `gh` is above.
+const MARKETPLACE = '.claude-plugin/marketplace.json';
+const manifestOf = dir => `${dir}/.claude-plugin/plugin.json`;
+const VALID = {success: true, manifest: {errors: [], warnings: []}};
+
+const shipRepo = (
+  t,
+  {pkg = {name: 'plugins', private: true}, plugins = null, reports = {}} = {}
+) => {
+  const r = repo(t);
+  const bin = mkdtempSync(path.join(tmpdir(), 'release-digest-bin-'));
+  t.after(() => rmSync(bin, {recursive: true, force: true}));
+  const stub = (name, body) =>
+    writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, {mode: 0o755});
+  const answers = Object.entries(reports)
+    .map(([file, report]) => `'${file}') echo '${JSON.stringify(report)}';;`)
+    .join(' ');
+  stub('claude', `case "$4" in ${answers} *) echo '${JSON.stringify(VALID)}';; esac`);
+  stub('npm', `echo '[{"files":[]}]'`);
+  r.write('package.json', JSON.stringify(pkg));
+  if (plugins) {
+    r.write(MARKETPLACE, JSON.stringify({name: 'm', plugins}));
+    for (const {name, source} of plugins)
+      if (typeof source === 'string')
+        r.write(manifestOf(path.posix.normalize(source)), JSON.stringify({name, version: '0.8.0'}));
+  }
+  const digest = () => {
+    const out = spawnSync('node', [DIGEST, r.dir, '--no-network'], {
+      encoding: 'utf8',
+      env: {...process.env, PATH: `${bin}:${process.env.PATH}`}
+    });
+    assert.equal(out.stderr, '');
+    return JSON.parse(out.stdout);
+  };
+  return {...r, stub, digest};
+};
+
+const ONE = [{name: 'p', source: './plugins/p'}];
+const NPM_CHECKS = ['pkg_files', 'pkg_meta', 'tarball'];
+
+test('a private package is asked for nothing npm would publish, with a version or without', t => {
+  for (const pkg of [
+    {name: 'a', private: true},
+    {name: 'a', private: true, version: '1.0.0'}
+  ]) {
+    const {checks} = shipRepo(t, {pkg}).digest();
+    for (const name of NPM_CHECKS) {
+      assert.equal(checks[name].status, 'skip', name);
+      assert.match(checks[name].reason, /private/, name);
+    }
+  }
+});
+
+test('a package npm publishes is still asked for all of it', t => {
+  const {checks} = shipRepo(t, {pkg: {name: 'a', version: '1.0.0'}}).digest();
+  for (const name of NPM_CHECKS) assert.equal(checks[name].status, 'action', name);
+});
+
+test('a plugin marketplace needs AGENTS.md alone of the AI docs', t => {
+  const r = shipRepo(t, {plugins: ONE});
+  assert.equal(r.digest().checks.ai_docs.status, 'action');
+  r.write('AGENTS.md');
+  const {ai_docs} = r.digest().checks;
+  assert.equal(ai_docs.status, 'ok');
+  assert.deepEqual(ai_docs.required, ['AGENTS.md']);
+});
+
+test('a private project with no marketplace, and a marketplace npm publishes too, need them all', t => {
+  for (const options of [{}, {pkg: {name: 'a', version: '1.0.0'}, plugins: ONE}]) {
+    const r = shipRepo(t, options);
+    r.write('AGENTS.md');
+    assert.equal(r.digest().checks.ai_docs.status, 'action');
+  }
+});
+
+test("a lone plugin's version is the release's, and finds its notes", t => {
+  const r = shipRepo(t, {plugins: ONE});
+  r.git('add', '-A');
+  r.git('commit', '-qm', 'plugin');
+  r.git('tag', '0.7.0');
+  r.write(
+    'src/a.d.ts',
+    'export declare function noted(): void;\nexport declare function unsaid(): void;\n'
+  );
+  r.write('README.md', '## Release history\n\n- 0.8.0 _Added `noted()`._\n');
+  r.git('add', '-A');
+  r.git('commit', '-qm', 'surface');
+  const d = r.digest();
+  assert.equal(d.version, '0.8.0');
+  assert.deepEqual(d.checks.type_surface.unmentioned, ['unsaid']);
+});
+
+test('two plugins give the release no version of their own', t => {
+  const d = shipRepo(t, {plugins: [...ONE, {name: 'q', source: './plugins/q'}]}).digest();
+  assert.equal(d.version, undefined);
+  assert.deepEqual(
+    d.checks.plugin_manifests.plugins.map(({name, version}) => [name, version]),
+    [
+      ['p', '0.8.0'],
+      ['q', '0.8.0']
+    ]
+  );
+});
+
+test("a package's own version is the release's, whatever its plugin says", t => {
+  const d = shipRepo(t, {pkg: {name: 'a', version: '3.0.0'}, plugins: ONE}).digest();
+  assert.equal(d.version, '3.0.0');
+});
+
+test('valid manifests pass, and a repository with no marketplace skips the check', t => {
+  assert.equal(shipRepo(t, {plugins: ONE}).digest().checks.plugin_manifests.status, 'ok');
+  assert.equal(shipRepo(t).digest().checks.plugin_manifests.status, 'skip');
+});
+
+test("the marketplace's manifest and each plugin's are validated, and a failure is named", t => {
+  const bad = {
+    success: false,
+    manifest: {errors: [{path: 'hooks', message: 'Invalid'}], warnings: []}
+  };
+  for (const file of [MARKETPLACE, manifestOf('plugins/p')]) {
+    const {plugin_manifests} = shipRepo(t, {plugins: ONE, reports: {[file]: bad}}).digest().checks;
+    assert.equal(plugin_manifests.status, 'action', file);
+    assert.deepEqual(plugin_manifests.invalid, [{file, errors: ['hooks: Invalid']}]);
+  }
+});
+
+test('a plugin kept in another repository is not read here', t => {
+  const elsewhere = {name: 'r', source: {source: 'github', repo: 'o/r'}};
+  const d = shipRepo(t, {plugins: [...ONE, elsewhere]}).digest();
+  assert.deepEqual(
+    d.checks.plugin_manifests.plugins.map(({name}) => name),
+    ['p']
+  );
+  assert.equal(d.version, '0.8.0');
+});
+
+test('a manifest that is missing or does not parse is for the validator to name, never a crash', t => {
+  const r = shipRepo(t, {plugins: ONE});
+  r.write(manifestOf('plugins/p'), '{bad');
+  assert.equal(r.digest().version, undefined);
+  r.write(MARKETPLACE, '{bad');
+  assert.deepEqual(r.digest().checks.plugin_manifests.plugins, []);
+});
+
+test('a `claude` that answers nothing is an error, never a pass', t => {
+  const r = shipRepo(t, {plugins: ONE});
+  r.stub('claude', `echo 'claude: not found' >&2; exit 127`);
+  const {plugin_manifests} = r.digest().checks;
+  assert.equal(plugin_manifests.status, 'error');
+  assert.match(plugin_manifests.message, /not found/);
+});
+
+const YEAR = new Date().getFullYear();
+const BSD = 'Redistributions must retain the above copyright notice.\n';
+const licenseOf = (t, text) => {
+  const r = shipRepo(t);
+  r.write('LICENSE', text);
+  return r.digest().checks.license_year;
+};
+
+test("a license with no copyright line of its own is skipped, its template's blank included", t => {
+  const apache = '"Licensor" shall mean the copyright owner.\n  copyright license to reproduce\n';
+  for (const text of [apache, `${apache}   Copyright [yyyy] [name of copyright owner]\n`])
+    assert.equal(licenseOf(t, text).status, 'skip');
+});
+
+test('a copyright line is read for its year, wherever it stands', t => {
+  const apache = '"Licensor" shall mean the copyright owner.\n';
+  assert.equal(licenseOf(t, `Copyright (c) 2005-${YEAR}, A B\n${BSD}`).status, 'ok');
+  assert.equal(licenseOf(t, `${apache}   Copyright ${YEAR} A B\n`).status, 'ok');
+  assert.equal(licenseOf(t, `${apache}   Copyright ${YEAR - 1} A B\n`).status, 'action');
+  assert.equal(licenseOf(t, `Copyright (c) A B\n${BSD}`).status, 'action');
+});
+
+test('a license that speaks of the notice above it, with none there, is an action', t => {
+  assert.equal(licenseOf(t, BSD).status, 'action');
+});

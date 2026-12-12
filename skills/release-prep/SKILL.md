@@ -71,7 +71,10 @@ changes."*)
 
 ## Step 2 — Version bump
 
-Bump `version` in `package.json` per the tier the check picked.
+Bump `version` in `package.json` per the tier the check picked. A plugin
+repository keeps it in its plugins' manifests instead: bump each one the digest's
+`plugin_manifests` lists, and every other harness's copy
+(`git grep -n '"version": "<the old version>"'`).
 
 ## Step 3 — Release history (two-tier) + version-tied docs
 
