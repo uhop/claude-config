@@ -115,7 +115,7 @@ const version = pkg.version ?? (plugins.length === 1 ? plugins[0].version : unde
 const digest = {
   project: pkg.name,
   version,
-  generated_at: new Date().toISOString(),
+  generatedAt: new Date().toISOString(),
   checks: {}
 };
 const check = (name, value) => (digest.checks[name] = value);
@@ -138,11 +138,11 @@ const check = (name, value) => (digest.checks[name] = value);
   const dirty = run('git', ['status', '--porcelain', ...scope]).out !== '';
   check('git', {
     status: 'ok',
-    last_tag: lastTag,
-    tag_is_bare_semver: lastTag === null || /^(?:[a-z0-9-]+-)?\d+\.\d+\.\d+$/.test(lastTag),
-    commits_since: commits.slice(0, 50),
-    commit_count: commits.length,
-    working_tree_dirty: dirty
+    lastTag: lastTag,
+    tagIsBareSemver: lastTag === null || /^(?:[a-z0-9-]+-)?\d+\.\d+\.\d+$/.test(lastTag),
+    commitsSince: commits.slice(0, 50),
+    commitCount: commits.length,
+    workingTreeDirty: dirty
   });
 }
 
@@ -174,11 +174,11 @@ const check = (name, value) => (digest.checks[name] = value);
       const orphans = [...dts].filter(d => !js.includes(d.replace(/\.d\.ts$/, '.js')));
       check('sidecars', {
         status: missingSidecar.length || missingDirective.length ? 'action' : 'ok',
-        js_files: js.length,
+        jsFiles: js.length,
         paired: js.length - missingSidecar.length,
-        missing_sidecar: missingSidecar,
-        missing_directive: missingDirective,
-        orphan_dts: orphans
+        missingSidecar: missingSidecar,
+        missingDirective: missingDirective,
+        orphanDts: orphans
       });
     }
   }
@@ -205,7 +205,7 @@ const check = (name, value) => (digest.checks[name] = value);
         found.push(`.claude/commands/${file} (copy of promoted global skill)`);
     }
   }
-  check('retired_artifacts', {status: found.length ? 'action' : 'ok', found});
+  check('retiredArtifacts', {status: found.length ? 'action' : 'ok', found});
 }
 
 // --- ai-docs presence (currency stays judgment — see /ai-docs-update) -------
@@ -213,7 +213,7 @@ const check = (name, value) => (digest.checks[name] = value);
   // llms.txt is an API reference for a downstream project, and a private one has none.
   const required = pkg.private ? ['AGENTS.md'] : ['llms.txt', 'llms-full.txt', 'AGENTS.md'];
   const docs = ['llms.txt', 'llms-full.txt', 'AGENTS.md', 'ARCHITECTURE.md', 'CLAUDE.md'];
-  check('ai_docs', {
+  check('aiDocs', {
     status: required.every(exists) ? 'ok' : 'action',
     required,
     present: docs.filter(exists),
@@ -223,7 +223,7 @@ const check = (name, value) => (digest.checks[name] = value);
 
 // --- plugin manifests, as Claude Code's own validator reads them ------------
 // The marketplace's validation passes over a plugin with no manifest, so each is named.
-if (!isMarketplace) check('plugin_manifests', {status: 'skip', reason: 'no plugin marketplace'});
+if (!isMarketplace) check('pluginManifests', {status: 'skip', reason: 'no plugin marketplace'});
 else {
   const invalid = [],
     warnings = [];
@@ -244,7 +244,7 @@ else {
     if (lines('warnings').length) warnings.push({file, warnings: lines('warnings')});
   }
   check(
-    'plugin_manifests',
+    'pluginManifests',
     message
       ? {status: 'error', message, plugins}
       : {status: invalid.length ? 'action' : 'ok', plugins, invalid, warnings}
@@ -268,17 +268,17 @@ else {
   const files = pkg.files ?? null;
   const forbidden = files?.filter(entry => FORBIDDEN.includes(entry.replace(/\/$/, ''))) ?? [];
   const missing = files ? ['llms.txt', 'llms-full.txt'].filter(f => !files.includes(f)) : [];
-  if (pkg.private) check('pkg_files', PRIVATE);
+  if (pkg.private) check('pkgFiles', PRIVATE);
   else if (!files)
-    check('pkg_files', {
+    check('pkgFiles', {
       status: 'action',
       reason: 'no files array — tarball contents are implicit'
     });
   else
-    check('pkg_files', {
+    check('pkgFiles', {
       status: forbidden.length || missing.length ? 'action' : 'ok',
-      missing_required: missing,
-      forbidden_present: forbidden
+      missingRequired: missing,
+      forbiddenPresent: forbidden
     });
 
   const flagged = [];
@@ -305,7 +305,7 @@ else {
   };
   if (pkg.exports) for (const [key, value] of Object.entries(pkg.exports)) inspect(key, value);
   check(
-    'pkg_exports',
+    'pkgExports',
     pkg.exports
       ? {status: flagged.length ? 'action' : 'ok', flagged}
       : {status: 'skip', reason: 'no exports map'}
@@ -314,20 +314,20 @@ else {
   // repository / homepage / bugs are what npm renders as the links back to the
   // project; without repository the package page has no source link at all, and
   // npm provenance has nothing to attest against.
-  if (pkg.private) check('pkg_meta', PRIVATE);
+  if (pkg.private) check('pkgMeta', PRIVATE);
   else {
     const meta = {
-      description_present: !!pkg.description,
-      keywords_present: !!pkg.keywords?.length,
-      repository_present: !!pkg.repository,
-      homepage_present: !!pkg.homepage,
-      bugs_present: !!pkg.bugs,
-      funding_present: !!pkg.funding
+      descriptionPresent: !!pkg.description,
+      keywordsPresent: !!pkg.keywords?.length,
+      repositoryPresent: !!pkg.repository,
+      homepagePresent: !!pkg.homepage,
+      bugsPresent: !!pkg.bugs,
+      fundingPresent: !!pkg.funding
     };
     const absent = Object.entries(meta)
       .filter(([, present]) => !present)
-      .map(([key]) => key.replace(/_present$/, ''));
-    check('pkg_meta', {status: absent.length ? 'action' : 'ok', ...meta, absent});
+      .map(([key]) => key.replace(/Present$/, ''));
+    check('pkgMeta', {status: absent.length ? 'action' : 'ok', ...meta, absent});
   }
 
   const bins = typeof pkg.bin === 'string' ? {[pkg.name]: pkg.bin} : (pkg.bin ?? {});
@@ -337,7 +337,7 @@ else {
     return {target, mode, executable: mode === '100755'};
   });
   check(
-    'bin_modes',
+    'binModes',
     Object.keys(bins).length
       ? {status: 'ok', note: 'tidy, not load-bearing — npm sets the bit on install', targets: modes}
       : {status: 'skip', reason: 'no bin'}
@@ -348,7 +348,7 @@ else {
 {
   if (!exists('LICENSE'))
     check(
-      'license_year',
+      'licenseYear',
       pkg.private && pkg.license === 'UNLICENSED'
         ? {status: 'skip', reason: 'private and UNLICENSED: no LICENSE to ask for'}
         : {status: 'action', reason: 'no LICENSE file'}
@@ -361,14 +361,14 @@ else {
     if (line) {
       const years = [...line.matchAll(/\d{4}/g)].map(m => +m[0]);
       const covered = years.length > 0 && Math.max(...years) >= new Date().getFullYear();
-      check('license_year', {status: covered ? 'ok' : 'action', line: line.trim(), spdx});
+      check('licenseYear', {status: covered ? 'ok' : 'action', line: line.trim(), spdx});
     } else if (/above copyright notice/i.test(text))
-      check('license_year', {
+      check('licenseYear', {
         status: 'action',
         reason: 'no copyright notice above the terms',
         spdx
       });
-    else check('license_year', {status: 'skip', reason: 'no copyright line in LICENSE', spdx});
+    else check('licenseYear', {status: 'skip', reason: 'no copyright line in LICENSE', spdx});
   }
 }
 
@@ -376,29 +376,28 @@ else {
 {
   const wikiDir = ['wiki', 'external_wiki'].find(exists) ?? null;
   const readme = exists('README.md') ? readFileSync(path.join(root, 'README.md'), 'utf8') : '';
-  check('release_notes', {
+  check('releaseNotes', {
     status: 'ok',
-    readme_release_section: /^#{1,3}\s.*release/im.test(readme),
-    wiki_dir: wikiDir,
-    wiki_release_notes: wikiDir ? exists(`${wikiDir}/Release-notes.md`) : false
+    readmeReleaseSection: /^#{1,3}\s.*release/im.test(readme),
+    wikiDir: wikiDir,
+    wikiReleaseNotes: wikiDir ? exists(`${wikiDir}/Release-notes.md`) : false
   });
-  if (!wikiDir) check('wiki_search_index', {status: 'skip', reason: 'no wiki'});
+  if (!wikiDir) check('wikiSearchIndex', {status: 'skip', reason: 'no wiki'});
   else if (!exists(`${wikiDir}/search-index.json`))
-    check('wiki_search_index', {status: 'skip', reason: 'no search-index.json'});
+    check('wikiSearchIndex', {status: 'skip', reason: 'no search-index.json'});
   else {
     // A rebuild compared, never file times: a checkout writes its files in an order of its own.
     const env = noNetwork ? {...process.env, npm_config_offline: 'true'} : process.env;
     const index = run(WIKI_INDEX, ['--check', wikiDir], {env});
     const message = index.err?.split(/\r?\n/).at(-1);
-    if (index.ok) check('wiki_search_index', {status: 'ok'});
+    if (index.ok) check('wikiSearchIndex', {status: 'ok'});
     else if (index.status === 3)
-      check('wiki_search_index', {
+      check('wikiSearchIndex', {
         status: 'action',
         note: `regenerate: ~/.claude/skills/wiki-index/wiki-index.sh ${wikiDir}`
       });
-    else if (noNetwork)
-      check('wiki_search_index', {status: 'skip', reason: '--no-network', message});
-    else check('wiki_search_index', {status: 'error', message});
+    else if (noNetwork) check('wikiSearchIndex', {status: 'skip', reason: '--no-network', message});
+    else check('wikiSearchIndex', {status: 'error', message});
   }
 }
 
@@ -406,8 +405,8 @@ else {
 //
 // Two independent staleness mechanisms, both reported here (see Program Clerk's
 // topics/dep-version-freshness):
-//   installed_behind      — npm outdated's whole remit: the resolved tree lags.
-//   declared_floor_behind — the manifest range's floor lags while the install
+//   installedBehind      — npm outdated's whole remit: the resolved tree lags.
+//   declaredFloorBehind — the manifest range's floor lags while the install
 //                           is already current. npm outdated compares INSTALLED
 //                           against the registry and never looks at the declared
 //                           range, so this class is invisible to it.
@@ -415,7 +414,7 @@ else {
 // a package exactly when current === wanted === latest, so for anything it did
 // not report, latest is the installed version.
 {
-  if (noNetwork) check('deps_outdated', {status: 'skip', reason: '--no-network'});
+  if (noNetwork) check('depsOutdated', {status: 'skip', reason: '--no-network'});
   else {
     const outdated = run('npm', ['outdated', '--json']);
     let parsed = null;
@@ -423,7 +422,7 @@ else {
       parsed = JSON.parse(outdated.out || '{}');
     } catch {}
     if (parsed === null)
-      check('deps_outdated', {
+      check('depsOutdated', {
         status: 'error',
         message: outdated.err?.slice(0, 300) ?? 'unparseable npm outdated output'
       });
@@ -438,7 +437,7 @@ else {
         latest: info.latest,
         dev: dev.has(name),
         major: info.latest?.split('.')[0] !== info.current?.split('.')[0],
-        reason: 'installed_behind'
+        reason: 'installedBehind'
       }));
 
       // Only the range forms the fleet actually writes. Anything else — a URL,
@@ -463,11 +462,11 @@ else {
           latest: installed,
           dev: dev.has(name),
           major: installed.split('.')[0] !== floor.split('.')[0],
-          reason: 'declared_floor_behind'
+          reason: 'declaredFloorBehind'
         });
       }
 
-      check('deps_outdated', {status: items.length ? 'action' : 'ok', count: items.length, items});
+      check('depsOutdated', {status: items.length ? 'action' : 'ok', count: items.length, items});
     }
   }
 }
@@ -484,9 +483,9 @@ else {
       rootVersion === pkg.version && (selfVersion === undefined || selfVersion === pkg.version);
     check('lockfile', {
       status: inSync ? 'ok' : 'action',
-      pkg_version: pkg.version,
-      lock_version: rootVersion,
-      lock_self_version: selfVersion ?? null
+      pkgVersion: pkg.version,
+      lockVersion: rootVersion,
+      lockSelfVersion: selfVersion ?? null
     });
   }
 }
@@ -494,7 +493,7 @@ else {
 // --- test matrix: which gates exist (running them stays with the agent) -----
 {
   const scripts = Object.keys(pkg.scripts ?? {});
-  check('test_matrix', {
+  check('testMatrix', {
     status: scripts.includes('test') ? 'ok' : 'action',
     gates: ['test', 'test:bun', 'test:deno', 'test:browser', 'ts-check', 'js-check', 'lint'].filter(
       s => scripts.includes(s)
@@ -588,9 +587,9 @@ const readRuns = sha => {
       conclusion,
       url
     })),
-    not_green: notGreen,
+    notGreen: notGreen,
     pending: runs.some(item => item.status !== 'completed'),
-    no_runs: runs.length === 0
+    noRuns: runs.length === 0
   };
 };
 
@@ -608,21 +607,21 @@ const readRuns = sha => {
       const on = readOn(readFileSync(path.join(dir, file), 'utf8'));
       return {
         file,
-        on_push: pushFires(on.push, branch),
-        path_filter: Boolean(on.push?.paths || on.push?.['paths-ignore']),
+        onPush: pushFires(on.push, branch),
+        pathFilter: Boolean(on.push?.paths || on.push?.['paths-ignore']),
         dispatch: 'workflow_dispatch' in on
       };
     });
-    const fired = workflows.filter(workflow => workflow.on_push);
+    const fired = workflows.filter(workflow => workflow.onPush);
     const ci = {
       repo,
       branch,
       workflows,
-      wait_commands: fired.map(
+      waitCommands: fired.map(
         ({file}) =>
           `gh run watch --exit-status --repo ${repo} "$(gh run list --repo ${repo} --commit "$(git rev-parse HEAD)" --workflow ${file} --json databaseId --jq '.[0].databaseId')"`
       ),
-      dispatch_commands: workflows
+      dispatchCommands: workflows
         .filter(workflow => workflow.dispatch)
         .map(({file}) => `gh workflow run ${file} --repo ${repo} --ref ${branch}`),
       head: null
@@ -635,9 +634,9 @@ const readRuns = sha => {
       if (read.message) check('ci', {status: 'error', message: read.message, ...ci});
       else {
         const unpushed = Number(run('git', ['rev-list', '--count', '@{u}..HEAD']).out);
-        const missing = read.no_runs && fired.length > 0;
+        const missing = read.noRuns && fired.length > 0;
         check('ci', {
-          status: read.not_green.length || missing ? 'action' : 'ok',
+          status: read.notGreen.length || missing ? 'action' : 'ok',
           ...ci,
           head: {sha: upstream.out, unpushed, ...read}
         });
@@ -710,8 +709,8 @@ const groupByFile = lines => {
   for (const line of lines) files.set(line.file, [...(files.get(line.file) ?? []), line]);
   return [...files].map(([file, changed]) => ({
     file,
-    removed_count: changed.filter(({added}) => !added).length,
-    added_count: changed.filter(({added}) => added).length,
+    removedCount: changed.filter(({added}) => !added).length,
+    addedCount: changed.filter(({added}) => added).length,
     lines: changed.slice(0, 20).map(({added, text}) => `${added ? '+' : '-'} ${text.slice(0, 200)}`)
   }));
 };
@@ -769,11 +768,11 @@ const notesFor = version => {
 };
 
 {
-  const tag = digest.checks.git.last_tag;
+  const tag = digest.checks.git.lastTag;
   if (!tag) {
-    check('type_surface', {status: 'skip', reason: 'no tag'});
-    check('test_assertions', {status: 'skip', reason: 'no tag'});
-    check('test_setup', {status: 'skip', reason: 'no tag'});
+    check('typeSurface', {status: 'skip', reason: 'no tag'});
+    check('testAssertions', {status: 'skip', reason: 'no tag'});
+    check('testSetup', {status: 'skip', reason: 'no tag'});
   } else {
     const typeLines = changedLines(['diff', ...DIFF_FLAGS, tag, '--', ...TYPE_PATHS]);
     const plus = namesOn(typeLines, true);
@@ -797,7 +796,7 @@ const notesFor = version => {
     const defaults = unmovedLines(typeLines).filter(
       ({text}) => /\bdefaults?\b/i.test(text) && !/^export\b.*\bdefault\b/.test(text)
     );
-    check('type_surface', {
+    check('typeSurface', {
       status: 'ok',
       review: Boolean(unmentioned.length || removed.length || fixes.length || defaults.length),
       added,
@@ -805,7 +804,7 @@ const notesFor = version => {
       removed,
       unmentioned,
       defaults: groupByFile(defaults),
-      fix_commits_adding_surface: fixes
+      fixCommitsAddingSurface: fixes
     });
 
     const testLines = changedLines(['diff', ...DIFF_FLAGS, tag, '--', ...TEST_PATHS]);
@@ -813,11 +812,11 @@ const notesFor = version => {
     const byFile = new Map();
     for (const {file, text} of rewritten.slice(0, 30))
       byFile.set(file, [...(byFile.get(file) ?? []), text]);
-    check('test_assertions', {
+    check('testAssertions', {
       status: 'ok',
       review: rewritten.length > 0,
-      removed_count: rewritten.length,
-      added_count: addedCount,
+      removedCount: rewritten.length,
+      addedCount: addedCount,
       removed: [...byFile].map(([file, lines]) => ({file, lines}))
     });
 
@@ -825,7 +824,7 @@ const notesFor = version => {
     const setup = unmovedLines(testLines).filter(
       ({file, text}) => /\w/.test(text) && !isTestName(file) && loaded.has(withoutSuffix(file))
     );
-    check('test_setup', {
+    check('testSetup', {
       status: 'ok',
       review: setup.length > 0,
       files: groupByFile(setup)
@@ -858,8 +857,8 @@ const wikiCode = text => {
         name => name.endsWith('.md') && !/^(?:release-notes|v\d|.*\d+\.\d+\.x)/i.test(name)
       )
     : [];
-  if (!wiki) check('wiki_paths', {status: 'skip', reason: 'no wiki'});
-  else if (!pages.length) check('wiki_paths', {status: 'skip', reason: 'no wiki pages'});
+  if (!wiki) check('wikiPaths', {status: 'skip', reason: 'no wiki'});
+  else if (!pages.length) check('wikiPaths', {status: 'skip', reason: 'no wiki pages'});
   else {
     const files = run('git', ['ls-files']).out.split(/\r?\n/);
     const tracked = new Set(files);
@@ -897,14 +896,14 @@ const wikiCode = text => {
           });
       }
     }
-    check('wiki_paths', {
+    check('wikiPaths', {
       status: 'ok',
       review: unresolved.length + partial.length > 0,
-      pages_read: pages.length,
-      paths_read: read,
-      unresolved_count: unresolved.length,
+      pagesRead: pages.length,
+      pathsRead: read,
+      unresolvedCount: unresolved.length,
       unresolved: unresolved.slice(0, 30),
-      partial_listings: partial
+      partialListings: partial
     });
   }
 }
@@ -941,21 +940,21 @@ else {
     );
     check('tarball', {
       status: missing.length || forbidden.length ? 'action' : 'ok',
-      file_count: files.length,
-      missing_required: missing,
-      forbidden_present: forbidden,
-      has_src: !existsSync(path.join(root, 'src')) || files.some(f => f.startsWith('src/'))
+      fileCount: files.length,
+      missingRequired: missing,
+      forbiddenPresent: forbidden,
+      hasSrc: !existsSync(path.join(root, 'src')) || files.some(f => f.startsWith('src/'))
     });
   }
 }
 
 // --- project-specific extensions ---------------------------------------------
-check('project_specific', {
+check('projectSpecific', {
   status: 'ok',
-  agents_releasing_section:
+  agentsReleasingSection:
     exists('AGENTS.md') &&
     /^#{1,3}\s.*releasing/im.test(readFileSync(path.join(root, 'AGENTS.md'), 'utf8')),
-  release_check_local: exists('.claude/release-check.local.md')
+  releaseCheckLocal: exists('.claude/release-check.local.md')
 });
 
 const actions = Object.entries(digest.checks).filter(

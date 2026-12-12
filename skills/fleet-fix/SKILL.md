@@ -50,7 +50,7 @@ would drift from the bundle the first time the bundle changes.
 
    `wiki.initialized: false` means the wiki was never checked out on this host, so
    the sheet could read nothing from it: run `git submodule update --init <wiki.dir>`
-   and collect again before judging the wiki slices. `wiki.search_index_current: null`
+   and collect again before judging the wiki slices. `wiki.searchIndexCurrent: null`
    means the index could not be checked, as with no builder in npm's cache: run
    `~/.claude/skills/wiki-index/wiki-index.sh --check <wiki.dir>` with a network before
    judging it. `pkg.present: false` means no `package.json`, so the slices that need one

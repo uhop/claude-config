@@ -21,7 +21,7 @@
 // delivers it — so a shell with one is done whether or not the agent ever
 // read it. Kill detection accepts both `TaskStop(task_id|shell_id)`
 // (modern) and `KillShell(shell_id)` (legacy). A shell with neither is `live`,
-// and that is the only status a done-claim may not carry. `launched_this_turn`
+// and that is the only status a done-claim may not carry. `launchedThisTurn`
 // in the JSON says the shell started after the turn's own input, which the Stop
 // hook leaves alone.
 //
@@ -173,14 +173,14 @@ for (const sessionPath of sessionPaths) {
         if (b?.type !== 'tool_use') continue;
         if (b.name === 'Bash' || b.name === 'Agent' || b.name === 'Task') {
           bashByUseId.set(b.id, {
-            tool_use_id: b.id,
+            toolUseId: b.id,
             kind: b.name === 'Bash' ? 'shell' : 'agent',
             command: b.input?.command ?? '',
             description: b.input?.description ?? '',
-            agent_type: b.name === 'Bash' ? null : (b.input?.subagent_type ?? null),
-            started_iso: row.timestamp ?? null,
+            agentType: b.name === 'Bash' ? null : (b.input?.subagent_type ?? null),
+            startedIso: row.timestamp ?? null,
             line: lineNo,
-            shell_id: null
+            shellId: null
           });
         } else if (
           (b.name === 'TaskStop' || b.name === 'KillShell') &&
@@ -217,13 +217,13 @@ for (const sessionPath of sessionPaths) {
       const id = /^Async agent launched/.test(text)
         ? /agentId:\s*([A-Za-z0-9_-]+)/.exec(text)?.[1]
         : null;
-      if (id) entry.shell_id = id;
+      if (id) entry.shellId = id;
       continue;
     }
 
     const bgId = row.toolUseResult?.backgroundTaskId;
     if (bgId) {
-      entry.shell_id = bgId;
+      entry.shellId = bgId;
       continue;
     }
 
@@ -245,14 +245,14 @@ for (const sessionPath of sessionPaths) {
     // backgrounding. Embedded matches risk misclassifying a foreground call
     // whose output happens to mention a shell-id-shaped token.
     const m = /^Command running in background with ID:\s*([A-Za-z0-9_-]+)/.exec(body);
-    if (m) entry.shell_id = m[1];
+    if (m) entry.shellId = m[1];
   }
 
-  let shells = [...bashByUseId.values()].filter(e => e.shell_id);
+  let shells = [...bashByUseId.values()].filter(e => e.shellId);
   for (const sh of shells) {
-    sh.launched_this_turn = sh.line > turnStart;
-    const note = notified.get(sh.shell_id);
-    if (killedIds.has(sh.shell_id)) {
+    sh.launchedThisTurn = sh.line > turnStart;
+    const note = notified.get(sh.shellId);
+    if (killedIds.has(sh.shellId)) {
       sh.status = 'killed';
       sh.live = false;
     } else if (note) {
@@ -287,8 +287,8 @@ if (AS_JSON) {
     for (const sh of shells) {
       const cmd = sh.command.replace(/\s+/g, ' ');
       const cmdPreview = cmd.length > 120 ? cmd.slice(0, 119) + '…' : cmd;
-      console.log(`  - shell_id: ${sh.shell_id ?? '(not captured)'}    status: ${sh.status}`);
-      if (sh.started_iso) console.log(`    started:  ${sh.started_iso}`);
+      console.log(`  - shell_id: ${sh.shellId ?? '(not captured)'}    status: ${sh.status}`);
+      if (sh.startedIso) console.log(`    started:  ${sh.startedIso}`);
       if (sh.description) console.log(`    desc:     ${sh.description}`);
       console.log(`    cmd:      ${cmdPreview}`);
       console.log();

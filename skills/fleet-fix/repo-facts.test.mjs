@@ -63,15 +63,15 @@ test('a repository with no package.json gets the whole sheet', t => {
 
   const facts = factsOf(repo);
   assert.deepEqual(facts.pkg, {present: false});
-  assert.equal(facts.context.owner_repo, 'o/r');
+  assert.equal(facts.context.ownerRepo, 'o/r');
   assert.equal(facts.context.name, null);
   assert.ok(facts.files.present.includes('README.md'));
   assert.ok(facts.files.absent.includes('AGENTS.md'));
   assert.deepEqual(facts.dependabot.ecosystems, ['github-actions']);
-  assert.equal(facts.license_file.present, false);
+  assert.equal(facts.licenseFile.present, false);
 
   const context = factsOf(repo, '--context');
-  assert.equal(context.owner_repo, 'o/r');
+  assert.equal(context.ownerRepo, 'o/r');
   assert.equal(context.name, null);
 });
 
@@ -106,17 +106,17 @@ test('an uninitialized wiki submodule reads as unknown, not as an empty wiki', t
   assert.deepEqual(facts.wiki, {dir: 'wiki', initialized: false});
   assert.equal(facts.git.submodules[0].path, 'wiki');
   assert.equal(facts.git.submodules[0].initialized, false);
-  assert.equal(facts.context.wiki_dir, 'wiki');
-  assert.equal(facts.context.wiki_initialized, false);
+  assert.equal(facts.context.wikiDir, 'wiki');
+  assert.equal(facts.context.wikiInitialized, false);
 
   git(clone, 'submodule', 'update', '-q', '--init', 'wiki');
   const after = factsOf(clone);
   assert.equal(after.wiki.initialized, true);
-  assert.equal(after.wiki.home_present, true);
-  assert.equal(after.wiki.home_has_search_section, true);
-  assert.equal(after.wiki.page_count, 2);
+  assert.equal(after.wiki.homePresent, true);
+  assert.equal(after.wiki.homeHasSearchSection, true);
+  assert.equal(after.wiki.pageCount, 2);
   assert.equal(after.git.submodules[0].initialized, true);
-  assert.equal(after.context.wiki_initialized, true);
+  assert.equal(after.context.wikiInitialized, true);
 });
 
 test('a submodule folder removed from the tree still names the wiki', t => {
@@ -143,14 +143,14 @@ test('a wiki folder that is no submodule is read as it stands', t => {
   const repo = repoAt(join(scratch(t), 'repo'), {'wiki/Home.md': '# p\n'});
   const facts = factsOf(repo);
   assert.equal(facts.wiki.initialized, true);
-  assert.equal(facts.wiki.home_present, true);
+  assert.equal(facts.wiki.homePresent, true);
   assert.deepEqual(facts.git.submodules, []);
 });
 
 test('a repository with no wiki says so', t => {
   const repo = repoAt(join(scratch(t), 'repo'), {'README.md': '# r\n'});
   assert.deepEqual(factsOf(repo).wiki, {dir: null});
-  assert.equal(factsOf(repo).context.wiki_initialized, null);
+  assert.equal(factsOf(repo).context.wikiInitialized, null);
 });
 
 test('an index is current, stale, or unknown, by a rebuild and not by file times', t => {
@@ -160,11 +160,31 @@ test('an index is current, stale, or unknown, by a rebuild and not by file times
       encoding: 'utf8',
       env: {...env, ...more}
     });
-    return JSON.parse(result.stdout).wiki.search_index_current;
+    return JSON.parse(result.stdout).wiki.searchIndexCurrent;
   };
   write(join(project, 'wiki/Home.md'), '# Home\n');
   assert.equal(readIndex(), true);
   write(join(project, 'README.md'), '# demo, edited\n');
   assert.equal(readIndex(), false);
   assert.equal(readIndex({NO_CACHE: '1'}), null);
+});
+
+test('the sheet names its facts in camelCase', t => {
+  const repo = repoAt(join(scratch(t), 'repo'), {
+    'package.json': JSON.stringify({
+      name: 'p',
+      version: '1.2.3',
+      bin: './a.js',
+      dependencies: {a: '1'},
+      devDependencies: {b: '1'}
+    }),
+    'a.js': 'x\n',
+    'README.md': '# p\n',
+    LICENSE: 'Copyright 2026\n',
+    'src/a.js': 'x\n',
+    'wiki/Home.md': '# p\n',
+    '.github/dependabot.yml': 'version: 2\n',
+    '.github/workflows/tests.yml': 'on: push\npermissions:\n  contents: read\n'
+  });
+  assert.doesNotMatch(JSON.stringify(factsOf(repo)), /"[^"]*_[^"]*":/);
 });

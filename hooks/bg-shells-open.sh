@@ -56,7 +56,7 @@ lister="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../skills/bg-shells/bg-s
 [[ -f "$lister" ]] || exit 0
 
 live=$(node "$lister" --json --live --session="$transcript" 2>/dev/null |
-  jq -r '.[].shells[] | "\(.shell_id)\t\(.launched_this_turn)\t\(.command | test("^\\s*(command\\s+)?sleep\\s+[0-9]"))\t\(if .description == "" then .command else .description end)\t\(if .kind == "agent" and ((.agent_type // "") | IN("design-reader", "program-clerk:sweep")) then "agent-quick" else .kind // "shell" end)"' 2>/dev/null) || exit 0
+  jq -r '.[].shells[] | "\(.shellId)\t\(.launchedThisTurn)\t\(.command | test("^\\s*(command\\s+)?sleep\\s+[0-9]"))\t\(if .description == "" then .command else .description end)\t\(if .kind == "agent" and ((.agentType // "") | IN("design-reader", "program-clerk:sweep")) then "agent-quick" else .kind // "shell" end)"' 2>/dev/null) || exit 0
 [[ -n "$live" ]] || exit 0
 
 state_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-bg-shells"

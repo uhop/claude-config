@@ -78,11 +78,11 @@ const wikiInitialized =
 const context = {
   name: pkg.name ?? null,
   version: pkg.version ?? null,
-  owner_repo: ownerRepo,
-  repo_url_raw: rawRepoUrl ?? null,
-  default_branch: defaultBranch ?? null,
-  wiki_dir: wikiDir,
-  wiki_initialized: wikiInitialized,
+  ownerRepo: ownerRepo,
+  repoUrlRaw: rawRepoUrl ?? null,
+  defaultBranch: defaultBranch ?? null,
+  wikiDir: wikiDir,
+  wikiInitialized: wikiInitialized,
   license: pkg.license ?? null,
   private: pkg.private ?? false
 };
@@ -91,7 +91,7 @@ if (contextOnly) {
   process.exit(0);
 }
 
-const facts = {generated_at: new Date().toISOString(), root, context};
+const facts = {generatedAt: new Date().toISOString(), root, context};
 
 // --- convention-relevant file inventory ---------------------------------------
 const INVENTORY = [
@@ -117,7 +117,7 @@ const INVENTORY = [
 facts.files = {
   present: INVENTORY.filter(exists),
   absent: INVENTORY.filter(f => !exists(f)),
-  prettierrc_variants: list('.').filter(f => f.startsWith('.prettierrc'))
+  prettierrcVariants: list('.').filter(f => f.startsWith('.prettierrc'))
 };
 
 // --- retired artifacts (probe every item) --------------------------------------
@@ -137,7 +137,7 @@ facts.files = {
   for (const file of list('.claude/commands'))
     if (file.endsWith('.md') && globalSkills.has(file.replace(/\.md$/, '')))
       found.push(`.claude/commands/${file} (copy of promoted global skill)`);
-  facts.retired_artifacts_found = found;
+  facts.retiredArtifactsFound = found;
 }
 
 // --- package.json surfaces ----------------------------------------------------
@@ -149,16 +149,16 @@ else {
     files: pkg.files ?? null,
     exports: pkg.exports ?? null,
     scripts: Object.keys(pkg.scripts ?? {}),
-    description_present: !!pkg.description,
-    keywords_count: pkg.keywords?.length ?? 0,
-    funding_present: !!pkg.funding,
-    llms_fields: ['llms', 'llmsFull'].filter(f => f in pkg),
+    descriptionPresent: !!pkg.description,
+    keywordsCount: pkg.keywords?.length ?? 0,
+    fundingPresent: !!pkg.funding,
+    llmsFields: ['llms', 'llmsFull'].filter(f => f in pkg),
     engines: pkg.engines ?? null,
     dependencies: Object.keys(pkg.dependencies ?? {}),
-    devDependencies_count: Object.keys(pkg.devDependencies ?? {}).length,
-    bin_targets: Object.values(bins).map(target => ({
+    devDependenciesCount: Object.keys(pkg.devDependencies ?? {}).length,
+    binTargets: Object.values(bins).map(target => ({
       target,
-      git_mode: run('git', ['ls-files', '-s', target])?.split(' ')[0] ?? null
+      gitMode: run('git', ['ls-files', '-s', target])?.split(' ')[0] ?? null
     }))
   };
 }
@@ -166,7 +166,7 @@ else {
 // --- src sidecar pairing --------------------------------------------------------
 {
   const srcDir = path.join(root, 'src');
-  if (!existsSync(srcDir)) facts.sidecars = {src_dir: false};
+  if (!existsSync(srcDir)) facts.sidecars = {srcDir: false};
   else {
     const files = [];
     (function walk(dir) {
@@ -189,19 +189,19 @@ else {
     );
     const jsdocInJs = js.filter(f => /\/\*\*/.test(readFileSync(path.join(root, f), 'utf8')));
     facts.sidecars = {
-      src_dir: true,
-      js_files: js.length,
-      dts_files: dts.size,
-      missing_sidecar: missingSidecar,
-      missing_directive: missingDirective,
-      js_with_jsdoc_blocks: jsdocInJs
+      srcDir: true,
+      jsFiles: js.length,
+      dtsFiles: dts.size,
+      missingSidecar: missingSidecar,
+      missingDirective: missingDirective,
+      jsWithJsdocBlocks: jsdocInJs
     };
   }
 }
 
 // --- git: tags, submodules ------------------------------------------------------
 facts.git = {
-  recent_tags:
+  recentTags:
     run('git', [
       'for-each-ref',
       '--sort=-creatordate',
@@ -221,11 +221,10 @@ facts.workflows = list('.github/workflows')
     const text = read(`.github/workflows/${file}`) ?? '';
     return {
       file,
-      has_workflow_level_permissions: /^permissions:/m.test(text),
-      job_level_permissions: (text.match(/^\s+permissions:/gm) ?? []).length,
-      node_versions: text.match(/node-version[^\n[]*(\[[^\]]*\])/)?.[1] ?? null,
-      pull_request_branches:
-        text.match(/pull_request:\s*\n\s*branches:\s*(\[[^\]]*\])/)?.[1] ?? null
+      hasWorkflowLevelPermissions: /^permissions:/m.test(text),
+      jobLevelPermissions: (text.match(/^\s+permissions:/gm) ?? []).length,
+      nodeVersions: text.match(/node-version[^\n[]*(\[[^\]]*\])/)?.[1] ?? null,
+      pullRequestBranches: text.match(/pull_request:\s*\n\s*branches:\s*(\[[^\]]*\])/)?.[1] ?? null
     };
   });
 
@@ -238,9 +237,9 @@ facts.workflows = list('.github/workflows')
       : {
           present: true,
           ecosystems: [...text.matchAll(/package-ecosystem:\s*["']?([\w-]+)/g)].map(m => m[1]),
-          has_wildcard_groups:
+          hasWildcardGroups:
             /patterns:\s*\n?\s*-?\s*["']\*["']|patterns:\s*\[\s*["']\*["']\s*\]/.test(text),
-          versioning_strategy: text.match(/versioning-strategy:\s*["']?([\w-]+)/)?.[1] ?? null,
+          versioningStrategy: text.match(/versioning-strategy:\s*["']?([\w-]+)/)?.[1] ?? null,
           schedules: [...text.matchAll(/interval:\s*["']?(\w+)/g)].map(m => m[1])
         };
 }
@@ -249,12 +248,12 @@ facts.workflows = list('.github/workflows')
 {
   const text = read('README.md') ?? '';
   facts.readme = {
-    h1_has_shield:
+    h1HasShield:
       /^#\s.*(\[!\[|\!\[)/m.test(text.split(/\r?\n/).slice(0, 5).join('\n')) ||
       /^\[!\[.*badge/m.test(text),
-    npm_shield_referenced: /img\.shields\.io\/npm\/v\//.test(text),
-    has_release_section: /^#{1,3}\s.*release/im.test(text),
-    links_wiki: ownerRepo ? text.includes(`${ownerRepo}/wiki`) : /\/wiki\b/.test(text)
+    npmShieldReferenced: /img\.shields\.io\/npm\/v\//.test(text),
+    hasReleaseSection: /^#{1,3}\s.*release/im.test(text),
+    linksWiki: ownerRepo ? text.includes(`${ownerRepo}/wiki`) : /\/wiki\b/.test(text)
   };
 }
 
@@ -282,35 +281,35 @@ else {
   facts.wiki = {
     dir: wikiDir,
     initialized: true,
-    home_present: home !== '',
-    home_title: home.match(/^#\s+(.+)$/m)?.[1] ?? null,
-    home_has_search_section: /^#{1,2}\s+Search\b/m.test(home),
-    home_has_documentation_section: /^#{1,2}\s+Documentation\b/m.test(home),
-    home_ci_shield: /actions\/workflows\/.*badge\.svg/.test(home),
-    home_npm_shield: /img\.shields\.io\/npm\/v\//.test(home),
-    sidebar_present: exists(`${wikiDir}/_Sidebar.md`),
-    search_index_present: exists(`${wikiDir}/search-index.json`),
-    release_notes_present: exists(`${wikiDir}/Release-notes.md`),
-    page_count: list(wikiDir).filter(f => f.endsWith('.md')).length
+    homePresent: home !== '',
+    homeTitle: home.match(/^#\s+(.+)$/m)?.[1] ?? null,
+    homeHasSearchSection: /^#{1,2}\s+Search\b/m.test(home),
+    homeHasDocumentationSection: /^#{1,2}\s+Documentation\b/m.test(home),
+    homeCiShield: /actions\/workflows\/.*badge\.svg/.test(home),
+    homeNpmShield: /img\.shields\.io\/npm\/v\//.test(home),
+    sidebarPresent: exists(`${wikiDir}/_Sidebar.md`),
+    searchIndexPresent: exists(`${wikiDir}/search-index.json`),
+    releaseNotesPresent: exists(`${wikiDir}/Release-notes.md`),
+    pageCount: list(wikiDir).filter(f => f.endsWith('.md')).length
   };
-  if (facts.wiki.search_index_present) facts.wiki.search_index_current = isIndexCurrent();
+  if (facts.wiki.searchIndexPresent) facts.wiki.searchIndexCurrent = isIndexCurrent();
 }
 
 // --- LICENSE file ------------------------------------------------------------------
 {
   const text = read('LICENSE');
-  facts.license_file =
+  facts.licenseFile =
     text === null
       ? {present: false}
       : {
           present: true,
-          first_line: text.split(/\r?\n/)[0].trim(),
-          copyright_line:
+          firstLine: text.split(/\r?\n/)[0].trim(),
+          copyrightLine:
             text
               .split(/\r?\n/)
               .find(l => /copyright/i.test(l))
               ?.trim() ?? null,
-          line_count: text.split(/\r?\n/).length
+          lineCount: text.split(/\r?\n/).length
         };
 }
 

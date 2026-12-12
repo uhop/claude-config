@@ -41,7 +41,7 @@ const repo = t => {
   return {git, write, commit, digest, dir};
 };
 
-const subjects = g => g.commits_since.map(line => line.replace(/^\S+ /, ''));
+const subjects = g => g.commitsSince.map(line => line.replace(/^\S+ /, ''));
 
 test('a single package reads the whole repository since its nearest tag', t => {
   const {git, commit, digest} = repo(t);
@@ -49,9 +49,9 @@ test('a single package reads the whole repository since its nearest tag', t => {
   commit('a.txt', 'one');
   commit('mcp/b.txt', 'two');
   const g = digest();
-  assert.equal(g.last_tag, '1.0.0');
+  assert.equal(g.lastTag, '1.0.0');
   assert.deepEqual(subjects(g), ['two', 'one']);
-  assert.equal(g.tag_is_bare_semver, true);
+  assert.equal(g.tagIsBareSemver, true);
 });
 
 test('a sub-package reads its own tag and its own directory', t => {
@@ -62,10 +62,10 @@ test('a sub-package reads its own tag and its own directory', t => {
   git('tag', '2.0.0');
   commit('c.txt', 'more server work');
   const g = digest('mcp');
-  assert.equal(g.last_tag, 'mcp-1.0.0');
+  assert.equal(g.lastTag, 'mcp-1.0.0');
   assert.deepEqual(subjects(g), ['adapter work']);
-  assert.equal(g.commit_count, 1);
-  assert.equal(g.tag_is_bare_semver, true);
+  assert.equal(g.commitCount, 1);
+  assert.equal(g.tagIsBareSemver, true);
 });
 
 test("the root package never takes a sub-package's tag", t => {
@@ -75,7 +75,7 @@ test("the root package never takes a sub-package's tag", t => {
   git('tag', 'mcp-1.0.0');
   commit('b.txt', 'two');
   const g = digest();
-  assert.equal(g.last_tag, '2.0.0');
+  assert.equal(g.lastTag, '2.0.0');
   assert.deepEqual(subjects(g), ['two', 'one']);
 });
 
@@ -86,7 +86,7 @@ test("a sub-package never takes a sibling's tag whose name starts like its own",
   git('tag', 'mcp-tools-3.0.0');
   commit('mcp/b.txt', 'two');
   const g = digest('mcp');
-  assert.equal(g.last_tag, 'mcp-1.0.0');
+  assert.equal(g.lastTag, 'mcp-1.0.0');
   assert.deepEqual(subjects(g), ['two', 'one']);
 });
 
@@ -96,17 +96,17 @@ test('a sub-package with no tag of its own reads its whole directory', t => {
   commit('a.txt', 'server work');
   commit('mcp/b.txt', 'adapter work');
   const g = digest('mcp');
-  assert.equal(g.last_tag, null);
+  assert.equal(g.lastTag, null);
   assert.deepEqual(subjects(g), ['adapter work', 'start']);
 });
 
 test('the working tree is dirty only within what the package answers for', t => {
   const {write, digest} = repo(t);
   write('elsewhere.txt');
-  assert.equal(digest('mcp').working_tree_dirty, false);
-  assert.equal(digest().working_tree_dirty, true);
+  assert.equal(digest('mcp').workingTreeDirty, false);
+  assert.equal(digest().workingTreeDirty, true);
   write('mcp/here.txt');
-  assert.equal(digest('mcp').working_tree_dirty, true);
+  assert.equal(digest('mcp').workingTreeDirty, true);
 });
 
 test('a legacy `v` tag is still found, and still flagged', t => {
@@ -114,8 +114,8 @@ test('a legacy `v` tag is still found, and still flagged', t => {
   git('tag', 'v1.0.0');
   commit('a.txt', 'one');
   const g = digest();
-  assert.equal(g.last_tag, 'v1.0.0');
-  assert.equal(g.tag_is_bare_semver, false);
+  assert.equal(g.lastTag, 'v1.0.0');
+  assert.equal(g.tagIsBareSemver, false);
 });
 
 test('a package.json with no version, as a plugin repository has, still gets a digest', t => {
@@ -127,16 +127,16 @@ test('a package.json with no version, as a plugin repository has, still gets a d
   commit('a.txt', 'one');
   const r = spawnSync('node', [DIGEST, dir, '--no-network'], {encoding: 'utf8'});
   assert.equal(r.stderr, '');
-  const {type_surface} = JSON.parse(r.stdout).checks;
-  assert.equal(type_surface.status, 'ok');
-  assert.deepEqual(type_surface.unmentioned, []);
+  const {typeSurface} = JSON.parse(r.stdout).checks;
+  assert.equal(typeSurface.status, 'ok');
+  assert.deepEqual(typeSurface.unmentioned, []);
 });
 
 test('a repository with no tag reads all of it', t => {
   const {commit, digest} = repo(t);
   commit('a.txt', 'one');
   const g = digest();
-  assert.equal(g.last_tag, null);
+  assert.equal(g.lastTag, null);
   assert.deepEqual(subjects(g), ['one', 'start']);
 });
 
@@ -185,12 +185,12 @@ test('a push workflow is waited on, and its command is complete', t => {
   const ci = offline(c);
   assert.equal(ci.repo, 'o/r');
   assert.deepEqual(ci.workflows, [
-    {file: 'tests.yml', on_push: true, path_filter: false, dispatch: false}
+    {file: 'tests.yml', onPush: true, pathFilter: false, dispatch: false}
   ]);
-  assert.deepEqual(ci.wait_commands, [
+  assert.deepEqual(ci.waitCommands, [
     `gh run watch --exit-status --repo o/r "$(gh run list --repo o/r --commit "$(git rev-parse HEAD)" --workflow tests.yml --json databaseId --jq '.[0].databaseId')"`
   ]);
-  assert.deepEqual(ci.dispatch_commands, []);
+  assert.deepEqual(ci.dispatchCommands, []);
 });
 
 test('each way of writing `on:` that the fleet could use is read', t => {
@@ -222,7 +222,7 @@ test('each way of writing `on:` that the fleet could use is read', t => {
   for (const [on, want] of cases) {
     const c = ciRepo(t);
     c.workflow('w.yml', on);
-    assert.equal(offline(c).workflows[0].on_push, want, on);
+    assert.equal(offline(c).workflows[0].onPush, want, on);
   }
 });
 
@@ -231,15 +231,15 @@ test('a tag-only build is not waited on beside the tests', t => {
   c.workflow('tests.yml', TESTS);
   c.workflow('build.yml', "on:\n  push:\n    tags: ['*']");
   const ci = offline(c);
-  assert.equal(ci.wait_commands.length, 1);
-  assert.match(ci.wait_commands[0], /--workflow tests\.yml/);
+  assert.equal(ci.waitCommands.length, 1);
+  assert.match(ci.waitCommands[0], /--workflow tests\.yml/);
 });
 
 test('two workflows a push fires are both waited on', t => {
   const c = ciRepo(t);
   c.workflow('tests.yml', TESTS);
   c.workflow('browser.yaml', 'on: push');
-  assert.equal(offline(c).wait_commands.length, 2);
+  assert.equal(offline(c).waitCommands.length, 2);
 });
 
 test('with no push trigger there is nothing to wait on, and a dispatch is offered', t => {
@@ -249,23 +249,23 @@ test('with no push trigger there is nothing to wait on, and a dispatch is offere
     "on:\n  pull_request:\n    branches: ['main']\n    paths-ignore: ['**.md']\n  workflow_dispatch:"
   );
   const ci = offline(c);
-  assert.deepEqual(ci.wait_commands, []);
-  assert.deepEqual(ci.dispatch_commands, ['gh workflow run tests.yml --repo o/r --ref main']);
+  assert.deepEqual(ci.waitCommands, []);
+  assert.deepEqual(ci.dispatchCommands, ['gh workflow run tests.yml --repo o/r --ref main']);
 });
 
 test('a dispatch is offered only by a workflow that takes one', t => {
   const c = ciRepo(t);
   c.workflow('tests.yml', 'on: [pull_request]');
-  assert.deepEqual(offline(c).dispatch_commands, []);
+  assert.deepEqual(offline(c).dispatchCommands, []);
 });
 
 test('a path filter on the push is said, since a release commit can miss it', t => {
   const c = ciRepo(t);
   c.workflow('tests.yml', "on:\n  push:\n    branches: [main]\n    paths-ignore: ['**.md']");
-  assert.equal(offline(c).workflows[0].path_filter, true);
+  assert.equal(offline(c).workflows[0].pathFilter, true);
   const d = ciRepo(t);
   d.workflow('tests.yml', "on:\n  push:\n    paths: ['src/**']");
-  assert.equal(offline(d).workflows[0].path_filter, true);
+  assert.equal(offline(d).workflows[0].pathFilter, true);
 });
 
 test('offline, the runs go unread and the digest is never clean for it', t => {
@@ -302,7 +302,7 @@ test('green runs read as ok, for the commit that is pushed', t => {
   assert.equal(ci.status, 'ok');
   assert.equal(ci.head.sha, tip);
   assert.equal(ci.head.unpushed, 1);
-  assert.deepEqual(ci.head.not_green, []);
+  assert.deepEqual(ci.head.notGreen, []);
   assert.deepEqual(ci.head.runs, [
     {workflow: 'Tests', status: 'completed', conclusion: 'success', url: 'u'}
   ]);
@@ -332,7 +332,7 @@ test('a failed run is an action, and names the jobs that failed', t => {
   });
   const ci = c.ci().checks.ci;
   assert.equal(ci.status, 'action');
-  assert.deepEqual(ci.head.not_green, [
+  assert.deepEqual(ci.head.notGreen, [
     {
       workflow: 'Tests',
       status: 'completed',
@@ -368,7 +368,7 @@ test('a run still going is pending, never green', t => {
   const ci = c.ci().checks.ci;
   assert.equal(ci.status, 'action');
   assert.equal(ci.head.pending, true);
-  assert.deepEqual(ci.head.not_green[0].jobs, ['b: in_progress', 'c: queued']);
+  assert.deepEqual(ci.head.notGreen[0].jobs, ['b: in_progress', 'c: queued']);
 });
 
 test('a cancelled run is not green', t => {
@@ -423,7 +423,7 @@ test('no run for a commit a push should have fired is an action', t => {
   c.gh({runs: []});
   const ci = c.ci().checks.ci;
   assert.equal(ci.status, 'action');
-  assert.equal(ci.head.no_runs, true);
+  assert.equal(ci.head.noRuns, true);
 });
 
 test('no run where no push fires one is no finding', t => {
@@ -432,7 +432,7 @@ test('no run where no push fires one is no finding', t => {
   c.gh({runs: []});
   const ci = c.ci().checks.ci;
   assert.equal(ci.status, 'ok');
-  assert.equal(ci.head.no_runs, true);
+  assert.equal(ci.head.noRuns, true);
 });
 
 test('a `gh` that fails is an error, never a pass', t => {
@@ -451,7 +451,7 @@ test('a branch with no upstream has nothing pushed to read', t => {
   const ci = c.ci().checks.ci;
   assert.equal(ci.status, 'ok');
   assert.equal(ci.head, null);
-  assert.equal(ci.wait_commands.length, 1);
+  assert.equal(ci.waitCommands.length, 1);
 });
 
 test('no workflows, or no GitHub remote, skips the check', t => {
@@ -500,9 +500,9 @@ const tagged = t => {
   };
   return {...r, full, save};
 };
-const surface = (c, sub) => c.full(sub).checks.type_surface;
-const tests = (c, sub) => c.full(sub).checks.test_assertions;
-const setup = (c, sub) => c.full(sub).checks.test_setup;
+const surface = (c, sub) => c.full(sub).checks.typeSurface;
+const tests = (c, sub) => c.full(sub).checks.testAssertions;
+const setup = (c, sub) => c.full(sub).checks.testSetup;
 
 test('with no tag there is no change to read', t => {
   const c = tagged(t);
@@ -516,8 +516,8 @@ test('a release that touches no types has nothing to review', t => {
   c.git('tag', '1.0.0');
   c.save('src/a.js', 'x\n');
   const d = c.full();
-  assert.equal(d.checks.type_surface.review, false);
-  assert.deepEqual(d.checks.type_surface.added, []);
+  assert.equal(d.checks.typeSurface.review, false);
+  assert.deepEqual(d.checks.typeSurface.added, []);
   assert.deepEqual(d.summary.review, []);
 });
 
@@ -661,10 +661,10 @@ test('before the bump, every added name is unmentioned, and is for review, never
   c.save('index.d.ts', 'export function fresh(): void;\n');
   c.save('wiki/Release-notes.md', '# Release notes\n\n## 1.0.0\n\n`fresh` from long ago.\n');
   const d = c.full();
-  assert.deepEqual(d.checks.type_surface.unmentioned, ['fresh']);
-  assert.equal(d.checks.type_surface.status, 'ok');
-  assert.ok(d.summary.review.includes('type_surface'));
-  assert.ok(!d.summary.action.includes('type_surface'));
+  assert.deepEqual(d.checks.typeSurface.unmentioned, ['fresh']);
+  assert.equal(d.checks.typeSurface.status, 'ok');
+  assert.ok(d.summary.review.includes('typeSurface'));
+  assert.ok(!d.summary.action.includes('typeSurface'));
 });
 
 test('a name in either tier of the new release is mentioned, and one in an older release is not', t => {
@@ -741,7 +741,7 @@ test('a fix commit that adds public surface is flagged on its own', t => {
     'Bugfix: edge cases.'
   );
   c.save('src/a.js', 'x\n', 'fix: no types here');
-  const flagged = surface(c).fix_commits_adding_surface;
+  const flagged = surface(c).fixCommitsAddingSurface;
   assert.equal(flagged.length, 1);
   assert.match(flagged[0].subject, /Bugfix: edge cases/);
   assert.deepEqual(flagged[0].added, ['sly']);
@@ -751,7 +751,7 @@ test('a commit that says fixed and adds surface is flagged like one that says bu
   const c = tagged(t);
   c.git('tag', '1.0.0');
   c.save('index.d.ts', 'export function sly(): void;\n', 'Fixed the edge cases.');
-  assert.deepEqual(surface(c).fix_commits_adding_surface[0].added, ['sly']);
+  assert.deepEqual(surface(c).fixCommitsAddingSurface[0].added, ['sly']);
 });
 
 test('an indented assertion is read, as real tests write them', t => {
@@ -760,8 +760,8 @@ test('an indented assertion is read, as real tests write them', t => {
   c.git('tag', '1.0.0');
   c.save('tests/a.js', "test('x', t => {\n    t.ok(after);\n});\n");
   const a = tests(c);
-  assert.equal(a.removed_count, 1);
-  assert.equal(a.added_count, 1);
+  assert.equal(a.removedCount, 1);
+  assert.equal(a.addedCount, 1);
   assert.deepEqual(a.removed[0].lines, ['t.ok(before);']);
 });
 
@@ -771,7 +771,7 @@ test('one added copy answers for one removed copy', t => {
   c.git('tag', '1.0.0');
   c.save('tests/a.js', 'x\n');
   c.save('tests/b.js', 't.ok(twin);\n');
-  assert.equal(tests(c).removed_count, 1);
+  assert.equal(tests(c).removedCount, 1);
 });
 
 test('a rewritten assertion is listed apart from the added ones', t => {
@@ -781,8 +781,8 @@ test('a rewritten assertion is listed apart from the added ones', t => {
   c.save('tests/a.js', "t.equal(caught, undefined, 'ends');\nt.equal(other, 1);\nt.ok(extra);\n");
   const a = tests(c);
   assert.equal(a.review, true);
-  assert.equal(a.removed_count, 1);
-  assert.equal(a.added_count, 2);
+  assert.equal(a.removedCount, 1);
+  assert.equal(a.addedCount, 2);
   assert.deepEqual(a.removed, [
     {file: 'tests/a.js', lines: ["t.ok(caught instanceof Stop, 'propagates');"]}
   ]);
@@ -803,7 +803,7 @@ test('each assertion spelling the fleet uses is read', t => {
   c.save('tests/a.js', lines.join('\n') + '\n');
   c.git('tag', '1.0.0');
   c.save('tests/a.js', 'x\n');
-  assert.equal(tests(c).removed_count, lines.length);
+  assert.equal(tests(c).removedCount, lines.length);
 });
 
 test('what is no assertion is not listed', t => {
@@ -824,7 +824,7 @@ test('what is no assertion is not listed', t => {
   );
   c.git('tag', '1.0.0');
   c.save('tests/a.js', 'x\n');
-  assert.equal(tests(c).removed_count, 0);
+  assert.equal(tests(c).removedCount, 0);
   assert.equal(tests(c).review, false);
 });
 
@@ -834,8 +834,8 @@ test('a moved or reindented assertion is no rewrite', t => {
   c.git('tag', '1.0.0');
   c.save('tests/a.js', '    t.ok(indented);\n');
   c.save('tests/b.js', 't.ok(moved);\n');
-  assert.equal(tests(c).removed_count, 0);
-  assert.equal(tests(c).added_count, 0);
+  assert.equal(tests(c).removedCount, 0);
+  assert.equal(tests(c).addedCount, 0);
 });
 
 test('assertions outside the tests are not read, and every test place is', t => {
@@ -861,7 +861,7 @@ test('assertions outside the tests are not read, and every test place is', t => 
     'src/b.test.js'
   ])
     c.save(f, 'x\n');
-  assert.equal(tests(c).removed_count, 6);
+  assert.equal(tests(c).removedCount, 6);
 });
 
 test('a sub-package answers for its own tests', t => {
@@ -881,7 +881,7 @@ test('a long list is cut, and the count still says all of it', t => {
   c.git('tag', '1.0.0');
   c.save('tests/a.js', 'x\n');
   const a = tests(c);
-  assert.equal(a.removed_count, 40);
+  assert.equal(a.removedCount, 40);
   assert.equal(a.removed[0].lines.length, 30);
 });
 
@@ -891,9 +891,9 @@ test('rewritten assertions are for review, never unclean', t => {
   c.git('tag', '1.0.0');
   c.save('tests/a.js', 'x\n');
   const d = c.full();
-  assert.equal(d.checks.test_assertions.status, 'ok');
-  assert.ok(d.summary.review.includes('test_assertions'));
-  assert.ok(!d.summary.action.includes('test_assertions'));
+  assert.equal(d.checks.testAssertions.status, 'ok');
+  assert.ok(d.summary.review.includes('testAssertions'));
+  assert.ok(!d.summary.action.includes('testAssertions'));
 });
 
 // double-meh 1.3.0: the default store changed, and the suite's helper pinned the old one, so no
@@ -908,21 +908,21 @@ test('a default pinned in the setup the tests share is for review, never unclean
     "import io from '../src/index.js';\n\nio.cache.storage = memoryStorage();\n\nexport {io};\n"
   );
   const d = c.full();
-  assert.equal(d.checks.test_assertions.review, false);
-  assert.deepEqual(d.checks.test_setup, {
+  assert.equal(d.checks.testAssertions.review, false);
+  assert.deepEqual(d.checks.testSetup, {
     status: 'ok',
     review: true,
     files: [
       {
         file: 'tests/helper.js',
-        removed_count: 0,
-        added_count: 1,
+        removedCount: 0,
+        addedCount: 1,
         lines: ['+ io.cache.storage = memoryStorage();']
       }
     ]
   });
-  assert.ok(d.summary.review.includes('test_setup'));
-  assert.ok(!d.summary.action.includes('test_setup'));
+  assert.ok(d.summary.review.includes('testSetup'));
+  assert.ok(!d.summary.action.includes('testSetup'));
 });
 
 test('a setup file is found however the tests load it', t => {
@@ -988,7 +988,7 @@ test('a new setup file counts once a test from the last release loads it', t => 
   assert.deepEqual(setup(c).files, []);
   c.save('tests/test-a.js', "import io from './pinned.js';\n");
   assert.deepEqual(setup(c).files, [
-    {file: 'tests/pinned.js', removed_count: 0, added_count: 1, lines: ['+ pin();']}
+    {file: 'tests/pinned.js', removedCount: 0, addedCount: 1, lines: ['+ pin();']}
   ]);
 });
 
@@ -1002,7 +1002,7 @@ test('a sub-package answers for its own setup', t => {
   c.save('tests/helper.js', 'outside\n');
   c.save('mcp/tests/helper.js', 'inside\n');
   assert.deepEqual(setup(c, 'mcp').files, [
-    {file: 'tests/helper.js', removed_count: 1, added_count: 1, lines: ['- old', '+ inside']}
+    {file: 'tests/helper.js', removedCount: 1, addedCount: 1, lines: ['- old', '+ inside']}
   ]);
 });
 
@@ -1019,7 +1019,7 @@ test('a long setup change is cut in each file, and the counts still say all of i
     );
   const {files} = setup(c);
   assert.deepEqual(
-    files.map(({file, added_count, lines}) => [file, added_count, lines.length]),
+    files.map(({file, addedCount, lines}) => [file, addedCount, lines.length]),
     [
       ['tests/a.js', 40, 20],
       ['tests/b.js', 40, 20]
@@ -1067,8 +1067,8 @@ test('a changed line of the types that speaks of a default is listed, for review
   assert.deepEqual(s.defaults, [
     {
       file: 'index.d.ts',
-      removed_count: 1,
-      added_count: 1,
+      removedCount: 1,
+      addedCount: 1,
       lines: ['- /** Default: memory. */', '+ /** Default: IndexedDB. */']
     }
   ]);
@@ -1091,7 +1091,7 @@ const indexCheck = ({project, env}, {more = {}, flags = ['--no-network']} = {}) 
     env: {...env, ...more}
   });
   const {checks, summary} = JSON.parse(out.stdout);
-  return {...checks.wiki_search_index, unchecked: summary.unchecked.includes('wiki_search_index')};
+  return {...checks.wikiSearchIndex, unchecked: summary.unchecked.includes('wikiSearchIndex')};
 };
 
 test('an index is stale once a page or a README it folds in changed', t => {
@@ -1121,7 +1121,7 @@ test('an index no builder could check is never a pass', t => {
 });
 
 // The paths a wiki page's code names.
-const wikiPaths = c => c.full().checks.wiki_paths;
+const wikiPaths = c => c.full().checks.wikiPaths;
 const fence = body => '```bash\n' + body + '\n```\n';
 
 test('no wiki, or a wiki with no pages, skips the check', t => {
@@ -1142,8 +1142,8 @@ test('a command naming a file that never existed is listed, by page and line', t
     {page: 'Benchmarks.md', line: 4, path: 'bench/parser-jsonc.mjs'}
   ]);
   const d = c.full();
-  assert.ok(d.summary.review.includes('wiki_paths'));
-  assert.ok(!d.summary.action.includes('wiki_paths'));
+  assert.ok(d.summary.review.includes('wikiPaths'));
+  assert.ok(!d.summary.action.includes('wikiPaths'));
 });
 
 test('a path that resolves is not listed, however it is spelled', t => {
@@ -1268,7 +1268,7 @@ test('release notes and pages for an old version are history, and go unread', t 
     c.save(`wiki/${page}`, fence('bench/old.js'));
   c.save('wiki/Version-notes.md', fence('bench/current.js'));
   const w = wikiPaths(c);
-  assert.equal(w.pages_read, 1);
+  assert.equal(w.pagesRead, 1);
   assert.deepEqual(
     w.unresolved.map(u => u.path),
     ['bench/current.js']
@@ -1291,7 +1291,7 @@ test('a page naming three files of a directory is checked against the rest', t =
   c.save('wiki/P.md', fence('bench/a.js bench/b.js bench/c.js'));
   const w = wikiPaths(c);
   assert.equal(w.review, true);
-  assert.deepEqual(w.partial_listings, [
+  assert.deepEqual(w.partialListings, [
     {page: 'P.md', dir: 'bench', named: 3, of: 5, missing: ['bench/d.js', 'bench/e.js']}
   ]);
 });
@@ -1301,7 +1301,7 @@ test('a directory named beside two files does not make three', t => {
   for (const n of 'abcd') c.save(`bench/${n}.js`, 'x\n');
   c.save('bench/deep/f.js', 'x\n');
   c.save('wiki/P.md', fence('bench/a.js bench/b.js bench/deep/'));
-  assert.deepEqual(wikiPaths(c).partial_listings, []);
+  assert.deepEqual(wikiPaths(c).partialListings, []);
 });
 
 test('two files are a citation, and a whole directory is no gap', t => {
@@ -1309,7 +1309,7 @@ test('two files are a citation, and a whole directory is no gap', t => {
   for (const n of 'abcde') c.save(`bench/${n}.js`, 'x\n');
   c.save('wiki/Cite.md', fence('bench/a.js bench/b.js'));
   c.save('wiki/Whole.md', fence('bench/a.js bench/b.js bench/c.js bench/d.js bench/e.js'));
-  assert.deepEqual(wikiPaths(c).partial_listings, []);
+  assert.deepEqual(wikiPaths(c).partialListings, []);
   assert.equal(wikiPaths(c).review, false);
 });
 
@@ -1318,7 +1318,7 @@ test('a page counts each file once, and each page on its own', t => {
   for (const n of 'abcd') c.save(`bench/${n}.js`, 'x\n');
   c.save('wiki/A.md', fence('bench/a.js bench/a.js bench/a.js bench/b.js'));
   c.save('wiki/B.md', fence('bench/c.js'));
-  assert.deepEqual(wikiPaths(c).partial_listings, []);
+  assert.deepEqual(wikiPaths(c).partialListings, []);
 });
 
 test('a long list is cut, and the count still says all of it', t => {
@@ -1326,9 +1326,9 @@ test('a long list is cut, and the count still says all of it', t => {
   c.save('bench/a.js', 'x\n');
   c.save('wiki/P.md', fence(Array.from({length: 50}, (_, i) => `bench/gone-${i}.js`).join('\n')));
   const w = wikiPaths(c);
-  assert.equal(w.unresolved_count, 50);
+  assert.equal(w.unresolvedCount, 50);
   assert.equal(w.unresolved.length, 30);
-  assert.equal(w.paths_read, 50);
+  assert.equal(w.pathsRead, 50);
 });
 
 // What a repository is decides which checks can apply to it: npm never publishes a private package,
@@ -1370,7 +1370,7 @@ const shipRepo = (
 };
 
 const ONE = [{name: 'p', source: './plugins/p'}];
-const NPM_CHECKS = ['pkg_files', 'pkg_meta', 'tarball'];
+const NPM_CHECKS = ['pkgFiles', 'pkgMeta', 'tarball'];
 
 test('a private package is asked for nothing npm would publish, with a version or without', t => {
   for (const pkg of [
@@ -1393,11 +1393,11 @@ test('a package npm publishes is still asked for all of it', t => {
 test('a private project needs AGENTS.md alone of the AI docs, a plugin marketplace or not', t => {
   for (const options of [{}, {plugins: ONE}]) {
     const r = shipRepo(t, options);
-    assert.equal(r.digest().checks.ai_docs.status, 'action');
+    assert.equal(r.digest().checks.aiDocs.status, 'action');
     r.write('AGENTS.md');
-    const {ai_docs} = r.digest().checks;
-    assert.equal(ai_docs.status, 'ok');
-    assert.deepEqual(ai_docs.required, ['AGENTS.md']);
+    const {aiDocs} = r.digest().checks;
+    assert.equal(aiDocs.status, 'ok');
+    assert.deepEqual(aiDocs.required, ['AGENTS.md']);
   }
 });
 
@@ -1406,7 +1406,7 @@ test('a package npm publishes needs them all, a plugin marketplace or not', t =>
   for (const options of [{pkg}, {pkg, plugins: ONE}]) {
     const r = shipRepo(t, options);
     r.write('AGENTS.md');
-    assert.equal(r.digest().checks.ai_docs.status, 'action');
+    assert.equal(r.digest().checks.aiDocs.status, 'action');
   }
 });
 
@@ -1424,14 +1424,14 @@ test("a lone plugin's version is the release's, and finds its notes", t => {
   r.git('commit', '-qm', 'surface');
   const d = r.digest();
   assert.equal(d.version, '0.8.0');
-  assert.deepEqual(d.checks.type_surface.unmentioned, ['unsaid']);
+  assert.deepEqual(d.checks.typeSurface.unmentioned, ['unsaid']);
 });
 
 test('two plugins give the release no version of their own', t => {
   const d = shipRepo(t, {plugins: [...ONE, {name: 'q', source: './plugins/q'}]}).digest();
   assert.equal(d.version, undefined);
   assert.deepEqual(
-    d.checks.plugin_manifests.plugins.map(({name, version}) => [name, version]),
+    d.checks.pluginManifests.plugins.map(({name, version}) => [name, version]),
     [
       ['p', '0.8.0'],
       ['q', '0.8.0']
@@ -1445,8 +1445,8 @@ test("a package's own version is the release's, whatever its plugin says", t => 
 });
 
 test('valid manifests pass, and a repository with no marketplace skips the check', t => {
-  assert.equal(shipRepo(t, {plugins: ONE}).digest().checks.plugin_manifests.status, 'ok');
-  assert.equal(shipRepo(t).digest().checks.plugin_manifests.status, 'skip');
+  assert.equal(shipRepo(t, {plugins: ONE}).digest().checks.pluginManifests.status, 'ok');
+  assert.equal(shipRepo(t).digest().checks.pluginManifests.status, 'skip');
 });
 
 test("the marketplace's manifest and each plugin's are validated, and a failure is named", t => {
@@ -1455,9 +1455,9 @@ test("the marketplace's manifest and each plugin's are validated, and a failure 
     manifest: {errors: [{path: 'hooks', message: 'Invalid'}], warnings: []}
   };
   for (const file of [MARKETPLACE, manifestOf('plugins/p')]) {
-    const {plugin_manifests} = shipRepo(t, {plugins: ONE, reports: {[file]: bad}}).digest().checks;
-    assert.equal(plugin_manifests.status, 'action', file);
-    assert.deepEqual(plugin_manifests.invalid, [{file, errors: ['hooks: Invalid']}]);
+    const {pluginManifests} = shipRepo(t, {plugins: ONE, reports: {[file]: bad}}).digest().checks;
+    assert.equal(pluginManifests.status, 'action', file);
+    assert.deepEqual(pluginManifests.invalid, [{file, errors: ['hooks: Invalid']}]);
   }
 });
 
@@ -1465,7 +1465,7 @@ test('a plugin kept in another repository is not read here', t => {
   const elsewhere = {name: 'r', source: {source: 'github', repo: 'o/r'}};
   const d = shipRepo(t, {plugins: [...ONE, elsewhere]}).digest();
   assert.deepEqual(
-    d.checks.plugin_manifests.plugins.map(({name}) => name),
+    d.checks.pluginManifests.plugins.map(({name}) => name),
     ['p']
   );
   assert.equal(d.version, '0.8.0');
@@ -1476,15 +1476,15 @@ test('a manifest that is missing or does not parse is for the validator to name,
   r.write(manifestOf('plugins/p'), '{bad');
   assert.equal(r.digest().version, undefined);
   r.write(MARKETPLACE, '{bad');
-  assert.deepEqual(r.digest().checks.plugin_manifests.plugins, []);
+  assert.deepEqual(r.digest().checks.pluginManifests.plugins, []);
 });
 
 test('a `claude` that answers nothing is an error, never a pass', t => {
   const r = shipRepo(t, {plugins: ONE});
   r.stub('claude', `echo 'claude: not found' >&2; exit 127`);
-  const {plugin_manifests} = r.digest().checks;
-  assert.equal(plugin_manifests.status, 'error');
-  assert.match(plugin_manifests.message, /not found/);
+  const {pluginManifests} = r.digest().checks;
+  assert.equal(pluginManifests.status, 'error');
+  assert.match(pluginManifests.message, /not found/);
 });
 
 const YEAR = new Date().getFullYear();
@@ -1492,7 +1492,7 @@ const BSD = 'Redistributions must retain the above copyright notice.\n';
 const licenseOf = (t, text) => {
   const r = shipRepo(t);
   r.write('LICENSE', text);
-  return r.digest().checks.license_year;
+  return r.digest().checks.licenseYear;
 };
 
 test("a license with no copyright line of its own is skipped, its template's blank included", t => {
@@ -1502,7 +1502,7 @@ test("a license with no copyright line of its own is skipped, its template's bla
 });
 
 test('only a private project marked UNLICENSED needs no LICENSE file', t => {
-  const status = pkg => shipRepo(t, {pkg: {name: 'a', ...pkg}}).digest().checks.license_year.status;
+  const status = pkg => shipRepo(t, {pkg: {name: 'a', ...pkg}}).digest().checks.licenseYear.status;
   assert.equal(status({private: true, license: 'UNLICENSED'}), 'skip');
   assert.equal(status({private: true}), 'action');
   assert.equal(status({private: true, license: 'ISC'}), 'action');
@@ -1512,7 +1512,7 @@ test('only a private project marked UNLICENSED needs no LICENSE file', t => {
 test('a LICENSE file an UNLICENSED project does have is still read', t => {
   const r = shipRepo(t, {pkg: {name: 'a', private: true, license: 'UNLICENSED'}});
   r.write('LICENSE', `Copyright (c) ${YEAR - 1} A B\n`);
-  assert.equal(r.digest().checks.license_year.status, 'action');
+  assert.equal(r.digest().checks.licenseYear.status, 'action');
 });
 
 test('a copyright line is read for its year, wherever it stands', t => {
@@ -1525,4 +1525,28 @@ test('a copyright line is read for its year, wherever it stands', t => {
 
 test('a license that speaks of the notice above it, with none there, is an action', t => {
   assert.equal(licenseOf(t, BSD).status, 'action');
+});
+
+test('a missing field of the package is named as package.json names it', t => {
+  const c = tagged(t);
+  c.save('package.json', JSON.stringify({name: 'root', version: '1.0.0', description: 'x'}));
+  assert.deepEqual(c.full().checks.pkgMeta.absent, [
+    'keywords',
+    'repository',
+    'homepage',
+    'bugs',
+    'funding'
+  ]);
+});
+
+test('the digest names its checks and their fields in camelCase', t => {
+  const c = tagged(t);
+  c.save('package.json', JSON.stringify({name: 'root', version: '1.0.0', exports: './src/a.js'}));
+  c.save('src/a.js', 'x\n');
+  c.save('src/a.d.ts', 'x\n');
+  c.save('wiki/P.md', fence('bench/gone.js'));
+  c.git('tag', '1.0.0');
+  c.save('src/a.js', 'y\n');
+  assert.doesNotMatch(JSON.stringify(c.full()), /"[^"]*_[^"]*":/);
+  assert.doesNotMatch(JSON.stringify(indexCheck(wikiProject(t))), /"[^"]*_[^"]*":/);
 });

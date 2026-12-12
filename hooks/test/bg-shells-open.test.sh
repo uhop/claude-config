@@ -214,5 +214,10 @@ quiet 'a sub-agent exits quietly'
 out=$(jq -nc --arg s "$S" '{session_id: $s, transcript_path: "/nonexistent/x.jsonl"}' | bash "$HOOK" 2>/dev/null); rc=$?
 quiet 'a missing transcript exits quietly'
 
+# ── the lister's JSON names its fields in camelCase ──
+fresh; user 'go'; launch bshell14; agent a9c1d9 'A long read'
+fields=$(node "$(dirname "$HOOK")/../skills/bg-shells/bg-shells.mjs" --json --session="$T" 2>/dev/null | jq -r '[.[]|keys[], (.shells[]|keys[])]|unique|join(" ")')
+[[ "$fields" == *shellId* && "$fields" != *_* ]] && ok || bad "the lister's fields (fields=$fields)"
+
 echo "pass=$pass fail=$fail"
 [[ $fail -eq 0 ]]

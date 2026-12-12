@@ -74,7 +74,7 @@ touches the same file waits for his commit.
 
 Bump `version` in `package.json` per the tier the check picked. A plugin
 repository keeps it in its plugins' manifests instead: bump each one the digest's
-`plugin_manifests` lists, and every other harness's copy
+`pluginManifests` lists, and every other harness's copy
 (`git grep -n '"version": "<the old version>"'`).
 
 ## Step 3 — Release history (two-tier) + version-tied docs
@@ -98,9 +98,9 @@ different audiences ([[topics/two-tier-release-notes]]):
   releases" (don't backfill detail you don't have), then trim the README entry
   to cliff-notes density. Never update only the README.
 
-Write the notes with the digest's `type_surface`, `test_assertions`, and
-`test_setup` open. Each name in `added` or `changed` goes in the wiki entry, or
-under a theme the entry states, and each entry in `test_assertions.removed` is
+Write the notes with the digest's `typeSurface`, `testAssertions`, and
+`testSetup` open. Each name in `added` or `changed` goes in the wiki entry, or
+under a theme the entry states, and each entry in `testAssertions.removed` is
 either a behavior change the notes call breaking or one you can say pinned no
 behavior. Each default the check found changed is a behavior change too: the
 notes say what a caller who sets nothing gets now. A prep that drops one says so
@@ -120,8 +120,8 @@ published-version users). See [[topics/docs-lead-vs-follow-release]].
 
 ## Step 4 — Dependency sweep (hand-edit, then regen)
 
-For every `deps_outdated` item, **hand-edit `package.json`** to the latest —
-including the `reason: "declared_floor_behind"` ones, where the installed tree
+For every `depsOutdated` item, **hand-edit `package.json`** to the latest —
+including the `reason: "declaredFloorBehind"` ones, where the installed tree
 is already current and only the declared range lags; raise the floor to the
 version in `latest` —
 majors included, in-range patches included (leaving them ships stale deps and
@@ -141,7 +141,7 @@ patches occasionally introduce new style rules; `npm run lint:fix` and review.
 
 ## Step 6 — Run the test matrix
 
-Run every gate the digest's `test_matrix.gates` lists: `npm test` is the
+Run every gate the digest's `testMatrix.gates` lists: `npm test` is the
 floor; `test:bun`, `test:deno`, `test:browser`, `ts-check`, `js-check` where
 present ([[topics/js-runtime-matrix]]). Skip a runner only on a documented
 project deviation (note it in the report).
@@ -151,7 +151,7 @@ project deviation (note it in the report).
 After every wiki edit **and after the formatter has run over them**, run
 `~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir>`. Order matters —
 regenerating before `prettier --write` touches a wiki page re-stales the index
-immediately, and the digest's `wiki_search_index` check will flag it on the
+immediately, and the digest's `wikiSearchIndex` check will flag it on the
 re-run. Leave this rebuild unstaged when step 1b staged a ride-along: the staged
 index belongs to that commit, and this one to the last.
 
@@ -161,11 +161,11 @@ After all edits, the digest must come back clean (`summary.clean: true`) —
 this re-verifies the tarball against the bumped version and the regenerated
 lockfile in one shot. `ci` is the one check a prep cannot clean, since it reads
 a remote: step 10 reports it. `summary.review` is not part of clean: read
-`type_surface.unmentioned` against the notes you wrote.
+`typeSurface.unmentioned` against the notes you wrote.
 
 ## Step 9 — Project-specific release steps
 
-If the digest flags `agents_releasing_section` or `release_check_local`,
+If the digest flags `agentsReleasingSection` or `releaseCheckLocal`,
 perform those steps too — they extend this checklist rather than replacing it
 (the project carries only its delta; no fork to drift). Example: a
 native-addon project verifying its tag-triggered CI binary build.
@@ -182,23 +182,23 @@ since an `add` first merges it with the release commit. Do **not** commit, tag,
 or publish — the user commits, tags, and publishes after their own review.
 
 Report CI on what is already pushed, from step 8's `checks.ci.head`. Name every
-entry in `not_green`, with its jobs. While `pending` is true, say the run is
-pending, never green. `no_runs` with a workflow a push fires means no result
+entry in `notGreen`, with its jobs. While `pending` is true, say the run is
+pending, never green. `noRuns` with a workflow a push fires means no result
 exists for that commit. `unpushed` counts the commits with no result yet. A red
 run stops the release: reproduce it on the failed configuration and fix it
 locally ([[topics/ci-scope-convention]]).
 
 End the report with the order after his commits, taken from `checks.ci`:
 
-- **`wait_commands` holds a command:** push the release commit, wait for each
+- **`waitCommands` holds a command:** push the release commit, wait for each
   run to finish green, and only then tag and publish. A red run stops the
   release before `npm publish`. Hand him the commands as the digest wrote them,
   in one block, to run a few seconds after the push, when GitHub has registered
   the run; `--exit-status` makes a watch exit non-zero on a failed run. A
-  workflow with `path_filter: true` can fire no run for a release commit outside
+  workflow with `pathFilter: true` can fire no run for a release commit outside
   its paths: read its filter and say which it is.
-- **`wait_commands` is empty:** the push fires no CI run here, as in a repository
+- **`waitCommands` is empty:** the push fires no CI run here, as in a repository
   that runs its tests on pull requests alone. Say so, name the local gates that
-  stand in, from `test_matrix.gates`, and give the order as push, tag, and
-  publish. Offer `dispatch_commands` as a choice when it holds one.
+  stand in, from `testMatrix.gates`, and give the order as push, tag, and
+  publish. Offer `dispatchCommands` as a choice when it holds one.
 

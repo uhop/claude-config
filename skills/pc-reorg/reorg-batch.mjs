@@ -120,7 +120,7 @@ const api = async (method, apiPath, body, headers = {}) => {
   const answer = await request(method, apiPath, body, headers);
   if (!answer.ok)
     throw new Error(`${method} ${apiPath}: ${answer.json?.error ?? answer.status}`, {
-      cause: {status: answer.status, code: answer.json?.code ?? 'http_error', details: answer.json}
+      cause: {status: answer.status, code: answer.json?.code ?? 'httpError', details: answer.json}
     });
   return answer.json ?? answer.text;
 };
