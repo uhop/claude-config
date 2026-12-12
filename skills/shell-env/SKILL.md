@@ -7,7 +7,7 @@ description: "User's shell environment on every fleet machine (dotfiles-managed)
 
 The user's shells across the whole fleet replace many standard commands with enhanced alternatives. These behave differently from their originals — be aware when running terminal commands.
 
-Source of truth: `dot_bash_aliases` (+ `dot_bashrc.tmpl` for zoxide) in the chezmoi source at `~/.local/share/chezmoi/`. Update this skill when those files change. (This skill file itself is managed by `claude-config`, not chezmoi.)
+Source of truth: `dot_bash_aliases` (+ `dot_bashrc.tmpl` for zoxide and `FORCE_COLOR`) in the chezmoi source at `~/.local/share/chezmoi/`. Update this skill when those files change. (This skill file itself is managed by `claude-config`, not chezmoi.)
 
 ## Critical rule
 
@@ -37,6 +37,13 @@ Claude Code's Bash tool runs against a shell snapshot (`~/.claude/shell-snapshot
 | `find` | Function dispatching to a bundled **bfs** (`-S dfs -regextype findutils-default`). Mostly find-compatible; use `command find` when exact GNU find behavior matters. |
 
 The fleet's own `grep` alias (below) is just `--color=auto` — the ugrep behavior is purely a Claude Code artifact.
+
+## Color in pipes: `FORCE_COLOR=3`
+
+`~/.bashrc` exports `FORCE_COLOR=3`, so a tool that obeys it writes color codes into a pipe or a file too, in the Bash tool and in the user's terminal. Node, Deno, and Bun color a number, a boolean, or an object given to `console.log()`; `node -p`, `node --test`, `tsc`, and Python 3.14 and later color their own output. The reader gets `NaN` for a colored number, and `grep 'error TS'` misses a colored match.
+
+- **To read a tool's output,** run it as `env -u FORCE_COLOR <command>`. The usual switches each miss some tools: `NO_COLOR=1` doesn't stop Node, Deno, or Bun, and `FORCE_COLOR=0` doesn't stop `tsc`, Python, or Deno.
+- **In a script whose output another program reads,** print a string, which stays plain: `console.log(String(count))`. Before handing the user such a script, run it with the variable set.
 
 ## Command replacements
 
