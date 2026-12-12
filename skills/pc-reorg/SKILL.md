@@ -15,7 +15,7 @@ A reorganization keeps what a session needs and archives the rest:
 
 ## When to run
 
-- **`reorg-batch measure`** prints lint's list of the notes past their size bound, the one the dashboard and `/sweep` show (vault-storage 3k), each with its role and remedy; a note of lessons, or a piece of one, gets a token estimate for curating it.
+- **`reorg-batch measure`** prints lint's list of the notes past their size bound, the one the dashboard and `/sweep` show (vault-storage 3k), each with its role and remedy; a note of lessons, or a piece of one, gets a token estimate for curating it. A note with a section past the bound by itself says so, since `split` leaves a section whole: cut or trim that section by hand.
 - **On request**, `/pc-reorg <path>`.
 - **From that list**, only when Eugene picks a curation over the split; `split` is the default for a note (§ Scope). This skill runs on Eugene's word, never by itself (§ Cost); `measure` prices the note first.
 
@@ -42,7 +42,7 @@ R=~/.claude/skills/pc-reorg/reorg-batch.mjs
 "$R" prepare projects/<name>/learnings.md   # prints dir, shards, estimate; --full for exact shares
 ```
 
-1. **Prepare.** `prepare` reads the note, cuts it into units (each `##` section and the block before the first; in piece mode each bullet), cuts the units into shards of about 110 KB, writes `brief.md` from this skill's template, and mirrors the notes a session reads (`topics/`, the project's notes, agent-workflow's feedback; never the target, never an archive) into `<dir>/ref/` for the agents to grep. Check that the reference snapshot's `written` equals its `planned`. The pass is **light** by default: every bullet is read and only the kept ones get evidence. Use `--full` when the report needs exact class shares.
+1. **Prepare.** `prepare` reads the note, cuts it into units (each `##` section and the block before the first; in piece mode each bullet and each stretch of text outside the bullets), cuts the units into shards of about 110 KB, writes `brief.md` from this skill's template, and mirrors the notes a session reads (`topics/`, the project's notes, agent-workflow's feedback; never the target, never an archive) into `<dir>/ref/` for the agents to grep. Check that the reference snapshot's `written` equals its `planned`. The pass is **light** by default: every bullet is read and only the kept ones get evidence. Use `--full` when the report needs exact class shares.
 2. **Ask** with the estimate, as above.
 3. **Dispatch** one `general-purpose` agent per shard, all in one message, each with this prompt (fill the bracketed values from `prepare`'s output):
 
@@ -58,21 +58,21 @@ R=~/.claude/skills/pc-reorg/reorg-batch.mjs
 5. **Plan.** Read `keep-read.txt` whole, then write `plan.json`:
    - **Merge duplicates** across shards: `merges: [{"drop": 20, "into": 19}]`; the dropped item's source joins its partner's citation. `texts: {"3": "…"}` rewrites an item, as when a merge needs both halves of a lesson.
    - **One piece per subject.** Move a stray `other` item to its nearest subject; split a subject past 20 KB in two by what a session would look for (the first run split measurement into setup and reading results).
-   - **Each piece:** `name` (kebab-case, the file name), `title`, `tags` (checked with `tag_nearest`; the write refuses an unknown tag), `summary` (the rolling form of the plugin's `skills/sweep/references/enrich.md` § Field guide: what the piece holds and its span, under 3,000 characters), `key_concepts` (three to five), and `items` (the ids).
-   - **Note mode's `about`:** `title`, `tags`, `related`, `summary`, `key_concepts`, and `body_file`, a Markdown file in `<dir>` for the folder's `_about.md`. Its body opens with ``Atomized from `<path>` on <date>``, which is how the server knows the folder composes a note; it says how to read the folder (`list_pieces({filePrefix: "<folder>/", fields: "filePath,agentSummary"})`), states the bound (a piece past about 20 KB is triaged again; a new lesson goes into its subject's piece; a promoted or obsolete lesson leaves it), and records how the old note sorted. It never carries a `> Supersedes` footer: the server appends one.
+   - **Each piece:** `name` (kebab-case, the file name), `title`, `tags` (checked with `tag_nearest`; the write refuses an unknown tag), `summary` (the rolling form of the plugin's `skills/sweep/references/enrich.md` § Field guide: what the piece holds and its span, under 3,000 characters), `keyConcepts` (three to five), and `items` (the ids).
+   - **Note mode's `about`:** `title`, `tags`, `related`, `summary`, `keyConcepts`, and `bodyFile`, a Markdown file in `<dir>` for the folder's `_about.md`. Its body opens with ``Atomized from `<path>` on <date>``, which is how the server knows the folder composes a note; it states the bound (a piece past about 20 KB is triaged again; a new lesson goes into its subject's piece; a promoted or obsolete lesson leaves it), and records how the old note sorted. The script adds § Reading it, with how to list the pieces and what `§n`, *half-saved*, and *unsure* mean; no piece repeats it, since the duplicate scan pairs pieces that share a paragraph. The body never carries a `> Supersedes` footer: the server appends one.
 
    ```json
    {
      "about": {"title": "x — Learnings", "tags": ["x", "learnings"], "related": ["[[projects/x/decisions]]"],
-               "summary": "…", "key_concepts": ["…"], "body_file": "about.md"},
+               "summary": "…", "keyConcepts": ["…"], "bodyFile": "about.md"},
      "pieces": [{"name": "harvester", "title": "x learnings: Harvester", "tags": ["x", "learnings", "harvester"],
-                 "summary": "…", "key_concepts": ["…"], "items": [6, 7, 17]}],
+                 "summary": "…", "keyConcepts": ["…"], "items": [6, 7, 17]}],
      "merges": [{"drop": 20, "into": 19}],
      "texts": {"3": "…"}
    }
    ```
 
-6. **Build.** `"$R" build --dir=<dir> --plan=<dir>/plan.json` refuses an item placed twice or nowhere and prints each piece's size; read the pieces in `<dir>/pieces/` before writing.
+6. **Build.** `"$R" build --dir=<dir> --plan=<dir>/plan.json` refuses an item placed twice or nowhere and prints each piece's size; read the pieces, and note mode's `_about.md`, in `<dir>/pieces/` before writing.
 7. **Write.** The supersede is fenced on the note as `prepare` read it (vault-storage D546): an append that landed meanwhile makes it a 412, and the note stays where it was. Then `"$R" rebase --dir=<dir>` puts the units appended since into a `tail-<k>` shard of their own and records the note as read now; dispatch one agent on that shard with the same prompt, run `merge`, place its kept items in `plan.json`, and run `build` and `write` again. `rebase` sends you back to `prepare` when the note changed in place, or when an append continues the last section or bullet. Checking first that no other session of the project is about to append (its `sessions.md` and `ListAgents`) still saves that round. Then `"$R" write --dir=<dir> --plan=<dir>/plan.json --holder=<host>/<session-prefix> --dry-run`, then without `--dry-run`. It claims the note (purpose `compact`), supersedes it (note mode: by the folder's `_about.md`; piece mode: in place), writes the pieces with `strictTags`, confirms the folder summary against the composed note through the plugin's `scripts/sweep/enrich.mjs` (note mode; in piece mode the sweep refreshes it), releases the claim, and prints a verification: the composed view, the record count, the summaries, the wikilink's resolution, and lint. A lint finding of `recordsWithoutEmbeddings` is the embedder catching up and clears in a minute. If `write` fails after the supersede, the old note is already archived and its path is gone, so never run `write` again: its message names what landed, put each missing piece by hand (`pc-put.mjs <path> --fm <name>.fm.json --body <name>.md` from `<dir>/pieces/`), then confirm the folder summary and verify as `write` would.
 8. **Report and file.** The class table, the sizes before and after, and the cost against the estimate. File the defects the agents reported on the queues they belong to, and the half-saved and unsure lessons as one promotion item on the project's queue: a half-saved lesson stays in the view until it is promoted to `AGENTS.md`, a skill, a topic, or `feedback.md`.
 
@@ -81,4 +81,4 @@ R=~/.claude/skills/pc-reorg/reorg-batch.mjs
 - **A date cut is not safe.** The first run's 40-section sample suggested the old sections held almost nothing live; the full read found a sixth of their bytes live. Read bullet by bullet.
 - **The composed view carries `_about.md`'s frontmatter, never its body,** and composes only the pieces directly inside the folder, by `sequence_key` and then file name (vault-storage `src/records/compose.ts`, and `src/store/postgres.ts` for the hosted engine). A piece archived under `<folder>/archive/` stays out of the view, and a session reads the policy in `_about.md` itself.
 - **A new lesson goes to its subject piece** of a folder note; an append to the composed `learnings.md` is refused.
-- **Piece mode** keeps each kept bullet's own citation, a session's `(2026-11-03, D568)` included, and drops its old half-saved or unsure note for the new one; a bullet with none is cited by its date, since `§n` names a section of the archived note; the plan must name a piece with the old piece's name, which takes the old path.
+- **Piece mode** keeps each kept bullet's own citation, a session's `(2026-11-03, D568)` included, and drops its old half-saved or unsure note for the new one; a bullet with none is cited by its date, since `§n` names a section of the archived note; the plan must name a piece with the old piece's name, which takes the old path. Every piece it writes keeps the old one's place in the folder: its `sequence_key`, and where the old one was `grouped`, the mark and a `##` heading with the new piece's own title.

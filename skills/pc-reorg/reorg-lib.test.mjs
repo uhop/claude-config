@@ -10,9 +10,13 @@ import {
   shardRows,
   checkResult,
   mergeResults,
+  oversized,
+  placeOf,
+  aboutBody,
   buildPieces,
   byDate,
   estimateOf,
+  frontmatterOf,
   homeOf,
   settleOf,
   archivePathOf,
@@ -85,8 +89,10 @@ Live lessons on the harvester.
 `;
 
 test('splitPiece: bullets with continuations, fences masked, tails kept for provenance', () => {
-  const {intro, rows} = splitPiece(PIECE);
-  assert.equal(intro, 'Live lessons on the harvester.');
+  const {rows: all} = splitPiece(PIECE);
+  assert.equal(all[0].n, 0);
+  assert.equal(all[0].text, 'Live lessons on the harvester.');
+  const rows = all.slice(1);
   assert.equal(rows.length, 3);
   assert.equal(rows[0].tail, '§12, 2026-08-08; half-saved: corpus note (a dated report)');
   assert.equal(rows[0].date, '2026-08-08');
@@ -94,6 +100,35 @@ test('splitPiece: bullets with continuations, fences masked, tails kept for prov
   assert.equal(rows[1].tail, '§40, 2026-09-01; §41, 2026-09-02');
   assert.equal(rows[2].tail, null);
   assert.equal(rows[2].date, '2026-10-01');
+});
+
+test('splitPiece: every line is in a unit, a heading alone with the bullet after it', () => {
+  const body =
+    '## Harvester\n\n- One. (2026-11-01)\n\n## A trap (2026-11-02)\n\nProse on the trap.\n\n- A detail.\n\n## Bare\n\n- Two.\n\n## Last\n\nMore prose.\n';
+  const {rows} = splitPiece(`---\ntitle: t\n---\n${body}`);
+  assert.deepEqual(
+    rows.map(r => [r.n, r.date, r.tail, r.text]),
+    [
+      [1, '2026-11-01', '2026-11-01', '## Harvester\n\n- One. (2026-11-01)'],
+      [2, '2026-11-02', null, '## A trap (2026-11-02)\n\nProse on the trap.'],
+      [3, null, null, '- A detail.'],
+      [4, null, null, '## Bare\n\n- Two.'],
+      [5, null, null, '## Last\n\nMore prose.']
+    ]
+  );
+  assert.equal(rows.map(r => r.text).join('\n\n') + '\n', body);
+  assert.deepEqual(
+    splitPiece('No bullet here.\n\nNor here.\n').rows.map(r => [r.n, r.text]),
+    [[0, 'No bullet here.\n\nNor here.']]
+  );
+});
+
+test('splitPiece: a bullet or a heading inside a fence opens no unit', () => {
+  const {rows} = splitPiece('- One:\n\n```md\n- not a bullet\n\n## not a heading\n```\n\n- Two.\n');
+  assert.deepEqual(
+    rows.map(r => r.text),
+    ['- One:\n\n```md\n- not a bullet\n\n## not a heading\n```', '- Two.']
+  );
 });
 
 test("splitPiece: a session's own dated citation is the bullet's tail, a parenthesis without a date is not", () => {
@@ -187,12 +222,11 @@ const KEEP = [
 
 test('buildPieces: dated order, merged sources cited, half-saved and unsure annotated', () => {
   const plan = {pieces: [{name: 'core', items: [0, 1, 2]}], merges: [{drop: 3, into: 0}]};
-  const [piece] = buildPieces(KEEP, plan, {intro: 'Intro line.'});
+  const [piece] = buildPieces(KEEP, plan);
   assert.equal(piece.items, 3);
   assert.equal(
     piece.body,
-    'Intro line.\n\n' +
-      '- Half-saved. *(§7, 2026-08-04; half-saved: tests/a.test.js:9)*\n' +
+    '- Half-saved. *(§7, 2026-08-04; half-saved: tests/a.test.js:9)*\n' +
       '- Unsure. *(§8, 2026-08-05; unsure: settled when the queue item ships (then B))*\n' +
       '- Later lesson. *(§30, 2026-09-20; §31, 2026-09-21)*\n'
   );
@@ -214,6 +248,60 @@ test('buildPieces: piece mode keeps a bullet’s own citation and replaces its a
   const keep = [{id: 0, n: 1, date: '2026-08-08', class: 'D', text: 'Now live.', evidence: ''}];
   const [piece] = buildPieces(keep, {pieces: [{name: 'p', items: [0]}]}, {sources});
   assert.equal(piece.body, '- Now live. *(§12, 2026-08-08)*\n');
+});
+
+test('a piece keeps its place in its folder: its order, and a heading of its own', () => {
+  const place = placeOf('---\ntitle: "Old"\ngrouped: true\nsequence_key: 7\n---\n');
+  assert.deepEqual(place, {grouped: true, sequence_key: 7});
+  assert.deepEqual(placeOf('---\ntitle: t\nagent:\n  summary: "grouped: true"\n---\n'), {});
+  const plan = {
+    pieces: [
+      {name: 'a', title: 'Piece A', tags: ['x'], summary: 's', keyConcepts: ['k'], items: [0, 3]},
+      {name: 'b', title: 'Piece B', tags: ['x'], summary: 's', keyConcepts: ['k'], items: [1, 2]}
+    ]
+  };
+  const [a, b] = buildPieces(KEEP, plan, {place, sources: {}});
+  assert.match(a.body, /^## Piece A\n\n- Later lesson\./);
+  assert.match(b.body, /^## Piece B\n\n- Half-saved\./);
+  assert.match(buildPieces(KEEP, plan, {sources: {}})[0].body, /^- Later lesson\./);
+  const where = {folder: 'projects/x/learnings', archive: 'projects/x/archive/2026/learnings'};
+  const fm = frontmatterOf(plan.pieces[1], {...where, place});
+  assert.equal(fm.grouped, true);
+  assert.equal(fm.sequence_key, 7);
+  assert.equal(fm.title, 'Piece B');
+  assert.deepEqual(fm.agent.key_concepts, ['k']);
+  assert.deepEqual(fm.related, [
+    '[[projects/x/learnings]]',
+    '[[projects/x/archive/2026/learnings]]'
+  ]);
+  assert.ok(!('grouped' in frontmatterOf(plan.pieces[1], where)));
+});
+
+test("aboutBody: the plan's text, then the legend the pieces no longer carry", () => {
+  const body = aboutBody('Atomized from `projects/x/learnings.md` on 2026-12-11.\n\n\n', {
+    folder: 'projects/x/learnings',
+    archive: 'projects/x/archive/2026/learnings'
+  });
+  assert.match(
+    body,
+    /^Atomized from `projects\/x\/learnings\.md` on 2026-12-11\.\n\n## Reading it\n\n/
+  );
+  assert.match(body, /filePrefix: "projects\/x\/learnings\/"/);
+  assert.match(body, /\[\[projects\/x\/archive\/2026\/learnings\]\]/);
+  for (const term of ['`§n`', '`§0`', '*half-saved*', '*unsure*'])
+    assert.ok(body.includes(term), term);
+  assert.ok(body.endsWith('.\n'));
+});
+
+test('oversized: the section a split would leave past the bound', () => {
+  const note = text => splitNote(text).rows;
+  const long = 'x'.repeat(300);
+  assert.equal(oversized(note(`## A\n\na\n\n## B\n\nb\n`), 200), null);
+  assert.equal(oversized(note(`## A\n\na\n\n## B\n\n${long}\n`), 200).head, 'B');
+  assert.equal(oversized(note(`${long}\n\n## A\n\na\n`), 200).head, '(opening block)');
+  assert.equal(oversized(note(`## A\n\n${long}\n\n## B\n\n${long}y\n`), 200).head, 'B');
+  const [row] = note(`## A\n\n${long}\n`);
+  assert.equal(oversized([row], row.bytes), null);
 });
 
 const pieceMode = (tail, item) =>
@@ -275,7 +363,7 @@ test('estimateOf is within a fifth of every real run', () => {
     const estimate = estimateOf(mode, kb * 1024);
     for (const [named, got, want] of [
       ['tokens', estimate.tokens, tokens],
-      ['minutes', estimate.wall_minutes, minutes]
+      ['minutes', estimate.wallMinutes, minutes]
     ])
       assert.ok(
         Math.abs(got / want - 1) < 0.2,
@@ -335,6 +423,22 @@ test('tailRows: the bullets a piece gained, and a bullet continued refused', () 
     [[3, '- **Three.** c.\n  more of three.']]
   );
   assert.throws(() => tailRows('piece', planned, `${planned}  more of two.\n`, 2), {
+    name: 'RangeError',
+    message: /continues the last bullet/
+  });
+});
+
+test('tailRows: a section appended to a piece is a unit, and text under no heading is refused', () => {
+  const planned = '---\ntitle: p\n---\n## P\n\n- **One.** a.\n';
+  assert.deepEqual(
+    tailRows('piece', planned, `${planned}\n## New (2026-12-01)\n\nProse.\n`, 1).map(r => [
+      r.n,
+      r.date,
+      r.text
+    ]),
+    [[2, '2026-12-01', '## New (2026-12-01)\n\nProse.']]
+  );
+  assert.throws(() => tailRows('piece', planned, `${planned}\nMore prose.\n`, 1), {
     name: 'RangeError',
     message: /continues the last bullet/
   });

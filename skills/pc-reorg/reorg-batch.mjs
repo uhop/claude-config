@@ -37,11 +37,15 @@ import {isOk, noAnswer, pcConnection} from '../pc-notes/pc-connection.mjs';
 import {pluginModule, pluginScript} from '../pc-notes/program-clerk-plugin.mjs';
 import {
   CLASSES,
+  aboutBody,
   archivePathOf,
   buildPieces,
   byDate,
   estimateOf,
+  frontmatterOf,
   mergeResults,
+  oversized,
+  placeOf,
   shardRows,
   shardText,
   splitFrontmatter,
@@ -161,16 +165,26 @@ const listRecords = async (prefix, fields) => {
 const measure = async () => {
   const lint = await api('GET', '/system/lint');
   const prefix = opts.prefix ?? 'projects/';
-  const over = (lint.checks?.sizeBound?.samples ?? [])
-    .filter(n => n.filePath.startsWith(prefix))
-    .map(n => ({
-      path: n.filePath,
-      role: n.role,
-      kb: kb(n.bytes),
-      bound_kb: kb(n.bound),
-      remedy: n.remedy,
-      ...(n.role === 'lessons' ? {tokens: estimateOf(modeOf(n.filePath), n.bytes).tokens} : {})
-    }));
+  const samples = (lint.checks?.sizeBound?.samples ?? []).filter(n =>
+    n.filePath.startsWith(prefix)
+  );
+  const over = await pool(
+    samples.map(n => async () => {
+      // lint weighs a piece's largest section in its remedy, and a whole note's not at all
+      const whole =
+        n.remedy === 'split' &&
+        oversized(splitNote(await api('GET', `/notes/${encodePath(n.filePath)}`)).rows, n.bound);
+      return {
+        path: n.filePath,
+        role: n.role,
+        kb: kb(n.bytes),
+        boundKb: kb(n.bound),
+        remedy: n.remedy,
+        ...(whole && {largestSection: {heading: whole.head, kb: kb(whole.bytes)}}),
+        ...(n.role === 'lessons' && {tokens: estimateOf(modeOf(n.filePath), n.bytes).tokens})
+      };
+    })
+  );
   if (opts.json) {
     console.log(JSON.stringify({over}, null, 1));
     return;
@@ -178,8 +192,11 @@ const measure = async () => {
   console.log(`${over.length} note${over.length === 1 ? '' : 's'} past the size bound`);
   for (const o of over) {
     const price = o.tokens ? `; curating: ~${(o.tokens / 1e6).toFixed(1)}M tokens` : '';
+    const whole = o.largestSection
+      ? `, then by hand: "${o.largestSection.heading}" is ${o.largestSection.kb} KB by itself, and a split leaves a section whole`
+      : '';
     console.log(
-      `${String(o.kb).padStart(6)} KB past ${String(o.bound_kb).padStart(3)}  ${o.role.padEnd(7)}  ${o.path}\n         ${o.remedy}${price}`
+      `${String(o.kb).padStart(6)} KB past ${String(o.boundKb).padStart(3)}  ${o.role.padEnd(7)}  ${o.path}\n         ${o.remedy}${whole}${price}`
     );
   }
 };
@@ -251,7 +268,7 @@ const prepare = async () => {
     mode,
     pass,
     repo,
-    intro: split.intro ?? null,
+    place: mode === 'piece' ? placeOf(split.frontmatter) : {},
     rows: split.rows,
     etag: note.headers.get('etag'),
     text: note.text
@@ -346,7 +363,7 @@ const loadPlan = dir => {
   const plan = readJson(opts.plan ?? fail(2, usage));
   const problems = [];
   for (const piece of plan.pieces ?? []) {
-    for (const key of ['name', 'title', 'tags', 'summary', 'key_concepts', 'items'])
+    for (const key of ['name', 'title', 'tags', 'summary', 'keyConcepts', 'items'])
       if (!(key in piece)) problems.push(`piece ${piece.name ?? '?'} lacks \`${key}\``);
     if (!/^[a-z0-9-]+$/.test(piece.name ?? ''))
       problems.push(`piece name ${piece.name} is not kebab-case`);
@@ -358,53 +375,54 @@ const loadPlan = dir => {
   return plan;
 };
 
+const folderOf = ({mode, path}) => (mode === 'piece' ? dirname(path) : path.slice(0, -3));
+const archiveOf = ({path}) => archivePathOf(path, new Date().getUTCFullYear()).slice(0, -3);
+
 const piecesOf = (dir, plan, units) => {
   const merged = readJson(join(dir, 'keep-all.json'));
-  const folder = units.mode === 'piece' ? dirname(units.path) : units.path.slice(0, -3);
-  const archive = archivePathOf(units.path, new Date().getUTCFullYear()).slice(0, -3);
-  const intro =
-    plan.intro ??
-    (units.mode === 'piece'
-      ? units.intro
-      : 'One piece of the current view of this project’s learnings ' +
-        `([[${folder}]]). Each lesson ends with its source in the archived note ([[${archive}]]): ` +
-        '`§n` is that note’s nth `##` section, `§0` its opening block. A *half-saved* lesson also ' +
-        'lives where sessions rarely read; an *unsure* one names what would settle it.');
+  const folder = folderOf(units);
+  const archive = archiveOf(units);
+  const {place} = units;
   const sources = units.mode === 'piece' ? Object.fromEntries(units.rows.map(r => [r.n, r])) : null;
   let built;
   try {
-    built = buildPieces(merged.keep, plan, {sources, intro});
+    built = buildPieces(merged.keep, plan, {sources, place});
   } catch (err) {
     if (!(err instanceof RangeError)) throw err;
     fail(3, err.message);
   }
-  return built.map(b => {
-    const piece = plan.pieces.find(p => p.name === b.name);
-    const frontmatter = {
-      title: piece.title,
-      type: 'project',
-      status: 'active',
-      tags: piece.tags,
-      related: piece.related ?? [`[[${folder}]]`, `[[${archive}]]`],
-      agent: {
-        summary: piece.summary,
-        key_concepts: piece.key_concepts,
-        tags_suggested: [],
-        related_proposed: [],
-        edge_classifications: {},
-        complexity: 'prose',
-        derived_from_hash: 'auto'
-      }
-    };
-    return {...b, path: `${folder}/${b.name}.md`, frontmatter};
-  });
+  return built.map(b => ({
+    ...b,
+    path: `${folder}/${b.name}.md`,
+    frontmatter: frontmatterOf(
+      plan.pieces.find(p => p.name === b.name),
+      {folder, archive, place}
+    )
+  }));
+};
+
+/** Note mode's `_about.md` body, checked before anything is written. */
+const aboutOf = (dir, plan, units) => {
+  const about = plan.about ?? fail(3, 'note mode needs `about` in the plan');
+  const text = readFileSync(inDir(dir, about.bodyFile), 'utf8');
+  if (!text.trimStart().startsWith(ATOMIZED))
+    fail(
+      3,
+      `the _about.md body must open with "${ATOMIZED}" so the server reads the folder as a note's pieces`
+    );
+  if (text.includes('> Supersedes'))
+    fail(3, 'the _about.md body must not carry a Supersedes footer: the server appends it');
+  return aboutBody(text, {folder: folderOf(units), archive: archiveOf(units)});
 };
 
 const build = () => {
   const dir = opts.dir ?? fail(2, usage);
   const units = readJson(join(dir, 'units.json'));
-  const pieces = piecesOf(dir, loadPlan(dir), units);
+  const plan = loadPlan(dir);
+  const pieces = piecesOf(dir, plan, units);
   mkdirSync(join(dir, 'pieces'), {recursive: true});
+  if (units.mode === 'note')
+    writeFileSync(join(dir, 'pieces', '_about.md'), aboutOf(dir, plan, units));
   for (const p of pieces) {
     writeFileSync(join(dir, 'pieces', `${p.name}.md`), p.body);
     writeFileSync(join(dir, 'pieces', `${p.name}.fm.json`), JSON.stringify(p.frontmatter, null, 1));
@@ -457,11 +475,11 @@ const verify = async (folder, expected) => {
   const lint = await api('GET', '/system/lint');
   return {
     composed: composed.headers.get('x-program-clerk-composed') === 'true',
-    composed_kb: kb(Buffer.byteLength(composed.text)),
+    composedKb: kb(Buffer.byteLength(composed.text)),
     records: direct.length,
     expected,
-    without_summary: direct.filter(r => !r.agentSummary).map(r => r.filePath),
-    resolves_to: resolved.json?.filePath ?? null,
+    withoutSummary: direct.filter(r => !r.agentSummary).map(r => r.filePath),
+    resolvesTo: resolved.json?.filePath ?? null,
     lint: {ok: lint.ok, totalIssues: lint.totalIssues}
   };
 };
@@ -472,18 +490,11 @@ const write = async () => {
   const plan = loadPlan(dir);
   const pieces = piecesOf(dir, plan, units);
   const holder = opts.holder ?? `${hostname().split('.')[0]}/pc-reorg`;
-  const folder = units.mode === 'piece' ? dirname(units.path) : units.path.slice(0, -3);
+  const folder = folderOf(units);
   let successor;
   if (units.mode === 'note') {
-    const about = plan.about ?? fail(3, 'note mode needs `about` in the plan');
-    const body = readFileSync(inDir(dir, about.body_file), 'utf8');
-    if (!body.trimStart().startsWith(ATOMIZED))
-      fail(
-        3,
-        `the _about.md body must open with "${ATOMIZED}" so the server reads the folder as a note's pieces`
-      );
-    if (body.includes('> Supersedes'))
-      fail(3, 'the _about.md body must not carry a Supersedes footer: the server appends it');
+    const {about} = plan;
+    const body = aboutOf(dir, plan, units);
     successor = {
       path: `${folder}/_about.md`,
       frontmatter: {
@@ -494,7 +505,7 @@ const write = async () => {
         related: about.related ?? [],
         agent: {
           summary: about.summary,
-          key_concepts: about.key_concepts,
+          key_concepts: about.keyConcepts,
           tags_suggested: [],
           related_proposed: [],
           edge_classifications: {},

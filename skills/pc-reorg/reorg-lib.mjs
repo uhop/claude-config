@@ -76,28 +76,47 @@ const tailOf = text => {
   return /\((20\d\d-\d\d-\d\d[^()]*?)\.?\)\.?$/.exec(text)?.[1] ?? null;
 };
 
+const isHeadingAlone = ([first = '', ...rest]) =>
+  first.startsWith('## ') && rest.every(line => !line.trim());
+
 /**
- * A folder piece's units: its intro (everything before the first bullet) and each top-level `- `
- * bullet with its continuation lines. A bullet's `tail` is the source citation at its end, kept so a
- * second pass keeps the bullet's provenance: a reorganization's `*(§n, date; …)*`, or the dated
+ * A folder piece's units: each top-level `- ` bullet with its continuation lines, and each stretch
+ * of text outside them, a `## ` heading opening one; a heading alone goes with what follows it, and
+ * text before the first of either is unit 0. A unit's `tail` is the source citation at its end, kept
+ * so a second pass keeps the lesson's provenance: a reorganization's `*(§n, date; …)*`, or the dated
  * parenthesis of the session that added it, `(2026-11-03, D568)`.
  */
 export const splitPiece = text => {
   const {frontmatter, body} = splitFrontmatter(text);
-  const intro = [];
-  const bullets = [];
+  const blocks = [[]];
   for (const {line, inside} of fencedLines(body)) {
-    if (!inside && line.startsWith('- ')) bullets.push([line]);
-    else if (bullets.length) bullets.at(-1).push(line);
-    else intro.push(line);
+    const opens = !inside && (line.startsWith('- ') || line.startsWith('## '));
+    if (opens && !isHeadingAlone(blocks.at(-1))) blocks.push([line]);
+    else blocks.at(-1).push(line);
   }
-  const rows = bullets.map((lines, i) => {
-    const text = lines.join('\n').replace(/\s+$/, '');
+  const rows = blocks.flatMap((lines, n) => {
+    const text = lines.join('\n').trim();
+    if (!text) return [];
     const tail = tailOf(text);
     const date = (tail && DATE.exec(tail)?.[0]) ?? DATE.exec(text)?.[0] ?? null;
-    return {n: i + 1, head: `bullet ${i + 1}`, date, bytes: bytesOf(text), text, tail};
+    return [{n, head: `unit ${n}`, date, bytes: bytesOf(text), text, tail}];
   });
-  return {frontmatter, intro: intro.join('\n').trim(), rows};
+  return {frontmatter, rows};
+};
+
+/** A piece's place in its folder, which its successors keep: its order, and its body's own heading. */
+export const placeOf = frontmatter => {
+  const key = /^sequence_key: (\S+)$/m.exec(frontmatter)?.[1];
+  return {
+    ...(/^grouped: true$/m.test(frontmatter) && {grouped: true}),
+    ...(key && {sequence_key: Number(key)})
+  };
+};
+
+/** The largest of a note's sections when it is past the bound by itself, since a split leaves it whole. */
+export const oversized = (rows, bound) => {
+  const largest = rows.reduce((a, b) => (b.bytes > a.bytes ? b : a), {bytes: 0});
+  return largest.bytes > bound ? largest : null;
 };
 
 /** Contiguous shards of at most maxBytes each (a unit larger than that gets a shard of its own). */
@@ -134,13 +153,10 @@ export const tailRows = (mode, plannedText, currentText, last) => {
   if (!current.startsWith(planned))
     throw new RangeError('the note changed in place since prepare, not by appends alone');
   const tail = current.slice(planned.length);
-  const split = mode === 'piece' ? splitPiece(tail) : splitNote(tail);
-  const opening = mode === 'piece' ? split.intro : (split.rows.find(r => r.n === 0)?.text ?? '');
-  if (opening.trim())
+  const {rows} = mode === 'piece' ? splitPiece(tail) : splitNote(tail);
+  if (rows[0]?.n === 0)
     throw new RangeError(`an append continues the last ${mode === 'piece' ? 'bullet' : 'section'}`);
-  return split.rows
-    .filter(r => mode === 'piece' || r.n !== 0)
-    .map((r, i) => ({...r, n: last + i + 1}));
+  return rows.map((r, i) => ({...r, n: last + i + 1}));
 };
 
 /** What is wrong with one shard's result, as messages; an empty list means it can be merged. */
@@ -264,13 +280,13 @@ export const archivePathOf = (path, year) => {
  * The current view's pieces from the agent's plan. Every keep item lands in exactly one piece or
  * is merged into another item (`merges`: `{drop, into}`); a merged item's source joins its
  * partner's tail, and `texts` rewrites an item. Throws when an item is placed twice or not at all.
- * `sources` maps a unit number to its row (piece mode keeps each bullet's own citation); `intro`
- * opens every piece's body.
+ * `sources` maps a unit number to its row (piece mode keeps each bullet's own citation); `place`
+ * is the old piece's, whose `grouped` opens each body with its piece's title.
  */
-export const buildPieces = (keep, plan, {sources = null, intro = ''} = {}) => {
+export const buildPieces = (keep, plan, {sources = null, place = {}} = {}) => {
   const byId = new Map(keep.map(k => [k.id, k]));
   const placed = new Map();
-  const place = (id, where) => {
+  const assign = (id, where) => {
     if (!byId.has(id)) throw new RangeError(`plan names item ${id}, which the keep list lacks`);
     if (placed.has(id))
       throw new RangeError(`item ${id} is placed twice: ${placed.get(id)} and ${where}`);
@@ -278,13 +294,13 @@ export const buildPieces = (keep, plan, {sources = null, intro = ''} = {}) => {
   };
   const extra = new Map();
   for (const {drop, into} of plan.merges ?? []) {
-    place(drop, `merged into ${into}`);
+    assign(drop, `merged into ${into}`);
     if (!byId.has(into)) throw new RangeError(`merge target ${into} is not in the keep list`);
     const list = extra.get(into) ?? [];
     list.push(sourceOf(byId.get(drop), sources));
     extra.set(into, list);
   }
-  for (const piece of plan.pieces) for (const id of piece.items) place(id, `piece ${piece.name}`);
+  for (const piece of plan.pieces) for (const id of piece.items) assign(id, `piece ${piece.name}`);
   const missing = keep.filter(k => !placed.has(k.id)).map(k => k.id);
   if (missing.length) throw new RangeError(`items placed nowhere: ${missing.join(', ')}`);
   const texts = plan.texts ?? {};
@@ -298,10 +314,40 @@ export const buildPieces = (keep, plan, {sources = null, intro = ''} = {}) => {
       const text = (texts[item.id] ?? item.text).trim().replace(/\s*\n\s*/g, ' ');
       return `- ${text}${tail && ` *(${tail})*`}`;
     });
-    const body = (intro ? `${intro.trim()}\n\n` : '') + lines.join('\n') + '\n';
+    const body = (place.grouped ? `## ${piece.title}\n\n` : '') + lines.join('\n') + '\n';
     return {name: piece.name, items: items.length, bytes: bytesOf(body), body};
   });
 };
+
+/** A piece's frontmatter, in the folder at `folder`, from its entry in the plan. */
+export const frontmatterOf = (piece, {folder, archive, place = {}}) => ({
+  title: piece.title,
+  type: 'project',
+  status: 'active',
+  tags: piece.tags,
+  related: piece.related ?? [`[[${folder}]]`, `[[${archive}]]`],
+  ...place,
+  agent: {
+    summary: piece.summary,
+    key_concepts: piece.keyConcepts,
+    tags_suggested: [],
+    related_proposed: [],
+    edge_classifications: {},
+    complexity: 'prose',
+    derived_from_hash: 'auto'
+  }
+});
+
+/**
+ * A new folder's `_about.md` body: the plan's text, then how to read the pieces. The legend is here
+ * alone, since a paragraph repeated in every piece makes each two of them read as duplicates.
+ */
+export const aboutBody = (text, {folder, archive}) => `${text.trim()}
+
+## Reading it
+
+List the pieces with their summaries, then read only the piece the work needs: \`list_pieces({filePrefix: "${folder}/", fields: "filePath,agentSummary"})\`. Each lesson ends with its source in the archived note ([[${archive}]]): \`§n\` is that note's nth \`##\` section, \`§0\` its opening block. A lesson cited by its date alone, or a date and a decision, was added since. A *half-saved* lesson also lives where sessions rarely read; an *unsure* one names what would settle it.
+`;
 
 // A raw note's bulk drops at a glance; each bullet of a curated piece is a lesson to search homes for.
 const COST = {note: {tokensPerKb: 3300, minutes: 25}, piece: {tokensPerKb: 14300, minutes: 19}};
@@ -309,5 +355,5 @@ const COST = {note: {tokensPerKb: 3300, minutes: 25}, piece: {tokensPerKb: 14300
 /** What a pass over the bytes costs: the agents' tokens, and the wall time with the shards in parallel. */
 export const estimateOf = (mode, bytes) => ({
   tokens: Math.round(bytes / 1024) * COST[mode].tokensPerKb,
-  wall_minutes: COST[mode].minutes
+  wallMinutes: COST[mode].minutes
 });
