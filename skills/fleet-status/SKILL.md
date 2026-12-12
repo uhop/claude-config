@@ -55,8 +55,8 @@ Per repository, all read-only through `gh api`:
   missed its runs. A repository with the feature turned off reports `unavailable`, not an error.
 
 - **Packages** (approved 2026-09-14) — every package the npm account publishes, found with the
-  registry's maintainer search and mapped to a project through its `repository` URL (a
-  non-fleet owner gets `<owner>-<repo>`, the `koajs-compress` precedent; `--cwd` and `--repo`
+  registry's maintainer search and mapped to a project through its `repository` URL (the project
+  whose `trackers:` names it, else `<owner>-<repo>` for a non-fleet owner; `--cwd` and `--repo`
   take the packages that map to their project, so a package still naming a repository the project
   left stays with it, as `@uhop/vault-storage-mcp` does after D139), plus every
   `package.json` in dotfiles' `fleet-deps --json` graph. Per published package: the latest

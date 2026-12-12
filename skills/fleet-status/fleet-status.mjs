@@ -1816,9 +1816,9 @@ const show = async () => {
       packages
     })
   );
-  const {digest, runs, cutoff} = await storedMovement(repo, 30);
+  const {digest, cutoff} = await storedMovement(repo, 30);
   console.log('');
-  if (runs.length && digest.repos.length) console.log(collector.renderBrief(digest));
+  if (digest.repos.length) console.log(collector.renderBrief(digest));
   else
     console.log(
       `${repo} — no stored movement${cutoff ? ` since ${short(cutoff)}` : ` in the last ${opts.runs} runs`}`
