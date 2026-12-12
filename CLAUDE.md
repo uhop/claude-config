@@ -241,9 +241,9 @@ the open notes that cite it.
   the unsupported case fail.
 - **We answer for our own project only.** A defect in a dependency (RE2, V8, any other) is that
   project's: never work around it through the dependency's undocumented, non-public internals.
-- **Mechanical work goes to scripts and servers; agents do only the judgment.** Where a utility is
-  faster or lighter than the agent's own reads and writes, bundle the steps around the judgment: one
-  call collects what it needs, the agent judges, and one call carries out the decisions.
+- **Mechanical work goes to scripts and servers; agents do only the judgment.** For the mechanical
+  steps, weigh an existing utility, a direct action by the agent, and one utility that bundles
+  several steps, such as collecting what the judgment needs; take the faster or lighter one.
 - **Build the basics first; never invent work the goal does not need.** Before adding a field, a
   check, a parse, an option, or a dependency, name the reader or writer that needs it today; with
   none, cut it. Data the system does not need to understand is an opaque text snippet. Function
