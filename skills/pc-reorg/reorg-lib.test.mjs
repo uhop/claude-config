@@ -19,7 +19,6 @@ import {
   frontmatterOf,
   homeOf,
   settleOf,
-  archivePathOf,
   shardText,
   tailRows
 } from './reorg-lib.mjs';
@@ -120,6 +119,21 @@ test('splitPiece: every line is in a unit, a heading alone with the bullet after
   assert.deepEqual(
     splitPiece('No bullet here.\n\nNor here.\n').rows.map(r => [r.n, r.text]),
     [[0, 'No bullet here.\n\nNor here.']]
+  );
+});
+
+test('splitPiece: the footer a supersede adds is no part of the lesson before it', () => {
+  const footer = '> Supersedes [[projects/x/learnings/archive/2026/p]].';
+  const {rows} = splitPiece(
+    `- One. *(§3, 2026-10-01)*\n\n${footer}\n- Two. (2026-12-01)\n- Quoted:\n\n\`\`\`\n${footer}\n\`\`\`\n`
+  );
+  assert.deepEqual(
+    rows.map(r => [r.tail, r.text]),
+    [
+      ['§3, 2026-10-01', '- One. *(§3, 2026-10-01)*'],
+      ['2026-12-01', '- Two. (2026-12-01)'],
+      [null, `- Quoted:\n\n\`\`\`\n${footer}\n\`\`\``]
+    ]
   );
 });
 
@@ -264,30 +278,26 @@ test('a piece keeps its place in its folder: its order, and a heading of its own
   assert.match(a.body, /^## Piece A\n\n- Later lesson\./);
   assert.match(b.body, /^## Piece B\n\n- Half-saved\./);
   assert.match(buildPieces(KEEP, plan, {sources: {}})[0].body, /^- Later lesson\./);
-  const where = {folder: 'projects/x/learnings', archive: 'projects/x/archive/2026/learnings'};
+  const where = {folder: 'projects/x/learnings'};
   const fm = frontmatterOf(plan.pieces[1], {...where, place});
   assert.equal(fm.grouped, true);
   assert.equal(fm.sequence_key, 7);
   assert.equal(fm.title, 'Piece B');
   assert.deepEqual(fm.agent.key_concepts, ['k']);
-  assert.deepEqual(fm.related, [
-    '[[projects/x/learnings]]',
-    '[[projects/x/archive/2026/learnings]]'
-  ]);
+  assert.deepEqual(fm.related, ['[[projects/x/learnings]]']);
   assert.ok(!('grouped' in frontmatterOf(plan.pieces[1], where)));
 });
 
 test("aboutBody: the plan's text, then the legend the pieces no longer carry", () => {
-  const body = aboutBody('Atomized from `projects/x/learnings.md` on 2026-12-11.\n\n\n', {
-    folder: 'projects/x/learnings',
-    archive: 'projects/x/archive/2026/learnings'
-  });
+  const body = aboutBody(
+    'Atomized from `projects/x/learnings.md` on 2026-12-11.\n\n\n',
+    'projects/x/learnings'
+  );
   assert.match(
     body,
     /^Atomized from `projects\/x\/learnings\.md` on 2026-12-11\.\n\n## Reading it\n\n/
   );
   assert.match(body, /filePrefix: "projects\/x\/learnings\/"/);
-  assert.match(body, /\[\[projects\/x\/archive\/2026\/learnings\]\]/);
   for (const term of ['`§n`', '`§0`', '*half-saved*', '*unsure*'])
     assert.ok(body.includes(term), term);
   assert.ok(body.endsWith('.\n'));
@@ -382,13 +392,6 @@ test('homeOf and settleOf read the evidence the triage agents write', () => {
     'settled by timing one run: minutes means B'
   );
   assert.equal(settleOf('Unsure whether it is live'), 'it is live');
-});
-
-test('archivePathOf mirrors the server’s supersede-in-place archive slot', () => {
-  assert.equal(
-    archivePathOf('projects/apodict/learnings.md', 2026),
-    'projects/apodict/archive/2026/learnings.md'
-  );
 });
 
 test('tailRows: the sections appended since the plan, numbered after it (vault-storage D546)', () => {

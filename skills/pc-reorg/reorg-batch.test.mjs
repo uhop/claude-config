@@ -33,19 +33,29 @@ copyFileSync(
   join(lib, 'http.mjs')
 );
 
+// a second supersede of one path in a year: the server takes a dated slot
+const ARCHIVED = 'projects/x/archive/2026/learnings-2026-12-11.md';
+
 /** A server holding `notes` by path; `writes` keeps each supersede and PUT as it arrived. */
-const serve = async (notes, sizeBound = []) => {
+const serve = async (notes, {sizeBound = [], refuse} = {}) => {
   const writes = [];
   const answer = (req, url, body) => {
     const path = decodeURIComponent(url.pathname);
     if (path === '/system/lint')
       return {ok: true, totalIssues: 0, checks: {sizeBound: {samples: sizeBound}}};
     if (path === '/leases/claim') return {held: [], claimToken: 't'};
-    if (path === '/sections') return {items: []};
+    if (path === '/sections') {
+      const prefix = url.searchParams.get('filePrefix');
+      const held = Object.keys(notes).filter(p => p.startsWith(prefix));
+      return {
+        items: held.slice(Number(url.searchParams.get('offset'))).map(filePath => ({filePath}))
+      };
+    }
     if (path === '/notes/supersede') {
       writes.push({...body, path: body.newPath, ifMatch: req.headers['if-match']});
-      return {old: {path: 'archived.md'}, new: {path: body.newPath}};
+      return {old: {path: ARCHIVED}, new: {path: body.newPath}};
     }
+    if (req.method === 'PUT' && path === `/notes/${refuse}`) return null;
     if (req.method === 'PUT') writes.push({...body, path: path.slice('/notes/'.length)});
     if (req.method === 'GET' && path.startsWith('/notes/'))
       return path.endsWith('/') ? {files: []} : (notes[path.slice('/notes/'.length)] ?? null);
@@ -77,8 +87,8 @@ const serve = async (notes, sizeBound = []) => {
 };
 
 /** Takes `path` through every step, its agents' work done by `keep` and the plan given. */
-const reorganize = async (notes, path, keep, plan, files = {}) => {
-  const server = await serve(notes);
+const reorganize = async (notes, path, keep, plan, files = {}, refuse) => {
+  const server = await serve(notes, {refuse});
   const dir = mkdtempSync(join(work, 'run-'));
   try {
     await server.run('prepare', path, `--out-dir=${dir}`);
@@ -92,9 +102,15 @@ const reorganize = async (notes, path, keep, plan, files = {}) => {
     for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
     writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan));
     await server.run('merge', `--dir=${dir}`);
-    for (const step of ['build', 'write'])
-      await server.run(step, `--dir=${dir}`, `--plan=${join(dir, 'plan.json')}`);
-    return {writes: server.writes, shard: readFileSync(join(dir, 'shards', shard), 'utf8'), dir};
+    const plans = [`--dir=${dir}`, `--plan=${join(dir, 'plan.json')}`];
+    await server.run('build', ...plans);
+    const failure = await server.run('write', ...plans).then(
+      () => null,
+      err => err
+    );
+    if (failure && !refuse) throw failure;
+    const text = readFileSync(join(dir, 'shards', shard), 'utf8');
+    return {writes: server.writes, shard: text, dir, failure};
   } finally {
     await server.close();
   }
@@ -136,6 +152,14 @@ test('piece mode: every piece keeps the old one’s place, under a heading of it
     ]
   );
   assert.equal(writes[0].ifMatch, '"e1"');
+  assert.deepEqual(
+    writes.map(w => w.frontmatter.related),
+    [
+      ['[[projects/x/learnings]]'],
+      ['[[projects/x/learnings]]', '[[projects/x/archive/2026/learnings-2026-12-11]]']
+    ],
+    'the first piece has the link in the footer the server adds'
+  );
 });
 
 test('note mode: the legend is in _about.md alone, and the pieces share no text', async () => {
@@ -163,15 +187,61 @@ test('note mode: the legend is in _about.md alone, and the pieces share no text'
   );
 });
 
+test('a piece named like another is refused before anything is written', async () => {
+  const held = '---\ntitle: t\n---\n- One.\n- Two.\n';
+  const notes = {
+    'projects/x/learnings/_about.md':
+      '---\ntitle: x\n---\nAtomized from `projects/x/learnings.md`.\n',
+    'projects/x/learnings/old.md': held,
+    'projects/x/learnings/sibling.md': held,
+    'projects/x/learnings/archive/2026/free.md': held
+  };
+  const named = (a, b) =>
+    reorganize(notes, 'projects/x/learnings/old.md', [lesson(1, 'One.'), lesson(2, 'Two.')], {
+      pieces: [piece(a, 'A', [0]), piece(b, 'B', [1])]
+    });
+  await assert.rejects(
+    named('old', 'sibling'),
+    /build exited 3: [^]*sibling\.md is in the folder already/
+  );
+  await assert.rejects(named('old', 'old'), /build exited 3: [^]*two pieces are named old/);
+  assert.equal((await named('old', 'free')).writes.length, 2, 'an archived name is free');
+});
+
+test('a write cut short leaves the missing pieces ready to put by hand', async () => {
+  const notes = {'projects/x/learnings.md': '---\ntitle: x\n---\n## A\n\nOne.\n\n## B\n\nTwo.\n'};
+  const {failure, dir} = await reorganize(
+    notes,
+    'projects/x/learnings.md',
+    [lesson(1, 'One.'), lesson(2, 'Two.')],
+    {
+      about: {...piece('', 'x — Learnings'), bodyFile: 'about.md'},
+      pieces: [piece('a', 'A', [0]), piece('b', 'B', [1])]
+    },
+    {'about.md': 'Atomized from `projects/x/learnings.md` on 2026-12-11.\n'},
+    'projects/x/learnings/b.md'
+  );
+  assert.match(failure.message, /written 1 of 2 pieces/);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'pieces', 'b.fm.json'), 'utf8')).related, [
+    '[[projects/x/learnings]]',
+    '[[projects/x/archive/2026/learnings-2026-12-11]]'
+  ]);
+});
+
 test('measure: a section past the bound by itself is named beside the split', async () => {
   const row = (filePath, remedy) => ({filePath, role: 'record', bytes: 3000, bound: 2048, remedy});
   const big = `---\ntitle: t\n---\n## Small\n\na\n\n## The calendar\n\n${'x'.repeat(2900)}\n`;
   const even = `---\ntitle: t\n---\n## A\n\n${'x'.repeat(1500)}\n\n## B\n\n${'x'.repeat(1500)}\n`;
-  const server = await serve({'projects/x/big.md': big, 'projects/x/even.md': even}, [
-    row('projects/x/big.md', 'split'),
-    row('projects/x/even.md', 'split'),
-    row('projects/x/state.md', 'by hand')
-  ]);
+  const server = await serve(
+    {'projects/x/big.md': big, 'projects/x/even.md': even},
+    {
+      sizeBound: [
+        row('projects/x/big.md', 'split'),
+        row('projects/x/even.md', 'split'),
+        row('projects/x/state.md', 'by hand')
+      ]
+    }
+  );
   try {
     const {over} = JSON.parse(await server.run('measure', '--json'));
     assert.deepEqual(

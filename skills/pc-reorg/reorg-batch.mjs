@@ -38,7 +38,6 @@ import {pluginModule, pluginScript} from '../pc-notes/program-clerk-plugin.mjs';
 import {
   CLASSES,
   aboutBody,
-  archivePathOf,
   buildPieces,
   byDate,
   estimateOf,
@@ -359,14 +358,24 @@ const merge = () => {
   for (const {shard, defect} of merged.defects) console.log(`  [${shard}] ${defect}`);
 };
 
-const loadPlan = dir => {
+const loadPlan = async units => {
   const plan = readJson(opts.plan ?? fail(2, usage));
   const problems = [];
+  const folder = folderOf(units);
+  const held = new Set((await listRecords(`${folder}/`, 'filePath')).map(r => r.filePath));
+  held.delete(units.path);
+  const names = new Set();
   for (const piece of plan.pieces ?? []) {
     for (const key of ['name', 'title', 'tags', 'summary', 'keyConcepts', 'items'])
       if (!(key in piece)) problems.push(`piece ${piece.name ?? '?'} lacks \`${key}\``);
     if (!/^[a-z0-9-]+$/.test(piece.name ?? ''))
       problems.push(`piece name ${piece.name} is not kebab-case`);
+    if (names.has(piece.name)) problems.push(`two pieces are named ${piece.name}`);
+    names.add(piece.name);
+    if (held.has(`${folder}/${piece.name}.md`))
+      problems.push(
+        `${folder}/${piece.name}.md is in the folder already, and the write would replace it: name the piece otherwise, and move a lesson there by hand after the write`
+      );
     if ((piece.summary ?? '').length >= 3000)
       problems.push(`piece ${piece.name}'s summary is 3,000 characters or more`);
   }
@@ -376,12 +385,10 @@ const loadPlan = dir => {
 };
 
 const folderOf = ({mode, path}) => (mode === 'piece' ? dirname(path) : path.slice(0, -3));
-const archiveOf = ({path}) => archivePathOf(path, new Date().getUTCFullYear()).slice(0, -3);
 
 const piecesOf = (dir, plan, units) => {
   const merged = readJson(join(dir, 'keep-all.json'));
   const folder = folderOf(units);
-  const archive = archiveOf(units);
   const {place} = units;
   const sources = units.mode === 'piece' ? Object.fromEntries(units.rows.map(r => [r.n, r])) : null;
   let built;
@@ -396,7 +403,7 @@ const piecesOf = (dir, plan, units) => {
     path: `${folder}/${b.name}.md`,
     frontmatter: frontmatterOf(
       plan.pieces.find(p => p.name === b.name),
-      {folder, archive, place}
+      {folder, place}
     )
   }));
 };
@@ -412,20 +419,27 @@ const aboutOf = (dir, plan, units) => {
     );
   if (text.includes('> Supersedes'))
     fail(3, 'the _about.md body must not carry a Supersedes footer: the server appends it');
-  return aboutBody(text, {folder: folderOf(units), archive: archiveOf(units)});
+  return aboutBody(text, folderOf(units));
 };
 
-const build = () => {
-  const dir = opts.dir ?? fail(2, usage);
-  const units = readJson(join(dir, 'units.json'));
-  const plan = loadPlan(dir);
-  const pieces = piecesOf(dir, plan, units);
+/** The pieces as files, which a write cut short is finished from by hand. */
+const savePieces = (dir, pieces) => {
   mkdirSync(join(dir, 'pieces'), {recursive: true});
-  if (units.mode === 'note')
-    writeFileSync(join(dir, 'pieces', '_about.md'), aboutOf(dir, plan, units));
   for (const p of pieces) {
     writeFileSync(join(dir, 'pieces', `${p.name}.md`), p.body);
     writeFileSync(join(dir, 'pieces', `${p.name}.fm.json`), JSON.stringify(p.frontmatter, null, 1));
+  }
+};
+
+const build = async () => {
+  const dir = opts.dir ?? fail(2, usage);
+  const units = readJson(join(dir, 'units.json'));
+  const plan = await loadPlan(units);
+  const pieces = piecesOf(dir, plan, units);
+  savePieces(dir, pieces);
+  if (units.mode === 'note')
+    writeFileSync(join(dir, 'pieces', '_about.md'), aboutOf(dir, plan, units));
+  for (const p of pieces) {
     const flag = p.bytes > PIECE_KB * 1024 ? `  over ${PIECE_KB} KB: split it` : '';
     console.log(`${p.path}  ${p.items} items  ${(p.bytes / 1024).toFixed(1)} KB${flag}`);
   }
@@ -487,7 +501,7 @@ const verify = async (folder, expected) => {
 const write = async () => {
   const dir = opts.dir ?? fail(2, usage);
   const units = readJson(join(dir, 'units.json'));
-  const plan = loadPlan(dir);
+  const plan = await loadPlan(units);
   const pieces = piecesOf(dir, plan, units);
   const holder = opts.holder ?? `${hostname().split('.')[0]}/pc-reorg`;
   const folder = folderOf(units);
@@ -562,6 +576,9 @@ const write = async () => {
     );
     archived = superseded.old.path;
     console.log(`archived ${units.path} at ${archived}; ${superseded.new.path} written`);
+    // only the answer says which slot the old note took; the successor's link is the server's footer
+    for (const p of rest) p.frontmatter.related.push(`[[${archived.slice(0, -'.md'.length)}]]`);
+    savePieces(dir, rest);
     for (const p of rest) {
       await api('PUT', `/notes/${encodePath(p.path)}`, {
         frontmatter: p.frontmatter,

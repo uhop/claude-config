@@ -3,6 +3,7 @@
 // the current view's pieces from the agent's plan. No I/O here; reorg-batch.mjs does the requests.
 
 const DATE = /20\d\d-\d\d-\d\d/;
+const SUPERSEDES = /^> Supersedes \[\[[^\]]+\]\]\.$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 export const KEEP_CLASSES = new Set(['D', 'A_weak', 'E']);
 export const CLASSES = ['A', 'A_weak', 'B', 'C', 'D', 'E'];
@@ -82,14 +83,16 @@ const isHeadingAlone = ([first = '', ...rest]) =>
 /**
  * A folder piece's units: each top-level `- ` bullet with its continuation lines, and each stretch
  * of text outside them, a `## ` heading opening one; a heading alone goes with what follows it, and
- * text before the first of either is unit 0. A unit's `tail` is the source citation at its end, kept
- * so a second pass keeps the lesson's provenance: a reorganization's `*(§n, date; …)*`, or the dated
- * parenthesis of the session that added it, `(2026-11-03, D568)`.
+ * text before the first of either is unit 0. The footer a supersede adds is the server's, so no unit
+ * has it. A unit's `tail` is the source citation at its end, kept so a second pass keeps the lesson's
+ * provenance: a reorganization's `*(§n, date; …)*`, or the dated parenthesis of the session that
+ * added it, `(2026-11-03, D568)`.
  */
 export const splitPiece = text => {
   const {frontmatter, body} = splitFrontmatter(text);
   const blocks = [[]];
   for (const {line, inside} of fencedLines(body)) {
+    if (!inside && SUPERSEDES.test(line)) continue;
     const opens = !inside && (line.startsWith('- ') || line.startsWith('## '));
     if (opens && !isHeadingAlone(blocks.at(-1))) blocks.push([line]);
     else blocks.at(-1).push(line);
@@ -270,12 +273,6 @@ const sourceOf = (item, sources) => {
   return own.trim() || (item.date ?? '');
 };
 
-/** The archive path a supersede in place gives a note: `<dir>/archive/<YYYY>/<name>`. */
-export const archivePathOf = (path, year) => {
-  const slash = path.lastIndexOf('/');
-  return `${path.slice(0, slash)}/archive/${year}/${path.slice(slash + 1)}`;
-};
-
 /**
  * The current view's pieces from the agent's plan. Every keep item lands in exactly one piece or
  * is merged into another item (`merges`: `{drop, into}`); a merged item's source joins its
@@ -320,12 +317,12 @@ export const buildPieces = (keep, plan, {sources = null, place = {}} = {}) => {
 };
 
 /** A piece's frontmatter, in the folder at `folder`, from its entry in the plan. */
-export const frontmatterOf = (piece, {folder, archive, place = {}}) => ({
+export const frontmatterOf = (piece, {folder, place = {}}) => ({
   title: piece.title,
   type: 'project',
   status: 'active',
   tags: piece.tags,
-  related: piece.related ?? [`[[${folder}]]`, `[[${archive}]]`],
+  related: [`[[${folder}]]`],
   ...place,
   agent: {
     summary: piece.summary,
@@ -342,11 +339,11 @@ export const frontmatterOf = (piece, {folder, archive, place = {}}) => ({
  * A new folder's `_about.md` body: the plan's text, then how to read the pieces. The legend is here
  * alone, since a paragraph repeated in every piece makes each two of them read as duplicates.
  */
-export const aboutBody = (text, {folder, archive}) => `${text.trim()}
+export const aboutBody = (text, folder) => `${text.trim()}
 
 ## Reading it
 
-List the pieces with their summaries, then read only the piece the work needs: \`list_pieces({filePrefix: "${folder}/", fields: "filePath,agentSummary"})\`. Each lesson ends with its source in the archived note ([[${archive}]]): \`§n\` is that note's nth \`##\` section, \`§0\` its opening block. A lesson cited by its date alone, or a date and a decision, was added since. A *half-saved* lesson also lives where sessions rarely read; an *unsure* one names what would settle it.
+List the pieces with their summaries, then read only the piece the work needs: \`list_pieces({filePrefix: "${folder}/", fields: "filePath,agentSummary"})\`. Each lesson ends with its source in the archived note this folder replaced, linked at the end: \`§n\` is that note's nth \`##\` section, \`§0\` its opening block. A lesson cited by its date alone, or a date and a decision, was added since. A *half-saved* lesson also lives where sessions rarely read; an *unsure* one names what would settle it.
 `;
 
 // A raw note's bulk drops at a glance; each bullet of a curated piece is a lesson to search homes for.
