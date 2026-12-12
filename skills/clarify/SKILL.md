@@ -47,15 +47,15 @@ The helper also files: `clarify-queue.mjs file --question="…?" --context=@ctx.
 
    b. **Offer the moves in prose, and take them before any options form:** *go deeper* (widen `--before`/`--after`, re-explain in plain words what the agent did and what he said), *show an example* (a concrete before/after under each candidate), *research it* (a lookup, or a sub-agent for anything longer), or *hang it again* (leave it pending). Ask the form only when he asks for it or picks a candidate outright.
 
-   c. **The form**, with each candidate's example in its `preview`:
+   c. **The form**, which stands alone, since the dialog can cover the chat: the question names the moment it is about in a clause, and each candidate's description ends with its example in one line. A longer example goes in chat, directly above. An option takes a `label` and a `description`, and the tool refuses a call with any other field:
 
       ```
       AskUserQuestion({
-        question: "{the question from the Q entry}",
-        header: "Clarify Q-{id}",
+        question: "{the session's subject and day}: {the question from the Q entry}",
+        header: "Clarify",
         options: [
-          {label: "{candidate a}", description: "{what this means / where it routes}", preview: "{the example}"},
-          {label: "{candidate b}", description: "{...}", preview: "{...}"},
+          {label: "{candidate a}", description: "{what this means / where it routes}. Example: {one line}"},
+          {label: "{candidate b}", description: "{...}. Example: {...}"},
           {label: "Reject as false positive", description: "Not a real pattern — discard."},
           {label: "Hang it", description: "Leave it pending; pick it up with more discussion later."},
         ],

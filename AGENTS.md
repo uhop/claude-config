@@ -47,6 +47,8 @@ node install.mjs --apply   # symlink into ~/.claude/
   which give the same rules. A body past 5,000 words is split. One past 3,000 is considered for a
   split, and kept whole only with its reason in `skill-size.test.mjs`'s `KEPT`, which fails the test
   until it is there. A `description` stays within 1,024 characters (`skill-frontmatter.test.mjs`).
+  An `AskUserQuestion` template gives an option a `label` and a `description` alone
+  (`skill-questions.test.mjs`).
 - **Edit a gate in place, one working step at a time.** The session's lease permits it, and a hook
   is live as soon as it changes, so add a function before its call and run `bash -n` and the suite
   straight after. If the auto-mode classifier refuses an edit, revert what landed and tell Eugene.

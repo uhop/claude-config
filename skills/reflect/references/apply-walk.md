@@ -27,15 +27,18 @@ loosened), even when it writes only to claude-config: the edit is live before hi
 handoff that loosens a gate waits for his word. (Reflect 2026-11-19: P1, applied with no question,
 let any agent run a check on his Mac; he ruled _"It is better to decide on case by case basis."_)
 
-c. **Every other proposal gets the question**, with the proposed text in the option's `preview` so
-the diff is read where the choice is made:
+c. **Every other proposal gets the question.** Put the proposed diff or body whole in chat, directly
+above it. The dialog can cover the chat, so the question also stands alone: it names the file and
+what changes in it, and the first option's description carries the proposed text itself when it is a
+sentence or two, else what it says in one. An option takes a `label` and a `description`, and the
+tool refuses a call with any other field:
 
 ```
 AskUserQuestion({
   question: "P1: {one sentence — what changes, where}?",
   header: "Apply P{N}",
   options: [
-    {label: "Apply as proposed", description: "Write the artifact as shown.", preview: "{the proposed diff or body}"},
+    {label: "Apply as proposed", description: "{the proposed sentence, or what the text above says in one}"},
     {label: "Edit then apply", description: "Adjust the proposed text before writing."},
     {label: "Hang it", description: "Park it on the clarify queue with this context; pick it up with more discussion later."},
     {label: "Skip this one", description: "Move on without applying."},
