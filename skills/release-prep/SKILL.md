@@ -118,35 +118,52 @@ Avoid version-specific numbers when the bump isn't final. Docs-follow is the
 exception (release uncertain/far-off, or the lead would actively mislead
 published-version users). See [[topics/docs-lead-vs-follow-release]].
 
-## Step 4 — Dependency sweep (hand-edit, then regen)
+## Step 4 — Raise the dependencies and the lockfile
 
-For every `depsOutdated` item, **hand-edit `package.json`** to the latest —
-including the `reason: "declaredFloorBehind"` ones, where the installed tree
-is already current and only the declared range lags; raise the floor to the
-version in `latest` —
-majors included, in-range patches included (leaving them ships stale deps and
-the next release-check sees the same diff). Land these edits alongside step 2's
-version bump as one reviewable batch. Do **not** use `npm install <pkg>@latest
---save*` — it interleaves a `package.json` rewrite with an implicit lockfile
-regen; the hand-edit-then-regen order is the pipeline this skill assumes. Full
-rationale: [[dep-version-freshness]].
+After every other `package.json` edit, step 2's version bump included, run:
 
-## Step 5 — Regenerate the lockfile (unconditional)
+```bash
+~/.claude/skills/release-prep/refresh-deps.mjs
+```
 
-After all `package.json` edits: `npm install` (or `--package-lock-only`).
-Unconditional even with nothing bumped — the lockfile records the package
-version at root + self entries, and step 2 alone made those stale. Verify the
-diff is minimal when no deps changed. Then re-run `npm run lint` — toolchain
-patches occasionally introduce new style rules; `npm run lint:fix` and review.
+It raises every range to the version the digest's `depsOutdated` names, deletes
+`node_modules` and the lockfile, installs, and audits. Run it even when nothing
+is behind: the lockfile records the package version too. A version waits until
+it is three days old, except one of our own packages and a security fix. Don't
+raise a range with `npm install <pkg>@latest`, which skips that wait.
 
-## Step 6 — Run the test matrix
+Read its answer:
 
-Run every gate the digest's `testMatrix.gates` lists: `npm test` is the
-floor; `test:bun`, `test:deno`, `test:browser`, `ts-check`, `js-check` where
-present ([[topics/js-runtime-matrix]]). Skip a runner only on a documented
-project deviation (note it in the report).
+- `changed` with `major: true`: read that package's release notes for what it
+  breaks, and look for it here.
+- `left`: ranges it doesn't write, such as a disjunction. Edit them by hand, then
+  run it again.
+- `young`: versions under three days old that `package.json` already asked for.
+  `security`: versions taken early for a fix. Name both in the report, with
+  `held`, the newer versions still waiting.
+- `backwards`: packages whose locked version went down. Say why in the report.
+- `audit.after`: anything left has no fix it could install. `null` means the
+  registry gave no audit: run `npm audit` again later.
+- `error`: the package files are as they were. Report it, and don't go on.
 
-## Step 7 — Regenerate the wiki search index, last
+When the project generates files from its packages, such as drawings, templates,
+or bundles, build them with the old lockfile and the new one, and compare:
+[[topics/dep-version-freshness]] says how.
+
+## Step 5 — Run the gates
+
+```bash
+~/.claude/skills/release-prep/run-gates.mjs
+```
+
+It runs each gate the digest's `testMatrix` lists and reads its exit code. For a
+gate in `failed`, read its whole `log`. For one in `uncounted`, read its output to
+see that tests ran. After a Prettier update, `lint` can fail on new formatting:
+run `npm run lint:fix`, review the diff, and run the gates again. Run one again
+with its name, `run-gates.mjs . lint`. Leave a gate out only on a deviation the
+project documents, and name it in the report.
+
+## Step 6 — Regenerate the wiki search index, last
 
 After every wiki edit **and after the formatter has run over them**, run
 `~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir>`. Order matters —
@@ -155,22 +172,22 @@ immediately, and the digest's `wikiSearchIndex` check will flag it on the
 re-run. Leave this rebuild unstaged when step 1b staged a ride-along: the staged
 index belongs to that commit, and this one to the last.
 
-## Step 8 — Re-run the digest
+## Step 7 — Re-run the digest
 
 After all edits, the digest must come back clean (`summary.clean: true`) —
 this re-verifies the tarball against the bumped version and the regenerated
 lockfile in one shot. `ci` is the one check a prep cannot clean, since it reads
-a remote: step 10 reports it. `summary.review` is not part of clean: read
+a remote: step 9 reports it. `summary.review` is not part of clean: read
 `typeSurface.unmentioned` against the notes you wrote.
 
-## Step 9 — Project-specific release steps
+## Step 8 — Project-specific release steps
 
 If the digest flags `agentsReleasingSection` or `releaseCheckLocal`,
 perform those steps too — they extend this checklist rather than replacing it
 (the project carries only its delta; no fork to drift). Example: a
 native-addon project verifying its tag-triggered CI binary build.
 
-## Step 10 — Stop and report
+## Step 9 — Stop and report
 
 Report the digest summary, gates run, notes written, and the full list of
 uncommitted paths in every repo touched (parent + wiki submodule, wiki commit
@@ -181,7 +198,7 @@ and pointer. For a staged ride-along, say that its commit takes no `git add`,
 since an `add` first merges it with the release commit. Do **not** commit, tag,
 or publish — the user commits, tags, and publishes after their own review.
 
-Report CI on what is already pushed, from step 8's `checks.ci.head`. Name every
+Report CI on what is already pushed, from step 7's `checks.ci.head`. Name every
 entry in `notGreen`, with its jobs. While `pending` is true, say the run is
 pending, never green. `noRuns` with a workflow a push fires means no result
 exists for that commit. `unpushed` counts the commits with no result yet. A red

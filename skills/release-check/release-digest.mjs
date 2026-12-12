@@ -27,6 +27,8 @@ import {
   TEST_PLACES,
   unmovedLines
 } from '../process-review/test-assertions.mjs';
+import {gatesOf} from './gates.mjs';
+import {staleDeps} from './stale-deps.mjs';
 
 const WIKI_INDEX = fileURLToPath(new URL('../wiki-index/wiki-index.sh', import.meta.url));
 
@@ -68,15 +70,6 @@ const run = (cmd, argv, opts = {}) => {
 
 const exists = rel => existsSync(path.join(root, rel));
 
-// Installed version of a dependency, or null when it is not on disk.
-const readInstalledVersion = name => {
-  try {
-    return JSON.parse(readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8'))
-      .version;
-  } catch {
-    return null;
-  }
-};
 const walk = (dir, files = []) => {
   for (const entry of readdirSync(dir, {withFileTypes: true})) {
     if (entry.name === 'node_modules' || entry.name.startsWith('.git')) continue;
@@ -402,73 +395,17 @@ else {
 }
 
 // --- dependency freshness (bump EVERYTHING reported, majors included) -------
-//
-// Two independent staleness mechanisms, both reported here (see Program Clerk's
-// topics/dep-version-freshness):
-//   installedBehind      — npm outdated's whole remit: the resolved tree lags.
-//   declaredFloorBehind — the manifest range's floor lags while the install
-//                           is already current. npm outdated compares INSTALLED
-//                           against the registry and never looks at the declared
-//                           range, so this class is invisible to it.
-// The floor pass costs no extra registry calls: npm outdated stays silent about
-// a package exactly when current === wanted === latest, so for anything it did
-// not report, latest is the installed version.
-{
-  if (noNetwork) check('depsOutdated', {status: 'skip', reason: '--no-network'});
-  else {
-    const outdated = run('npm', ['outdated', '--json']);
-    let parsed = null;
-    try {
-      parsed = JSON.parse(outdated.out || '{}');
-    } catch {}
-    if (parsed === null)
-      check('depsOutdated', {
-        status: 'error',
-        message: outdated.err?.slice(0, 300) ?? 'unparseable npm outdated output'
-      });
-    else {
-      const dev = new Set(Object.keys(pkg.devDependencies ?? {}));
-      const declared = {...pkg.dependencies, ...pkg.devDependencies};
-      const items = Object.entries(parsed).map(([name, info]) => ({
-        name,
-        declared: declared[name] ?? null,
-        current: info.current,
-        wanted: info.wanted,
-        latest: info.latest,
-        dev: dev.has(name),
-        major: info.latest?.split('.')[0] !== info.current?.split('.')[0],
-        reason: 'installedBehind'
-      }));
-
-      // Only the range forms the fleet actually writes. Anything else — a URL,
-      // a tag, a disjunction, a bare `*` — yields null: unknown, not "current",
-      // since guessing would report a stale floor as fresh.
-      const floorOf = range =>
-        /^[\^~]?(\d+\.\d+\.\d+)$/.exec(String(range ?? '').trim())?.[1] ?? null;
-      const reported = new Set(Object.keys(parsed));
-      for (const [name, range] of Object.entries(declared)) {
-        if (reported.has(name)) continue; // already an item, on the stronger reason
-        const floor = floorOf(range);
-        if (!floor) continue;
-        // Silent in npm outdated ⇒ current === wanted === latest, so the
-        // installed version IS latest. Read it rather than re-querying.
-        const installed = readInstalledVersion(name);
-        if (!installed || floor === installed) continue;
-        items.push({
-          name,
-          declared: range,
-          current: installed,
-          wanted: installed,
-          latest: installed,
-          dev: dev.has(name),
-          major: installed.split('.')[0] !== floor.split('.')[0],
-          reason: 'declaredFloorBehind'
-        });
-      }
-
-      check('depsOutdated', {status: items.length ? 'action' : 'ok', count: items.length, items});
-    }
-  }
+if (noNetwork) check('depsOutdated', {status: 'skip', reason: '--no-network'});
+else {
+  const {error, items, held} = staleDeps({root, pkg, run});
+  if (error) check('depsOutdated', {status: 'error', message: error});
+  else
+    check('depsOutdated', {
+      status: items.length ? 'action' : 'ok',
+      count: items.length,
+      items,
+      held
+    });
 }
 
 // --- lockfile version sync (regen is unconditional after edits anyway) ------
@@ -490,16 +427,8 @@ else {
   }
 }
 
-// --- test matrix: which gates exist (running them stays with the agent) -----
-{
-  const scripts = Object.keys(pkg.scripts ?? {});
-  check('testMatrix', {
-    status: scripts.includes('test') ? 'ok' : 'action',
-    gates: ['test', 'test:bun', 'test:deno', 'test:browser', 'ts-check', 'js-check', 'lint'].filter(
-      s => scripts.includes(s)
-    )
-  });
-}
+// --- test matrix: which gates exist (release-prep's run-gates.mjs runs them) --
+check('testMatrix', {status: pkg.scripts?.test ? 'ok' : 'action', gates: gatesOf(pkg)});
 
 // --- CI: what a push to this branch fires, and what CI says of what is pushed --
 // The `on:` block alone, read by indentation: the digest carries no YAML parser.
