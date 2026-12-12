@@ -9,7 +9,7 @@ const root = new URL('.', import.meta.url);
 
 // Bash 3.2, macOS's /bin/bash, can fail to parse a heredoc inside `$( … )` or `<( … )`, depending
 // on its text. The syntax error exits 2, which a PreToolUse hook's contract reads as a block on
-// every call, and no Linux run shows it: ca3f3a5 did this on 2026-10-30.
+// every call, and no Linux run shows it.
 const HEREDOC = /<<-?\s*['"]?[A-Za-z_]/;
 
 // A heredoc whose `<<` sits inside a `$(` or `<(` still open on its line, nested ones counted.

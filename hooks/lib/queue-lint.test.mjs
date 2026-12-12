@@ -16,7 +16,7 @@ test('completion markers: shouted or dated in the title', () => {
   assert.equal(completionMarker('Emit `DONE` events.'), null, 'code spans are stripped');
 });
 
-// The 2026-09-29 false positive and the fleet titles the narrowed rule was measured on.
+// A false positive, and the fleet titles the narrowed rule was measured on.
 test('a plain marker before the word it modifies is an adjective, not a marker', () => {
   assert.equal(
     completionMarker('Report stored frontmatter values outside a closed enum (2026-09-29).'),
@@ -42,7 +42,7 @@ test('a plain marker before the word it modifies is an adjective, not a marker',
   assert.equal(completionMarker('Staging fixed 2026-07-29.'), 'fixed 2026-07-29');
 });
 
-// Filed 2026-10-31 from the resume's lint: a modifier that starts with a sign or a count.
+// A modifier that starts with a sign or a count.
 test('a plain marker before a signed or counted modifier is an adjective too', () => {
   assert.equal(
     completionMarker('Local days: `tz_offset_hours` is a fixed −5 (filed 2026-10-31)'),

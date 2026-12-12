@@ -3,11 +3,9 @@
 # through the hook as a PreToolUse Bash payload and asserts the verdict from
 # its exit code (0 = pass/ALLOW, 2 = block/DENY).
 #
-# Centerpiece: the glued `-X<METHOD>` bypass (fixed e31217b). gh/pflag accepts
-# `-XDELETE` with no separator after the flag, but the method regex demanded
-# one (`[[:space:]=]+`); with no `-f` field flag the auto-POST guard missed it
-# too, so a state-mutating call slipped the gate. Loosened to `[[:space:]=]*`.
-# Full analysis: Program Clerk's projects/apodict/corpus/2026-08-09-claude-config-gate-hooks.
+# Centerpiece: the glued `-X<METHOD>` form. gh/pflag accepts `-XDELETE` with no
+# separator after the flag, and with no `-f` field flag the auto-POST guard does
+# not see it either.
 
 set -uo pipefail
 
@@ -41,7 +39,7 @@ check DENY  'gh api repos/o/r/issues -f title=x'          # auto-POST via body f
 check ALLOW 'gh api repos/o/r/issues'
 check ALLOW 'gh api -X GET -f q=1 repos/o/r/x'            # GET with query params, not a write
 check ALLOW 'gh api -XGET repos/o/r/x'
-# ── gh api graphql: an inline query is a read; a mutation, or text the hook cannot read, is not (2026-10-30) ──
+# ── gh api graphql: an inline query is a read; a mutation, or text the hook cannot read, is not ──
 check ALLOW "gh api graphql -f query='query { viewer { login } }'"
 check ALLOW "gh api graphql -f query='{ viewer { login } }'"                  # anonymous query
 check ALLOW "gh api graphql -F owner=uhop -f query='query(\$owner: String!) { user(login: \$owner) { name } }'"
@@ -67,7 +65,7 @@ check DENY  "gh api graphql -X GET -f query='mutation { b }'"               # GE
 check DENY  "gh api graphql -X POST -f query='{ a }'"                       # an explicit write method stays denied
 check DENY  "gh api graphql -f query='{ a }' && gh api repos/o/r/issues -f title=x"
 check ALLOW 'git commit -m "Allowed read-only gh api graphql queries."'     # words in a message, not a gh call (broke in ca3f3a5)
-# ── gh and aws nested in another command: the whitespace tokens never saw them (2026-10-30) ──
+# ── gh and aws nested in another command: the whitespace tokens never saw them ──
 check DENY  '(gh issue create --title x)'
 check DENY  'cd /tmp && (gh pr merge 1)'
 check DENY  'bash -c "gh issue create --title x"'
@@ -95,7 +93,7 @@ check DENY  'gh issue create --title x'
 check DENY  'git clean -fd'
 check ALLOW 'git clean -n'
 check ALLOW 'git status'
-# ── gh help flags never mutate (blocked 2026-09-13; exempted 2026-09-15) ──
+# ── gh help flags never mutate ──
 check ALLOW 'gh gist edit --help'
 check ALLOW 'gh gist edit -h'
 check ALLOW 'gh issue create --help'
@@ -105,7 +103,7 @@ check ALLOW 'cd ~/x && gh release create --help'
 check DENY  'gh gist edit e6ead70c README.md'                # the real edit stays blocked
 check DENY  'gh gist edit e6ead70c -f README.md README.md'
 check DENY  'gh issue create --title "-h"'                   # a quoted value is not the flag
-# ── git and npm global options before the verb: a prefix deny misses them (2026-09-30) ──
+# ── git and npm global options before the verb: a prefix deny misses them ──
 check DENY  'git -C /tmp/x tag mcp-0.11.0 3e457da'          # the spelling that ran
 check DENY  'git -C /tmp/x push origin main'
 check DENY  'git -c core.x=y push'
@@ -142,7 +140,7 @@ check ALLOW 'npm --prefix /tmp/x test'
 check ALLOW 'npm view pkg publish'
 check ALLOW 'npm --silent view pkg publish'
 
-# ── words that never run: a quoted string, a heredoc body, another command's flag (2026-11-02) ──
+# ── words that never run: a quoted string, a heredoc body, another command's flag ──
 check ALLOW 'echo "run gh issue create yourself"'
 check ALLOW 'git commit -m "see gh api repos/o/r/issues -f title=x"'
 check ALLOW 'echo "a && gh issue create --title x"'
@@ -152,7 +150,7 @@ check ALLOW 'time -f x gh api repos/o/r/issues'
 check ALLOW $'python3 - <<\'EOF\'\nprint("aws ssm put-parameter --name x")\nEOF'
 check ALLOW $'cat > notes.md <<\'EOF\'\ngh issue create --title x\nEOF'
 check ALLOW $'cat > notes.md <<EOF\naws s3 rm s3://b/k\nEOF'
-# a substitution inside single quotes never runs (8f, 2026-11-05)
+# a substitution inside single quotes never runs
 check ALLOW "echo 'see \`gh issue create --title x\` later'"
 check ALLOW "echo 'run \$(gh issue create --title x) later'"
 check ALLOW "sed -i 's/x \`git push\` y/z/' notes.md"
@@ -164,7 +162,7 @@ check DENY  $'cat > f <<EOF\n\'$(git push origin main)\'\nEOF'
 check DENY  $'# don\'t retry\ngh issue create --title x'
 check DENY  $'# don\'t retry\necho $(gh issue create --title x)'
 check ALLOW $'# gh issue create --title x, later\nls'
-# a `$'...'` string ends at its unescaped quote, and its word is the one it stands for (8g, 2026-11-05)
+# a `$'...'` string ends at its unescaped quote, and its word is the one it stands for
 check DENY  "echo \$'a\\'b' ; git push origin main"
 check DENY  $'echo $\'a\\\'b\'\nnpm publish'
 check DENY  $'cat <<EOF\n$(echo $\'\\\')\'; gh issue create -t x)\nEOF'
@@ -177,7 +175,7 @@ check DENY  "git push origin \$'ma\\'in'"
 check DENY  "git \$'push' origin main"
 check DENY  "git \$\"tag\" x"
 check ALLOW "echo \$'a\\'b ; git push origin main'"
-# a verb split by a quote or an escape is the verb, and gh and aws are read by the words they receive (8k, 2026-11-05)
+# a verb split by a quote or an escape is the verb, and gh and aws are read by the words they receive
 check DENY  "git pu''sh origin main"
 check DENY  'git p\ush origin main'
 check DENY  "git \$'\\x70ush' origin main"
@@ -204,7 +202,7 @@ check DENY  "gh issue create --title 'a -h'"
 check DENY  'gh issue create --title a\ -h'
 check ALLOW "echo \$'gh issue create --title x'"
 check ALLOW "git log --oneline 'pu''sh'"
-# a substitution's body holds its own parentheses and substitutions (8p, 2026-11-05)
+# a substitution's body holds its own parentheses and substitutions
 check DENY  'r=$(git push origin main 2>&1 | grep -c "(forced update)")'
 check DENY  'echo $(gh issue create --title "fix(x)")'
 check DENY  'v=$(npm publish --tag "$(date +%s)")'
@@ -213,7 +211,7 @@ check ALLOW 'echo $(gh pr view 1 --json title -q ".title | ascii_downcase")'
 check ALLOW "echo '\$(git push origin main)'"
 check DENY  $'cat > s.sh <<\'EOF\'\necho $(echo $(echo $(echo $(gh issue create --title x))))\nEOF\nbash s.sh'
 check DENY  $'cat > s.sh <<\'EOF\'\necho $(echo $(echo $(echo $(git push origin main))))\nEOF\nbash s.sh'
-# a segment shlex cannot read is read by its words; an escaped backtick or parenthesis is a character (8i, 2026-11-05)
+# a segment shlex cannot read is read by its words; an escaped backtick or parenthesis is a character
 check DENY  'git push origin "unclosed'
 check DENY  'git tag "unclosed'
 check DENY  'npm publish "unclosed'
@@ -253,7 +251,7 @@ check DENY  'echo "x; gh issue create --title y" > s.sh; bash s.sh'
 check DENY  $'cat > s.sh <<EOF\ngit push\nEOF\nsh s.sh'
 check ALLOW $'cat > notes.md <<EOF\ngh issue create --title x\nEOF\nwc -l other.md'
 check ALLOW 'echo "run gh issue create now" > /dev/null; echo done > /dev/null'
-# ── aws: what sends nothing to AWS, read from awscli's generatecliskeleton.py (2026-11-02) ──
+# ── aws: what sends nothing to AWS, read from awscli's generatecliskeleton.py ──
 check ALLOW 'aws cognito-idp create-user-pool help'
 check ALLOW 'aws ec2 terminate-instances help'
 check ALLOW 'aws s3 rm help'
@@ -267,7 +265,7 @@ check DENY  'aws ec2 terminate-instances --instance-ids i-1 help'
 check DENY  'aws ec2 terminate-instances help --instance-ids i-1'
 check DENY  'aws ec2 terminate-instances --instance-ids i-1 --description "--generate-cli-skeleton"'
 check DENY  'aws s3 cp f s3://b/k'
-# ── aws: a Logs Insights query reads a log group, and stop-query ends one's own query (2026-12-10) ──
+# ── aws: a Logs Insights query reads a log group, and stop-query ends one's own query ──
 check ALLOW 'aws logs start-query --log-group-name g --start-time 1 --end-time 2 --query-string "fields @message"'
 check ALLOW 'aws --region us-east-1 logs start-query --log-group-name g --start-time 1 --end-time 2 --query-string x'
 check ALLOW 'aws logs stop-query --query-id q'
@@ -310,7 +308,7 @@ check DENY  'aws s3 cp ./x s3://b/k <<< x'
 HOOK=$real_hook
 rm -rf "$broken"
 
-# ── a redirection is no word of the command, wherever it sits (2026-11-03) ──
+# ── a redirection is no word of the command, wherever it sits ──
 for r in '2>/dev/null' '2>&1' '>out' '> out' '>> "a b.txt"' '&>/dev/null' '&>>log' '>&2' '</dev/null' '< in' '<&3' '<> f' '<<< x' '>| out'; do
   check DENY  "aws s3 cp ./x s3://b/k $r"
   check DENY  "aws s3 sync ./d s3://b/d $r"
@@ -366,7 +364,7 @@ check ALLOW "env aws s3 cp s3://b/k 'a > b'"
 check ALLOW 'env aws s3 cp s3://b/k `a > b`'
 check ALLOW 'env aws s3 cp s3://b/k a\>'
 
-# ── a shell runs its here-string; any other command only reads it (2026-11-03) ──
+# ── a shell runs its here-string; any other command only reads it ──
 for v in 'git tag v1' 'git push origin main' 'npm publish' 'git clean -f' 'gh issue create -t x' 'aws s3 rm s3://b/k'; do
   check DENY  "bash <<< \"$v\""
   check DENY  "bash <<<\"$v\""
@@ -390,7 +388,7 @@ check ALLOW 'npm <<< publish'
 check ALLOW 'bash <<< "echo hi"'
 check ALLOW 'bash <<< "git status"'
 
-# ── a flag's value is no argument of the command (2026-11-03) ──
+# ── a flag's value is no argument of the command ──
 for f in '--acl private' '--profile p' '--region=r' "--exclude '*.tmp'" '--storage-class STANDARD_IA' '--recursive --acl private' '--quiet' '--newflag v'; do
   check DENY  "aws s3 cp ./x s3://b/k $f"
   check DENY  "aws s3 cp $f ./x s3://b/k"
@@ -433,7 +431,7 @@ check DENY  'aws --cli-error-format json ec2 terminate-instances --instance-ids 
 check ALLOW 'aws --cli-error-format json s3 ls'
 check ALLOW 'aws --cli-error-format json ec2 describe-instances'
 
-# ── a written file is code when the command runs it, and data when it only reads it (2026-11-03) ──
+# ── a written file is code when the command runs it, and data when it only reads it ──
 for v in 'git tag v1' 'git push origin main' 'npm publish' 'gh issue create -t x' 'aws s3 rm s3://b/k'; do
   body=$'cat > s.sh <<\'EOF\'\n'"$v"$'\nEOF\n'
   for run in 'bash s.sh' 'sh s.sh' 'bash -x s.sh' 'source s.sh' '. ./s.sh' 'chmod +x s.sh; ./s.sh' 's.sh' 'bash < s.sh' 'cat s.sh | bash' 'sudo bash s.sh' 'timeout 5 bash s.sh' 'xargs bash s.sh' 'bash -c "bash s.sh"' 'ssh host < s.sh' 'cd /tmp; bash /tmp/s.sh' \
@@ -441,7 +439,7 @@ for v in 'git tag v1' 'git push origin main' 'npm publish' 'gh issue create -t x
              'ssh host bash -s < s.sh' "ssh host 'env X=1 bash' < s.sh"; do
     check DENY  "$body$run"
   done
-  # an interpreter or a syntax check reads a file without running it as shell (8t, 2026-11-05)
+  # an interpreter or a syntax check reads a file without running it as shell
   for read in "ssh host 'node -' < s.sh" 'bash -n s.sh' "ssh host 'python3 -' < s.sh"; do
     check ALLOW "$body$read"
   done
@@ -455,7 +453,7 @@ done
 check DENY  'echo "x gh issue create -t y" > s.sh; bash s.sh'
 check ALLOW 'echo "x gh issue create -t y" > x.md; q --body-file x.md'
 check ALLOW $'cat > x.md <<\'EOF\'\ngit tag v1\nEOF\nbash other.sh'
-# a written name is matched whole, and an empty one matches nothing (8h, 2026-11-05)
+# a written name is matched whole, and an empty one matches nothing
 check ALLOW $'cat > a <<\'EOF\'\ngit tag v1\nEOF\nbash x.sh'
 check ALLOW $'cat > s <<\'EOF\'\ngit tag v1\nEOF\nbash s.sh'
 check ALLOW $'cat > sh <<\'EOF\'\ngit tag v1\nEOF\nbash x.sh'
@@ -480,7 +478,7 @@ check ALLOW 'git status 2> push'
 check ALLOW 'npm view x > publish'
 check ALLOW 'echo "aws s3 rm s3://b/k" > note.txt'
 
-# ── a reserved verb behind shell syntax, `xargs`, or `find -exec` (2026-11-02, D43) ──
+# ── a reserved verb behind shell syntax, `xargs`, or `find -exec` ──
 for verb in 'git push origin main' 'git -C /tmp/x push' 'git tag v1' 'git -C /tmp/x tag v1' 'npm publish' 'npm --prefix /tmp/x publish' 'git clean -fd'; do
   check DENY "for d in a; do $verb; done"
   check DENY "if true; then $verb; fi"
@@ -519,7 +517,7 @@ check ALLOW 'xargs echo git push'
 check ALLOW "xargs grep -l 'git push'"
 check ALLOW 'find . -name git -exec echo push \\;'
 check ALLOW "find . -name 'git push'"
-# ── a substitution inside a double-quoted string has quotes of its own (10f, 2026-12-11) ──
+# ── a substitution inside a double-quoted string has quotes of its own ──
 check ALLOW 'echo "$(echo "|#")"; git stash push -q -- a'
 check ALLOW 'echo "$(echo "|#")"; git commit -m push'
 check ALLOW 'echo "$(echo "a # b")"; git status; echo push'
@@ -544,7 +542,7 @@ check DENY  $'x="$(cat <<\'EOF\'\n(\nEOF\n)" && git push && echo ")"'
 check DENY  $'x="$(cat <<\'EOF\'\n$(\'\nEOF\n)" && git push && echo " # \'a)\'"'
 # what it runs is read to the longer end, so a command its misread quotes hide is still found
 check DENY  $'echo "$(`<<\'EOF\'\n ))`echo "a # b")"; git push'
-# ── the push refusal names the local equivalent (2026-11-02, D43) ──
+# ── the push refusal names the local equivalent ──
 jq -nc --arg c 'git -C /tmp/x push /tmp/y main' '{tool_name:"Bash", tool_input:{command:$c}}' | bash "$HOOK" 2>&1 >/dev/null | grep -q 'fetch <src> <ref>:<ref>'
 [ "${PIPESTATUS[2]}" -eq 0 ] && ((++pass)) || { ((++fail)); echo "FAIL  the push refusal must name the fetch"; }
 

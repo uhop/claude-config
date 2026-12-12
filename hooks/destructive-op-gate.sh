@@ -13,10 +13,8 @@
 #          with a non-GET method or body fields). ALLOW reads AND
 #          local-only writes (clone, pr checkout, run/release download),
 #          and `gh api graphql` whose every query is inline and names no
-#          `mutation` (2026-10-30).
-#          Driver: an agent once filed a public `gh issue create` when
-#          asked for an internal Program Clerk queue item. Internal plans don't go
-#          to public queues.
+#          `mutation`.
+#          Internal plans go to Program Clerk's queue, never to a public one.
 #   aws  — DENY destructive ops (create/put/update/delete/modify/terminate/
 #          run/… , s3 rm/mv/rb/mb, s3 cp/sync that UPLOAD to s3). ALLOW
 #          reads (describe/list/get/scan/query, logs start-query and
@@ -30,13 +28,13 @@
 # mutating verb anywhere in the chain is caught, not just the leading one.
 # A command nested in a subshell `( … )`, a `bash -c` argument, a `$(…)` or
 # backtick substitution, or a heredoc fed to a shell is found by the shared
-# parser and analyzed the same way (2026-10-30). Words that never run do not
+# parser and analyzed the same way. Words that never run do not
 # count: a quoted string handed to a command that does not run its text, and
-# a heredoc body no shell receives (2026-11-02). Nor does a redirection, wherever
-# it sits, save a here-string handed to what runs its input (2026-11-03).
+# a heredoc body no shell receives. Nor does a redirection, wherever
+# it sits, save a here-string handed to what runs its input.
 #
 # push / tag / npm publish live in settings.json's absolute deny, which
-# matches a literal prefix: `git -C <dir> push` passes it (2026-09-30). So
+# matches a literal prefix: `git -C <dir> push` passes it. So
 # git push, git tag, git clean -f, and npm publish are also read here through
 # the shared parser (hooks/lib/shell_segments.py), which finds the verb after
 # global options. `git commit` is in git-commit-gate.sh. Default-ALLOW:
@@ -55,7 +53,7 @@ tool=$(jq -r '.tool_name // ""' <<<"$payload" 2>/dev/null)
 cmd=$(jq -r '.tool_input.command // ""' <<<"$payload" 2>/dev/null)
 [[ -z "$cmd" ]] && exit 0
 # The word tests read the text without its quotes and backslashes, and a `$'...'` string
-# always goes to the parser, so `pu''sh`, `p\ush`, and `$'\x70ush'` are read (8k).
+# always goes to the parser, so `pu''sh`, `p\ush`, and `$'\x70ush'` are read.
 flat=${cmd//[\'\"\\]/}
 ansi_c=0
 [[ "$cmd" == *"\$'"* ]] && ansi_c=1
@@ -189,9 +187,7 @@ analyze_segment() {
     local ghrest=" ${_t[*]:i} "
     while (( i < n )); do
       local t="${_t[i]}"; ((i++))
-      # A help flag never mutates, wherever it sits: `gh gist edit --help`
-      # was blocked on 2026-09-13, and the usage the agent could not read cost
-      # a wrong paste (projects/claude-config/queue-archive, 2026-09-15).
+      # A help flag never mutates, wherever it sits, as in `gh gist edit --help`.
       [[ "$t" == "--help" || "$t" == "-h" ]] && ghhelp=1
       # The one flag `gh` takes between a group and its subcommand that has a value.
       if [[ "$t" == "-R" || "$t" == "--repo" ]]; then ((i++)); continue; fi

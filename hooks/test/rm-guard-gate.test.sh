@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for ../rm-guard-gate.sh — feeds each command through the hook as a PreToolUse Bash
 # payload and asserts the verdict from its exit code (0 = ALLOW, 2 = DENY). The first four
-# DENY cases are the commands Claude Code's own check held 120 s (reflect 2026-12-07, P1).
+# DENY cases are the commands Claude Code's own check held 120 s.
 
 set -uo pipefail
 
@@ -38,7 +38,7 @@ check DENY $'bash <<\'EOF\'\nrm -rf $W/x\nEOF'
 check DENY 'printf "%s\n" a | xargs rm -f $W/z'
 check DENY 'sudo rm -rf $TMPDIR/x'
 
-# a substitution inside a double-quoted string has quotes of its own, so it hides nothing after it (10f)
+# a substitution inside a double-quoted string has quotes of its own, so it hides nothing after it
 check DENY 'echo "$(echo "a # b")"; rm -rf "$W"/x'
 check DENY 'echo "`echo "a # b"`"; rm -rf "$W"/x'
 check DENY 'echo "$(echo "a # b"; rm -rf "$W"/x)"'

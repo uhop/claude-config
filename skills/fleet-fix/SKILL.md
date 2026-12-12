@@ -56,23 +56,20 @@ would drift from the bundle the first time the bundle changes.
    judging it. `pkg.present: false` means no `package.json`, so the slices that need one
    have no precondition.
 
-   The sheet carries facts only — file inventory, retired-artifact hits
-   (probed per-item), package.json surfaces, sidecar pairing, tags,
-   submodule URLs, workflow permissions, dependabot shape, README/wiki
-   surfaces, LICENSE lines — deliberately **without** compliance statuses:
-   the bundle is the only checklist, and judging facts against it is this
-   audit's job. The sheet is an accelerator, not the checklist — any bundle
-   item it doesn't cover still gets probed by hand (new slices will trail
-   the collector; that gap never excuses skipping the item). When an entry
-   enumerates removable artifacts, act on every listed hit — the recorded
-   failure mode is pattern-matching an entry's headline artifacts and
-   skipping the rest (list-toolkit 2026-07-17: mirror files removed, the
-   adjacent `.windsurf/` directory and uppercase COPILOT file missed).
-   Batch any remaining read-only probes in parallel Bash
-   calls, but guard every fallible sibling with `|| true` — `gh api` 404s
-   (code scanning not enabled, no license) and `grep` misses cancel co-batched
-   calls otherwise. `gh` reads are fine; `gh` mutations are gated and are not
-   part of an audit anyway.
+   The sheet carries facts only — file inventory, retired-artifact hits (probed
+   per-item), package.json surfaces, sidecar pairing, tags, submodule URLs,
+   workflow permissions, dependabot shape, README/wiki surfaces, LICENSE lines —
+   deliberately **without** compliance statuses: the bundle is the only
+   checklist, and judging facts against it is this audit's job. The sheet is an
+   accelerator, not the checklist — any bundle item it doesn't cover still gets
+   probed by hand (new slices will trail the collector; that gap never excuses
+   skipping the item). When an entry enumerates removable artifacts, act on
+   every listed hit — the recorded failure mode is pattern-matching an entry's
+   headline artifacts and skipping the rest. Batch any remaining read-only
+   probes in parallel Bash calls, but guard every fallible sibling with
+   `|| true` — `gh api` 404s (code scanning not enabled, no license) and `grep`
+   misses cancel co-batched calls otherwise. `gh` reads are fine; `gh` mutations
+   are gated and are not part of an audit anyway.
 5. **Classify every finding, then act** (the cadence rule: a standards event
    applies every applicable slice in-session; fixing findings is itself a
    standards event — nothing gets queued to the backlog):

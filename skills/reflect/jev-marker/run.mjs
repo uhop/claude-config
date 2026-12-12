@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Jev arm on the reflect marker (2026-09-22): can a System One model carry the
+// Jev arm on the reflect marker: can a System One model carry the
 // turn classification `reflect.mjs` does with regexes — a correction, a
 // withheld deliverable, a sibling the fix missed — over one engineer turn with
-// the agent's words around it? Population: every human turn of a `reflect.mjs
-// --since=2026-08-25` scan (scan.json, 129 sessions). Labels: every turn a
+// the agent's words around it? Population: every human turn of a `reflect.mjs`
+// scan (scan.json). Labels: every turn a
 // reflect report cited since that date, by epoch or by session and minute, as
 // `signal`, the reports' "False positives" as `fp`, and hand labels for the
 // withheld class written before any answer was seen (labels.json). Floor: the
@@ -38,7 +38,7 @@ const PRICE_PER_INPUT_TOKEN = 0.042 / 1e6;
 const CONCURRENCY = 6;
 const THRESHOLDS = [0.5, 0.7, 0.9];
 const ARMS = ['before', 'after', 'rule'];
-// Kept out of this public repository (2026-10-14). Privacy itself comes from GitHub: a hand list went stale (reflect 2026-11-05, P2).
+// Kept out of this public repository. Privacy itself comes from GitHub, since a hand list goes stale.
 const LISTS_FILE = join(homedir(), '.config', 'reflect', 'jev-private.json');
 const readLists = () => {
   let text;
@@ -87,7 +87,7 @@ const DOCUMENT =
   'a transcript of a working session in which a software engineer directs a coding agent; the agent builds, measures, and reports, and the engineer replies in short messages, often typed while the agent works';
 
 // Every criterion is a POSITIVE description of the class: a negatively phrased
-// criterion collapsed to 0.23 recall in the apodict run of 2026-09-17.
+// criterion collapsed recall in one run.
 const QUESTIONS = {
   corrects: {
     type: 'noul',

@@ -1,9 +1,9 @@
 // Wording-invariance fixtures for the /reflect classifier and its suppression
-// list (filed 2026-09-05 from the foremerge analysis: a verdict must not depend
-// on how a turn or an error happens to be spelled). Run: node --test skills/reflect/
+// list: a verdict must not depend on how a turn or an error happens to be
+// spelled. Run: node --test skills/reflect/
 //
 // Every rule change adds its spellings here instead of shipping another
-// one-off patch. Each fixture names the run or turn it comes from.
+// one-off patch.
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,7 +34,7 @@ const fires = (text, family) => classifyUserTurn(text)[family];
 
 test('why-cue: every negated auxiliary spelling fires observational', () => {
   const turns = [
-    "Why didn't we test PostGres?", // apodict 53989575, 2026-08-25 — the miss that filed the item
+    "Why didn't we test PostGres?",
     'Why did we skip the C++ corpus?',
     "Why doesn't the sweep archive it?",
     "Why wasn't the baseline recorded?",
@@ -79,8 +79,7 @@ test('scope extension is gated on turn length', () => {
 });
 
 test('suppression: every spelling of the registry-probe id is suppressed', () => {
-  // 2026-08-29: probe-no-such-task · 08-30: probe-none · 09-03: nonexistent-probe
-  // · 09-15: x (the rule's example, now prescribed) and x-probe
+  // the ids agents made up, and x, which the rule prescribes
   const ids = [
     'probe-no-such-task',
     'probe-none',
@@ -133,7 +132,7 @@ test('session population: sdk-cli is automated, cli and absent are human', () =>
 });
 
 test('user-turn listing: the first line is capped, the turn is never hidden', () => {
-  // 2026-08-30: a one-line request over a 1.2 KB paste keeps its line
+  // a one-line request over a 1.2 KB paste keeps its line
   const pasted =
     'Could you close the pane you used to run measurements? BTW, I see it has errors:\n' +
     'E'.repeat(1200);
@@ -141,7 +140,7 @@ test('user-turn listing: the first line is capped, the turn is never hidden', ()
     firstLine(pasted),
     'Could you close the pane you used to run measurements? BTW, I see it has errors:'
   );
-  // 2026-09-04: a 326-character single-line ruling is truncated, not dropped
+  // a 326-character single-line ruling is truncated, not dropped
   const ruling = 'general engine work first, '.repeat(13).trim();
   assert.ok(ruling.length > USER_TURN_LINE_MAX);
   const shown = firstLine(ruling);
@@ -164,7 +163,7 @@ test('synthetic blocks are stripped before classification', () => {
 });
 
 test('a slash command collapses to its command line, never to the injected skill body', () => {
-  // the harness's shape for a user-typed `/vault wrap` (2026-09-05)
+  // the harness's shape for a user-typed `/vault wrap`
   const t =
     '<command-message>vault</command-message>\n<command-name>/vault</command-name>\n' +
     '<command-args>wrap</command-args>\nBase directory for this skill: /home/eugene/.claude/skills/vault\n\n' +
@@ -172,9 +171,8 @@ test('a slash command collapses to its command line, never to the injected skill
     "Don't grow this list lightly.\n".repeat(200);
   assert.equal(stripSyntheticBlocks(t), '/vault wrap');
   assert.equal(fires(stripSyntheticBlocks(t), 'negation'), false);
-  // a plugin's skill, bare or namespaced, shaped on the `/program-clerk:brief` row of 2026-11-17;
-  // no transcript holds a typed `/pickup` yet. That row sends the envelope and the body as two
-  // text blocks, each stripped alone, and one string joins them.
+  // a plugin's skill, bare or namespaced: its row sends the envelope and the body as two text
+  // blocks, each stripped alone, and one string joins them.
   for (const name of ['pickup', 'program-clerk:pickup']) {
     const envelope = `<command-message>${name}</command-message>\n<command-name>/${name}</command-name>\n`;
     const body =
@@ -200,8 +198,7 @@ test('a slash command collapses to its command line, never to the injected skill
 });
 
 test('a sub-agent hand-back is machine traffic, whatever its trailer says', () => {
-  // the harness's shape for a background Agent's final report (2026-09-15,
-  // reports/2026-09-15 P2: 13 of a window's 49 corrections were these)
+  // the harness's shape for a background Agent's final report
   const t =
     'Another Claude session sent a message:\n<agent-message from="aead3f2ba8c145273">\n' +
     '[Subagent hand-back] The text below is the final report of a subagent this session ' +
@@ -224,7 +221,7 @@ test('a sub-agent hand-back is machine traffic, whatever its trailer says', () =
 });
 
 test('error signature: one failure signs one way whatever the agent echoed in front of it', () => {
-  // the five `jq` shapes from the 2026-09-13 window (reports/2026-09-13 P1)
+  // one jq failure behind five shapes of output
   const jq = [
     'Exit code 5\njq: error (at /tmp/tmp.W7F2VvgCWw/github.json:7): Cannot iterate over null (null)',
     'Exit code 5\nWORK=/tmp/tmp.WlXrNd11ki\nexit=0\njq: error (at /tmp/tmp.WlXrNd11ki/github.json:7): Cannot iterate over null (null)',
@@ -270,7 +267,7 @@ test('error signature: one failure signs one way whatever the agent echoed in fr
     "error: enoent: no such file or directory, stat '<scratch>/scratchpad/enum/probe4.mjs'"
   );
   // a by-design non-zero exit with no error line and a long report signs as nothing:
-  // check-drift on drift, a prettier summary over stats (first validation scan, 2026-09-15)
+  // check-drift on drift, a prettier summary over stats
   assert.equal(
     errorSignature(
       'Exit code 1\nDRIFT since last baseline:\n  commit: f3c0d61 Even more issue mining.\n  % Total    % Received\nstate: 204'
@@ -299,7 +296,7 @@ test('error signature: one failure signs one way whatever the agent echoed in fr
 const hung = (out, s = 300) =>
   `${out}\nCommand did not complete within its ${s}s timeout and was moved to the background (ID: b6x3cjhc6). Output is being written to: /tmp/x.output.`;
 
-test('a command that hung at a prompt signs as its prompt, whatever file it names (reports/2026-12-04 M3)', () => {
+test('a command that hung at a prompt signs as its prompt, whatever file it names', () => {
   const cp = [
     hung("'config/a.js' -> '/tmp/claude-1000/s/7/scratchpad/a.js'\ncp: overwrite 'config/a.js'?"),
     hung("\x1b[32mtime: 26\x1b[0m\ncp: overwrite 'bin/gate.js'? ", 600)
@@ -366,7 +363,7 @@ test('three commands hung at one kind of prompt are a repeated failure, though n
 });
 
 test('short-turn gates read the first line: a short ask over a paste still fires', () => {
-  // 2026-09-11: a 34-character first line over a two-line paste was missed
+  // a 34-character first line over a two-line paste
   const pasted = 'Fix the t.co watch-line count too\n' + 'x'.repeat(300);
   assert.equal(fires(pasted, 'scope_extension'), true);
   // a short two-line turn keeps the whole-text test, so a closing "too" on line two fires
@@ -376,7 +373,7 @@ test('short-turn gates read the first line: a short ask over a paste still fires
 });
 
 test('withheld marks an ask for what the report should have held', () => {
-  // the asks on record, projects/agent-workflow's item on this marker, 2026-09-19 to 11-02
+  // asks as they were typed
   for (const t of [
     'What is the short name of arc 4?',
     'What is Arc 1 for the commit message?',
@@ -506,7 +503,6 @@ test('exchange rendering: human rows, tool calls and results, hand-backs left ou
 });
 
 test('a message typed mid-turn is a human turn; harness rows in the same shape are not', () => {
-  // vault-storage 0a3bc2ed, 2026-09-17T06:08:18Z — absent from every scan until P2
   const queued = (commandMode, prompt) => ({
     type: 'attachment',
     timestamp: '2026-09-17T06:08:18.174Z',
@@ -556,7 +552,7 @@ test('a message typed mid-turn is a human turn; harness rows in the same shape a
 });
 
 test('a relayed side-agent note splits into its title, its text, and his own words', () => {
-  // The shape of a relayed note (2026-10-04), with invented text
+  // The shape of a relayed note, with invented text
   const withWords =
     'Here is a note offered by a side agent:\n\n' +
     '> Heads up · The cache you chose keeps every reply for a week.\n' +
@@ -570,7 +566,7 @@ test('a relayed side-agent note splits into its title, its text, and his own wor
   assert.equal(side.heads_up, 'The cache you chose keeps every reply for a week.');
   assert.ok(side.note.endsWith('after an hour.'));
   assert.equal(side.addendum, 'Should it be shorter?');
-  // Eugene's words are classified as his turn; the note's "doesn't" is not.
+  // The user's words are classified as their turn; the note's "doesn't" is not.
   assert.equal(classifyUserTurn(side.addendum).negation, false);
 
   // A queued note with nothing after it, invented text
@@ -696,9 +692,8 @@ test('a marker reads a turn that answers a reply, whatever row sits between them
   assert.deepEqual(marks, {'what is 1a?': false, 'what is 4f?': true, 'what is 5g?': true});
 });
 
-// The 2026-11-11 report, P4: vault-storage 73f09b18's correction arrived as the
-// answer to an AskUserQuestion, and blog-hugo 087d048c's image note was listed as
-// his turn.
+// A correction can arrive as the answer to an AskUserQuestion, and an image note
+// is no turn of the user's.
 test('an AskUserQuestion answer in his words is his turn, a pick is listed unclassified, a meta row is not his', t => {
   const home = mkdtempSync(path.join(tmpdir(), 'reflect-answers-'));
   t.after(() => rmSync(home, {recursive: true, force: true}));
@@ -809,7 +804,7 @@ test('an AskUserQuestion answer in his words is his turn, a pick is listed uncla
     env: {...process.env, HOME: home}
   });
   const scan = JSON.parse(r.stdout);
-  // A gate's firings are counted apart, so a week of them can be judged (D85).
+  // A gate's firings are counted apart, so a week of them can be judged.
   assert.deepEqual(
     scan.signals.hook_firings.map(h => [h.hook, h.first_line]),
     [['unchecked', '[unchecked] This reply says "from memory".']]
@@ -863,22 +858,22 @@ const gateGaps = commands => {
   return JSON.parse(r.stdout);
 };
 
-test('the gate-gap watcher names each waiting spelling with the item it reopens (8w)', () => {
+test('the gate-gap watcher names each waiting spelling with the item it reopens', () => {
   const cases = [
-    ['gh api repos/o/r/issues -ftitle=x', '8l'],
-    ['git pu``sh origin main', '8m'],
-    ['g$()it push', '8m'],
-    ['(cd /tmp/x); git commit -m x', '8u'],
-    ['cd /tmp/x | true; git commit -m x', '8u'],
-    ['eval "cd /tmp/x"; git commit -m x', '8u'],
-    ['x=$(D=/tmp/m; true); cd "$D" && git commit -m x', '8u'],
-    ['bash -c "D=/tmp/m"; cd "$D" && git commit -m x', '8u'],
-    ['(D=/tmp/m && true); cd "$D" && git commit -m x', '8u'],
-    ["cat > s.sh <<'EOF'\ncd /tmp/x\nEOF\nsource s.sh; git commit -m x", '8u'],
-    ["python3 -c \"import subprocess; subprocess.run(['git', 'push'])\"", 'D52'],
-    ['/usr/bin/gh issue create -t x', 'D52'],
-    ['echo "git push origin main" | bash', 'D52'],
-    ['diff <(git commit -m x) /dev/null', 'D52']
+    ['gh api repos/o/r/issues -ftitle=x', 'glued-field'],
+    ['git pu``sh origin main', 'empty-substitution'],
+    ['g$()it push', 'empty-substitution'],
+    ['(cd /tmp/x); git commit -m x', 'child-shell'],
+    ['cd /tmp/x | true; git commit -m x', 'child-shell'],
+    ['eval "cd /tmp/x"; git commit -m x', 'child-shell'],
+    ['x=$(D=/tmp/m; true); cd "$D" && git commit -m x', 'child-shell'],
+    ['bash -c "D=/tmp/m"; cd "$D" && git commit -m x', 'child-shell'],
+    ['(D=/tmp/m && true); cd "$D" && git commit -m x', 'child-shell'],
+    ["cat > s.sh <<'EOF'\ncd /tmp/x\nEOF\nsource s.sh; git commit -m x", 'child-shell'],
+    ["python3 -c \"import subprocess; subprocess.run(['git', 'push'])\"", 'unread-spelling'],
+    ['/usr/bin/gh issue create -t x', 'unread-spelling'],
+    ['echo "git push origin main" | bash', 'unread-spelling'],
+    ['diff <(git commit -m x) /dev/null', 'unread-spelling']
   ];
   const hits = gateGaps(cases.map(([c]) => c));
   cases.forEach(([c, item], i) => {
@@ -891,7 +886,7 @@ test('the gate-gap watcher names each waiting spelling with the item it reopens 
   assert.ok(hits.every(h => typeof h.title === 'string' && h.shape && h.matched));
 });
 
-test('the gate-gap watcher leaves ordinary commands alone (8w)', () => {
+test('the gate-gap watcher leaves ordinary commands alone', () => {
   const quiet = [
     'git status && git log -1',
     'gh api repos/o/r/issues -f title=x',
@@ -908,7 +903,7 @@ test('the gate-gap watcher leaves ordinary commands alone (8w)', () => {
   assert.deepEqual(gateGaps(quiet), []);
 });
 
-test('a scan reports a waiting gate spelling a session wrote, and how many commands it read (8w)', t => {
+test('a scan reports a waiting gate spelling a session wrote, and how many commands it read', t => {
   const home = mkdtempSync(path.join(tmpdir(), 'reflect-gaps-'));
   t.after(() => rmSync(home, {recursive: true, force: true}));
   const dir = path.join(home, '.claude/projects/-x');
@@ -940,12 +935,12 @@ test('a scan reports a waiting gate spelling a session wrote, and how many comma
   assert.deepEqual(scan.gate_gap_scan, {commands: 2, error: null});
   assert.equal(scan.totals.gate_gaps, 1);
   const [gap] = scan.signals.gate_gaps;
-  assert.equal(gap.item, '8u');
+  assert.equal(gap.item, 'child-shell');
   assert.equal(gap.session_id, 's');
   assert.equal(gap.command, '(cd /tmp/x); git commit -m x');
 });
 
-test('the gate-gap watcher reads the sub-agent and headless sessions the rest of a scan leaves out (8w)', t => {
+test('the gate-gap watcher reads the sub-agent and headless sessions the rest of a scan leaves out', t => {
   const home = mkdtempSync(path.join(tmpdir(), 'reflect-gaps-'));
   t.after(() => rmSync(home, {recursive: true, force: true}));
   const dir = path.join(home, '.claude/projects/-x');
@@ -998,8 +993,8 @@ test('the gate-gap watcher reads the sub-agent and headless sessions the rest of
   assert.equal(scan.transcripts_seen, 2);
   assert.deepEqual(scan.gate_gap_scan, {commands: 3, error: null});
   assert.deepEqual(scan.signals.gate_gaps.map(g => [g.item, g.session_id]).sort(), [
-    ['8l', 'h'],
-    ['8u', 's/agent-a1']
+    ['child-shell', 's/agent-a1'],
+    ['glued-field', 'h']
   ]);
 });
 

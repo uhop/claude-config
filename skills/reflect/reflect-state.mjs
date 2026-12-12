@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 
-// reflect-state — the /reflect step-9 state writer (skills-restructuring
-// program, filed 2026-07-18). One in-process run replaces the shell
-// date/jq choreography that failed twice on record (GNU `date +%s%3N`
-// truncation → 19-digit far-future timestamps; ANSI-wrapped `node -e`
-// output breaking `jq --argjson`):
+// reflect-state — the /reflect step-9 state writer. One in-process run:
 //   1. writes the local cache ~/.cache/reflect/last-run.json — the
 //      functional authority `--since=last-run` reads on this host;
 //   2. merges THIS host's entry into the per-host map in
@@ -85,7 +81,7 @@ mkdirSync(cacheDir, {recursive: true});
 writeFileSync(
   path.join(cacheDir, 'last-run.json'),
   // `report` rides in the cache so the next run's scanner can emit it as
-  // `prior_report` — the carried-forward resolution input (2026-08-09).
+  // `prior_report` — the carried-forward resolution input.
   JSON.stringify(
     {
       last_run_iso: entry.last_run_iso,
@@ -113,7 +109,7 @@ try {
 } catch (err) {
   fail(1, `${STATE}: fenced JSON does not parse (${err.message})`);
 }
-// legacy single-block (pre-2026-06-13): a bare entry, not a host map
+// legacy single-block: a bare entry, not a host map
 if ('last_run_iso' in map) map = {};
 const host = hostname().split('.')[0];
 map[host] = entry;

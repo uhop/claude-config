@@ -14,9 +14,9 @@ description: >-
 # apodictum — fleet front end
 
 The oracle lives in the private checkout `~/Open/apodict` (repo
-`apodictum/ctf`, `uhop/apodict` until 2026-11-24). If the checkout is missing
-on this machine, report it and stop — Eugene distributes clones;
-`gh repo clone apodictum/ctf ~/Open/apodict` is the fix he can run or approve.
+`apodictum/ctf`). If the checkout is missing on this machine, report it and stop
+— Eugene distributes clones; `gh repo clone apodictum/ctf ~/Open/apodict` is the
+fix he can run or approve.
 
 Everything the oracle answers is advisory: the final gate for effectful code
 is the target project's test suite plus human review. Never auto-apply a
@@ -51,34 +51,30 @@ shape below is identical either way; only the envelope around it differs.
 client launches `bin/mcp.js` at session start, so the process pins whatever
 `~/Open/apodict/src/` looked like *then*: a session that edits the oracle keeps
 querying the old engine — no error, no warning, a plausible answer of the right
-shape. Measured 2026-08-04, minutes after a lower-bound fix landed, the same
-`simplify` returned `bound: 6, stopped: 'budget'` over MCP and `bound: 7,
-optimal: 'bound'` over the CLI. `/mcp` reconnect restarts a stdio server
-(verified the same day), so the remedy is one slash command — but nothing
-prompts you to reach for it. Treat MCP as stale after any `src/` change, and
-re-probe a query whose answer you already know before trusting the next
-verdict. Fixing the oracle and then analysing code with it is the ordinary
-shape of an apodictum session, not an edge case. **Since 2026-09-16 the MCP
-server may be answering through the apodictum service instead** (`APODICTUM_URL`
-and `APODICTUM_API_KEY` in its registration): then the process pins nothing,
-and what can be behind is the container. `apodictum_ops` says which mode is on
+shape. `/mcp` reconnect restarts a stdio server, so the remedy is one slash
+command — but nothing prompts you to reach for it. Treat MCP as stale after any
+`src/` change, and re-probe a query whose answer you already know before
+trusting the next verdict. Fixing the oracle and then analysing code with it is
+the ordinary shape of an apodictum session, not an edge case. **The MCP server
+may be answering through the apodictum service instead** (`APODICTUM_URL` and
+`APODICTUM_API_KEY` in its registration): then the process pins nothing, and
+what can be behind is the container. `apodictum_ops` says which mode is on
 (`engine.mode`), and in service mode compares `engine.served` with
-`engine.checkout`; a `SERVICE MISMATCH` block ahead of an answer means the
-image serves another engine than the checkout. **The service is a snapshot of
-apodict's last push** (apodict feedback, 2026-10-08), so outside apodict its
-answer is the one to use, and inside it a checkout with work in progress
-differs by design. Never rebuild it from a working tree: apodict's lease holder
-runs `node ~/Open/apodict/service/snapshot.js` after a push, before the next
-arc's first edit. To ask the checkout's own engine, use the CLI, which answers
+`engine.checkout`; a `SERVICE MISMATCH` block ahead of an answer means the image
+serves another engine than the checkout. **The service is a snapshot of
+apodict's last push**, so outside apodict its answer is the one to use, and
+inside it a checkout with work in progress differs by design. Never rebuild it
+from a working tree: apodict's lease holder runs
+`node ~/Open/apodict/service/snapshot.js` after a push, before the next arc's
+first edit. To ask the checkout's own engine, use the CLI, which answers
 in-process unless the same variables are set in your shell.
 
-**An MCP server death is never cross-session interference.** `bin/mcp.js` is
-a stdio server holding no port, no socket, no lockfile, and no filesystem
-write — concurrent sessions each launch their own process and share nothing,
-so "another session's apodictum killed mine" is structurally impossible. When
-the server dies mid-call, check the query first — size (an over-bound
-enumeration), a runaway `simplify` budget — not the neighbours. The
-2026-08-08 run lost a round-trip to exactly that wrong hypothesis.
+**An MCP server death is never cross-session interference.** `bin/mcp.js` is a
+stdio server holding no port, no socket, no lockfile, and no filesystem write —
+concurrent sessions each launch their own process and share nothing, so "another
+session's apodictum killed mine" is structurally impossible. When the server
+dies mid-call, check the query first — size (an over-bound enumeration), a
+runaway `simplify` budget — not the neighbours.
 
 ```bash
 # MCP absent — the CLI path, from the pinned copy of the last push
@@ -158,98 +154,92 @@ Cheap runs deserve short notes — three sections filled honestly beat seven
 padded ones; only Source, Queries, Outcome, and Improvement signal are
 mandatory.
 
-For a gate run, draft the note and the run-check handoff's body with the
-script, after recording the batch (apodict D602):
+For a gate run, draft the note and the run-check handoff's body with the script,
+after recording the batch:
 `node ~/.cache/apodict/pinned/current/bin/corpus-note.js "$WORK/batch.json" --store <the store you recorded into> --note "$WORK/corpus.md" --handoff "$WORK/handoff.md" --ring <your ListAgents name>`.
 It writes the summary block, Summary, Source with the files the gate did not
 read, Provenance, Queries as a row per question with its record's hash (the
-record holds the request JSON verbatim), and Outcome. It reads the gate's
-sites from `batch.sites.json`, which the gate writes beside its `--out`: keep
-the two together, and never add a request to `batch.json`, since a batch
-whose sites file is missing or labels another batch is refused (exit 2).
-Requests you asked by hand go in a file of their own, recorded into the same
-store, and in with `--hand "$WORK/hand.json"` (repeatable; apodict D761):
-each gets a row marked "by hand" with its answer and record, and with
-`--handoff` the script also writes `$WORK/handoff.batch.json`, the gate's
-requests then the hand ones. A run that asked only by hand leaves out the
-batch and passes `--repo <the checkout's folder>`. Write the Improvement
-signal from what the findings and your own reading past the gate show: an
-all-fine draft states only what the run saw ("None from the run: …"), so add
-what your reading found, or that it found nothing, and file the note.
+record holds the request JSON verbatim), and Outcome. It reads the gate's sites
+from `batch.sites.json`, which the gate writes beside its `--out`: keep the two
+together, and never add a request to `batch.json`, since a batch whose sites
+file is missing or labels another batch is refused (exit 2). Requests you asked
+by hand go in a file of their own, recorded into the same store, and in with
+`--hand "$WORK/hand.json"` (repeatable): each gets a row marked "by hand" with
+its answer and record, and with `--handoff` the script also writes
+`$WORK/handoff.batch.json`, the gate's requests then the hand ones. A run that
+asked only by hand leaves out the batch and passes
+`--repo <the checkout's folder>`. Write the Improvement signal from what the
+findings and your own reading past the gate show: an all-fine draft states only
+what the run saw ("None from the run: …"), so add what your reading found, or
+that it found nothing, and file the note.
 
 ## Consumption modes
 
 - **Constructive** — gate your own edit. **Run the gate from the pinned copy,
-  never from `~/Open/apodict`** (2026-10-08): `~/.cache/apodict/pinned/current`
-  is apodict's last push, the commit the service serves, while the checkout may
-  carry an arc in progress. A host without it publishes it with
-  `node ~/Open/apodict/service/snapshot.js --harvester` (after `git -C
-  ~/Open/apodict pull --ff-only` if the clone has no `service/snapshot.js` yet).
-  For a diff, start mechanically: from
-  the repository root, `node ~/.cache/apodict/pinned/current/bin/gate.js --out "$WORK/batch.json"`
-  writes every request the change owes — each condition of two or more atoms
-  as `simplify` with `certify`, each guard of a ladder and branch of an
-  if-chain as `guardStatus`, named files added and asked whole — and asks each value-position
-  composite the §15 check its consumer owes, as `valueEquivalent` (a member
-  read: can it be nullish?; `?.` or a JSX child: can it be falsy but not
-  nullish?; a call, an iteration, a template hole: can it be falsy?). A
-  refutation's witness and `results` name the world and the operand that
-  reach the state; read it against what the operands can hold, since a
-  producer the syntax cannot see (a `find`, a `split`) is your fact to pin. A
-  value only handed on is counted in one line, not listed. A C repository
-  passes `bin/harvest.js`'s declaring flags (`--headers c`, the
-  assertion-macro flags), or keeps them in `apodictum.json` at its root
-  (`{"headers": "c"}`). The gate reads that file as the base commits it, so an
-  edit to it applies from the next change, and a flag on the command line wins.
-  The listing's first line names the settings a run took, and from where.
-  Answer through the service, with the host's
-  `APODICTUM_API_URL` and `APODICTUM_API_TOKEN` from `~/.env`:
-  `APODICTUM_API_KEY="$APODICTUM_API_TOKEN" node ~/.cache/apodict/pinned/current/bin/query.js
-  --summary --url "$APODICTUM_API_URL" "$WORK/batch.json"`, and keep the records
-  with `APODICTUM_API_KEY="$APODICTUM_API_TOKEN" node
-  ~/.cache/apodict/pinned/current/bin/ledger.js record --url "$APODICTUM_API_URL" --store
-  ~/Open/apodict/dev-docs/campaign/records/<repo>.json "$WORK/batch.json"`. The key
-  rides in the environment, never on the command line; with no `APODICTUM_API_URL`
-  the pinned copy answers in-process, the same commit.
-  A finding of kind `if`, in JavaScript, TypeScript, Python, C, and C++, prints as code
-  a simpler form of the `if`s the change touched, in Eugene's style, with its tactics
-  and the post that teaches them. It is a `clarify (mechanical)`, never a bug: take
-  it unless the code is clearer as it stands, then run the tests. `[assumed]` marks
-  a premise the summary states once; for a reversed `>` written `<=` it is that
-  neither side is `NaN`, missing (JavaScript), a set (Python), or of a class whose
-  comparisons are no opposites (C++, `!=` for an `==` too), and where one can be, write
-  `!(a > b)` or `not a > b`. Every `if` of a file named on the command line is asked,
-  so name the files before an edit to see their simpler forms first (global § Code,
-  refactor first).
-  In JavaScript, TypeScript, Python, C, and C++ a form may be one `return` or one
-  assignment of two values, `return c ? a : b;` or `return a if c else b`, and two
-  `return`s of `true` and `false` become their test, with `!!` or `bool(…)` where the
-  gate cannot show the test is a boolean: drop the coercion where its type says it is
-  one. In C and C++ the two values are of one type, since `?:` converts them first.
-  The gate's last line says how many of the files given it read, and each file
-  it did not read is listed with why. Exit 3 from the gate (code went unread:
-  a shell or other script it has no reader for, a file opening with `#!`, a
-  parse failure, a named file not there) or from `--summary` (a question left
-  undecided or declined) means the run is no pass: report what it left
-  unchecked, never that the change is clean (apodict D598, D600). A hook edit
-  in shell is such a run until the gate reads shell.
-  **That store is inside apodict's working tree**, so the global
-  § Cross-repo work rules apply to it. From a session that doesn't hold the
-  apodict lease, record into a scratch store (`--store "$WORK/<repo>.json"`)
-  so the corpus note can cite the hashes, then file a `run-check` handoff to
-  `repo:github.com/apodictum/ctf` (project `apodict`) with `batch.json`
-  attached, or `handoff.batch.json` when you passed `--hand` (the body's
-  sha256 is that file's): the owner runs
-  the same `ledger.js record` into the real store, and the records come out
-  with the same hashes. The artifact route takes only `ext: patch` or
-  `bundle`, so attach the batch as `handoff_put_artifact`'s default
-  `patch` (a JSON batch goes through with its sha256 intact, 2026-11-05) and
-  put its sha256 in the body. Never write into the checkout from outside.
-  (2026-09-24: a nano-bench session wrote 29 records straight into apodict's
-  tree while another session held it, and they were swept into an
-  unrelated apodict commit.)
-  For one restructuring, verify the hand pair (`equivalent` + `licenseDelta`
-  — verdict first, then license) or let `simplify` propose with a trail.
+  never from `~/Open/apodict`**: `~/.cache/apodict/pinned/current` is apodict's
+  last push, the commit the service serves, while the checkout may carry an arc
+  in progress. A host without it publishes it with
+  `node ~/Open/apodict/service/snapshot.js --harvester` (after
+  `git -C ~/Open/apodict pull --ff-only` if the clone has no
+  `service/snapshot.js` yet). For a diff, start mechanically: from the
+  repository root,
+  `node ~/.cache/apodict/pinned/current/bin/gate.js --out "$WORK/batch.json"`
+  writes every request the change owes — each condition of two or more atoms as
+  `simplify` with `certify`, each guard of a ladder and branch of an if-chain as
+  `guardStatus`, named files added and asked whole — and asks each
+  value-position composite the §15 check its consumer owes, as `valueEquivalent`
+  (a member read: can it be nullish?; `?.` or a JSX child: can it be falsy but
+  not nullish?; a call, an iteration, a template hole: can it be falsy?). A
+  refutation's witness and `results` name the world and the operand that reach
+  the state; read it against what the operands can hold, since a producer the
+  syntax cannot see (a `find`, a `split`) is your fact to pin. A value only
+  handed on is counted in one line, not listed. A C repository passes
+  `bin/harvest.js`'s declaring flags (`--headers c`, the assertion-macro flags),
+  or keeps them in `apodictum.json` at its root (`{"headers": "c"}`). The gate
+  reads that file as the base commits it, so an edit to it applies from the next
+  change, and a flag on the command line wins. The listing's first line names
+  the settings a run took, and from where. Answer through the service, with the
+  host's `APODICTUM_API_URL` and `APODICTUM_API_TOKEN` from `~/.env`:
+  `APODICTUM_API_KEY="$APODICTUM_API_TOKEN" node ~/.cache/apodict/pinned/current/bin/query.js --summary --url "$APODICTUM_API_URL" "$WORK/batch.json"`,
+  and keep the records with
+  `APODICTUM_API_KEY="$APODICTUM_API_TOKEN" node ~/.cache/apodict/pinned/current/bin/ledger.js record --url "$APODICTUM_API_URL" --store ~/Open/apodict/dev-docs/campaign/records/<repo>.json "$WORK/batch.json"`.
+  The key rides in the environment, never on the command line; with no
+  `APODICTUM_API_URL` the pinned copy answers in-process, the same commit. A
+  finding of kind `if`, in JavaScript, TypeScript, Python, C, and C++, prints as
+  code a simpler form of the `if`s the change touched, in Eugene's style, with
+  its tactics and the post that teaches them. It is a `clarify (mechanical)`,
+  never a bug: take it unless the code is clearer as it stands, then run the
+  tests. `[assumed]` marks a premise the summary states once; for a reversed `>`
+  written `<=` it is that neither side is `NaN`, missing (JavaScript), a set
+  (Python), or of a class whose comparisons are no opposites (C++, `!=` for an
+  `==` too), and where one can be, write `!(a > b)` or `not a > b`. Every `if`
+  of a file named on the command line is asked, so name the files before an edit
+  to see their simpler forms first (global § Code, refactor first). In
+  JavaScript, TypeScript, Python, C, and C++ a form may be one `return` or one
+  assignment of two values, `return c ? a : b;` or `return a if c else b`, and
+  two `return`s of `true` and `false` become their test, with `!!` or `bool(…)`
+  where the gate cannot show the test is a boolean: drop the coercion where its
+  type says it is one. In C and C++ the two values are of one type, since `?:`
+  converts them first. The gate's last line says how many of the files given it
+  read, and each file it did not read is listed with why. Exit 3 from the gate
+  (code went unread: a shell or other script it has no reader for, a file
+  opening with `#!`, a parse failure, a named file not there) or from
+  `--summary` (a question left undecided or declined) means the run is no pass:
+  report what it left unchecked, never that the change is clean. A hook edit in
+  shell is such a run until the gate reads shell. **That store is inside
+  apodict's working tree**, so the global § Cross-repo work rules apply to it.
+  From a session that doesn't hold the apodict lease, record into a scratch
+  store (`--store "$WORK/<repo>.json"`) so the corpus note can cite the hashes,
+  then file a `run-check` handoff to `repo:github.com/apodictum/ctf` (project
+  `apodict`) with `batch.json` attached, or `handoff.batch.json` when you passed
+  `--hand` (the body's sha256 is that file's): the owner runs the same
+  `ledger.js record` into the real store, and the records come out with the same
+  hashes. The artifact route takes only `ext: patch` or `bundle`, so attach the
+  batch as `handoff_put_artifact`'s default `patch` (a JSON batch goes through
+  with its sha256 intact) and put its sha256 in the body. Never write into the
+  checkout from outside. For one restructuring, verify the hand pair
+  (`equivalent` + `licenseDelta` — verdict first, then license) or let
+  `simplify` propose with a trail.
 - **Forensic** — invoked cleanup/audit of a gnarly file: conditions,
   guard liveness (`guardStatus`), cover exhaustiveness, exit
   distinguishability, loop invariants.

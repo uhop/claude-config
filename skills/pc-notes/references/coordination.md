@@ -59,9 +59,9 @@ worktree, `handoff_create` with `touches`, the patch through `handoff.mjs attach
 resolution, the submitter's worktree removed), rework, and discussion. Follow it there; this section
 holds only what this fleet adds.
 
-- **Bash writes are gated too.** claude-config's `hooks/pc-lease-gate.sh` (D759) adds one check
-  to the plugin's: a write-shaped Bash command into a checkout another holder leases is blocked. It
-  parses redirections, `sed -i`, `tee`, `cp`/`mv`/`rsync` destinations, `rm`, `mkdir`, `touch`,
+- **Bash writes are gated too.** claude-config's `hooks/pc-lease-gate.sh` adds one check to the
+  plugin's: a write-shaped Bash command into a checkout another holder leases is blocked. It parses
+  redirections, `sed -i`, `tee`, `cp`/`mv`/`rsync` destinations, `rm`, `mkdir`, `touch`,
   `prettier --write`, `npm install`, the working-tree-mutating `git` verbs (never `worktree`, never
   `apply --check`), and a path-like value of `--store`, `--out`, `--output`, or `-o` after any
   command, with `cd` tracked, heredoc bodies ignored, and a variable the command assigns followed.
@@ -71,14 +71,14 @@ holds only what this fleet adds.
   after that tool call, once per 15 minutes a repository. It only reads the lease, and it
   reconstructs your holder id as `<hostname>/<session-prefix>`, so claiming under another string
   blocks your own edits.
-- **This account keys leases by repository** (`program-clerk/settings.md`, vault-storage D760): a
-  checkout's key is `repo:<normalized remote>`, and the session-start line names the mode.
-- **Taking a lease is Eugene's act, in the UI** (2026-09-19): he transfers it or force-releases it
-  on the account's Agents page. When he says _"take the lease"_, point him there; never force a
-  release, through a tool or through `pc-curl`.
-- **An applied handoff stays unstaged for his commit** (D73; the global `CLAUDE.md` § Git / npm
-  gates): apply it without staging, keep the patch file until the commit is in `git log`, and leave
-  a handoff that loosens a gate or a permission (a `settings.json` `permissions` change, a gate made
+- **This account keys leases by repository** (`program-clerk/settings.md`): a checkout's key is
+  `repo:<normalized remote>`, and the session-start line names the mode.
+- **Taking a lease is Eugene's act, in the UI**: he transfers it or force-releases it on the
+  account's Agents page. When he says "take the lease", point him there; never force a release,
+  through a tool or through `pc-curl`.
+- **An applied handoff stays unstaged for his commit** (the global `CLAUDE.md` § Git / npm gates):
+  apply it without staging, keep the patch file until the commit is in `git log`, and leave a
+  handoff that loosens a gate or a permission (a `settings.json` `permissions` change, a gate made
   to allow what it refused) for his word.
 - **Ring the bell, and ring back.** Every handoff rings, a `run-check` and a question included; the
   steps are the plugin's (`send.md` § 4, `receive.md` § 5). In this fleet `ListAgents` names a

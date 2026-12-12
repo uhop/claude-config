@@ -26,31 +26,27 @@ needed:
 - **Assert every string replacement.** `--replace` fails (exit 3, nothing
   written) when the target is missing or ambiguous — the curly-vs-straight
   apostrophe class of bug makes an unasserted `replace` a silent no-op.
-- **`--replace-file` pairs match byte-for-byte — mind the trailing newline.**
-  A heredoc-written OLD file ends with `\n`, so a target that sits mid-line
-  (text continues after it on the same line) fails the assert. `truncate -s -1`
-  both files (or write them with `printf '%s'`) when the target does not end
-  at a line boundary. (Hit 2026-07-31: two mid-line queue edits failed clean
-  on the first try.)
-- **A `null`/empty document is never a write.** pc-put refuses (exit 1,
-  nothing written) a body that is empty or the literal string `null`, and
-  any null top-level frontmatter value — the 2026-06-18 wipe wrote a
-  serialized JS `null` over the 59 KB stream-chain decisions note
-  (restored 2026-07-18 from vault-data git history). Removing a document
-  is `DELETE` (`pc-curl /notes/{path} -X DELETE`); hand-rolled JSON
-  payloads follow the same rule — never `body: null`.
+- **`--replace-file` pairs match byte-for-byte — mind the trailing newline.** A
+  heredoc-written OLD file ends with `\n`, so a target that sits mid-line (text
+  continues after it on the same line) fails the assert. `truncate -s -1` both
+  files (or write them with `printf '%s'`) when the target does not end at a
+  line boundary.
+- **A `null`/empty document is never a write.** pc-put refuses (exit 1, nothing
+  written) a body that is empty or the literal string `null`, and any null
+  top-level frontmatter value. Removing a document is `DELETE`
+  (`pc-curl /notes/{path} -X DELETE`); hand-rolled JSON payloads follow the same
+  rule — never `body: null`.
 - **Never let scratch cleanup follow fallible steps unguarded** — chain
   `rm -rf "$WORK"` with `&&` (CLAUDE.md § Scratch files).
 - `--append` and a single `--replace` are one atomic `POST /notes/edit`. Several pairs are a GET, the
   edits, and one `If-Match` PUT, where a concurrent write is a clean 412 (exit 2), never a silent
   clobber. Both keep the server's YAML verbatim; an FM change needs the JSON mode.
-- **Composed folder views can't be round-trip-edited.** A GET of `X.md`
-  where only the atomized folder `X/` exists returns a *composed* document
-  (weak ETag `W/"…"` + `X-Program-Clerk-Composed: true`); pc-put refuses it up
-  front, and the server 412s conditional / 409s (`shadowConflict`)
-  unconditional PUTs against it — a flat file there would shadow the
-  folder (the 2026-07-14 blog incident). Edit the folder's *pieces*
-  (`GET /notes/X/` lists them) instead; `?shadow=allow` exists for a
+- **Composed folder views can't be round-trip-edited.** A GET of `X.md` where
+  only the atomized folder `X/` exists returns a *composed* document (weak ETag
+  `W/"…"` + `X-Program-Clerk-Composed: true`); pc-put refuses it up front, and
+  the server 412s conditional / 409s (`shadowConflict`) unconditional PUTs
+  against it — a flat file there would shadow the folder. Edit the folder's
+  *pieces* (`GET /notes/X/` lists them) instead; `?shadow=allow` exists for a
   deliberate de-atomization only.
 
 Use raw `pc-curl` (below) for the operations no tool covers (`tools.md` § Operations with no tool).
@@ -64,46 +60,40 @@ right call when a large document is being *processed* rather than *read* —
 block to `pc-put --replace-file`. Two things make this a real exception
 rather than a preference:
 
-- **`read_file` returns into context, and context is the scarce
-  resource.** Pulling a 100 KB `queue.md` to extract three lines spends the
-  whole 100 KB. Big results do not even arrive inline: past some size the
-  harness persists the tool result to disk and hands you a path, so the read
-  costs a round-trip and lands in a file regardless — which is where the curl
-  put it directly. The exact cutoff is unmeasured; the observed points
-  (2026-08-04) are `read_file` on `schedule.md` at 52 KB,
-  `resume_bundle` at 79 KB and a queue slice at 145 KB, all
-  three overflowed and had to be `jq`-ed off disk.
-- **Verbatim relocation must be mechanical.** A queue kept as item notes
-  moves whole notes; in any other note, moving an item means reproducing multi-KB paragraphs exactly.
-  `replace` takes `from`/`to` as strings, so that is you retyping them;
-  `--replace-file` matches byte-for-byte against what `sed` cut. Retyping is
-  the risk, not the round-trip. **The server moves a bulleted item**: `move_item({fromPath, toPath,
-  title, toSection, trail, createSection})` locates the item by its bold title exactly once (the
-  `title` is the whole bold text, trailing period included — the same
-  string without the period is a 409 `itemAssertFailed`, hit 2026-09-07),
-  inserts the **Shipped** trail after the title, creates a new date block on
-  request, and writes the destination before the source — nothing is retyped
-  and nothing round-trips.
-- **A whole section is a server-side span, not a retyped block.** `## Active`,
-  a decisions entry: read it with
-  `read_section({path, heading: "## Active"})` and rewrite it with
-  `replace_section({path, heading, body})` (vault-storage D30,
-  2026-09-06 — the heading is matched as a whole line, exactly once, with
-  code fences masked; the span runs to the next heading of the same or
-  higher level; the body is trimmed and framed; an absent or ambiguous
-  heading is a 409 `sectionAssertFailed`). Nothing is retyped and nothing
-  outside the span moves. It does **not** move an item, which is a slice of a
-  section: that is `move_item`.
+- **`read_file` returns into context, and context is the scarce resource.**
+  Pulling a 100 KB `queue.md` to extract three lines spends the whole 100 KB.
+  Big results do not even arrive inline: past some size the harness persists the
+  tool result to disk and hands you a path, so the read costs a round-trip and
+  lands in a file regardless — which is where the curl put it directly. The exact cutoff is unmeasured: a 52 KB
+  read overflowed.
+- **Verbatim relocation must be mechanical.** A queue kept as item notes moves
+  whole notes; in any other note, moving an item means reproducing multi-KB
+  paragraphs exactly. `replace` takes `from`/`to` as strings, so that is you
+  retyping them; `--replace-file` matches byte-for-byte against what `sed` cut.
+  Retyping is the risk, not the round-trip. **The server moves a bulleted
+  item**:
+  `move_item({fromPath, toPath, title, toSection, trail, createSection})`
+  locates the item by its bold title exactly once (the `title` is the whole bold
+  text, trailing period included — the same string without the period is a 409
+  `itemAssertFailed`), inserts the **Shipped** trail after the title, creates a
+  new date block on request, and writes the destination before the source —
+  nothing is retyped and nothing round-trips.
+- **A whole section is a server-side span, not a retyped block.** `## Active`, a
+  decisions entry: read it with `read_section({path, heading: "## Active"})` and
+  rewrite it with `replace_section({path, heading, body})` (the heading is
+  matched as a whole line, exactly once, with code fences masked; the span runs
+  to the next heading of the same or higher level; the body is trimmed and
+  framed; an absent or ambiguous heading is a 409 `sectionAssertFailed`).
+  Nothing is retyped and nothing outside the span moves. It does **not** move an
+  item, which is a slice of a section: that is `move_item`.
 
-The boundary: **short strings you can type without risk go through
-`replace` / `patch_fm`, and a whole section through
-`replace_section`** — the atomic server-side ops with the small blast
-radius. Drop to file-based reads and `pc-put --replace-file`
-only when the block is too large to reproduce by hand or the document is too
-large to pull into context. Reads you actually intend to *read* — a note you
-are about to reason about, a folder listing, a search — stay on MCP always.
-(Ruled 2026-08-04, blog session: the practice had been going off-book
-silently, which is worse than either rule.)
+The boundary: **short strings you can type without risk go through `replace` /
+`patch_fm`, and a whole section through `replace_section`** — the atomic
+server-side ops with the small blast radius. Drop to file-based reads and
+`pc-put --replace-file` only when the block is too large to reproduce by hand or
+the document is too large to pull into context. Reads you actually intend to
+*read* — a note you are about to reason about, a folder listing, a search — stay
+on MCP always.
 
 ### Use `pc-curl` — don't hand-roll `curl`
 
@@ -135,13 +125,13 @@ API endpoints (invoked via `pc-curl <path> [curl-options...]`):
 - **Write (JSON — THE write path)**: `pc-curl /notes/{path} -X PUT -H 'Content-Type: application/json' --data-binary @payload.json`
   - Body shape: `{"frontmatter": {...}, "body": "..."}` — the server takes the FM object directly, skips YAML parse, and serializes safely (auto-quoting colon-space, leading-special-char, hex/bool/date-shadow strings). Always use this when authoring or modifying frontmatter values.
   - Construct the payload with `jq` and `--rawfile` to safely embed a body that contains arbitrary characters — write scratch under a `WORK=$(mktemp -d)` dir, not a hardcoded `/tmp` name (CLAUDE.md § "Scratch files"): `jq --null-input --rawfile body "$WORK/body.md" '{frontmatter: {title: "X", ...}, body: $body}' > "$WORK/payload.json"`.
-  - **Prose FM values (`title`, `agent.summary`) go via `--arg`, never as inline jq literals.** An apostrophe in an inline literal closes the single-quoted jq program (yields a bash `syntax error near unexpected token`). `--rawfile` already covers the body; `--arg name "$VALUE"` (apostrophe-safe inside double quotes, referenced as `$name` in the filter) covers FM strings the same way. Hit 2026-06-15 on a session-log `agent.summary` containing "JS's".
+  - **Prose FM values (`title`, `agent.summary`) go via `--arg`, never as inline jq literals.** An apostrophe in an inline literal closes the single-quoted jq program (yields a bash `syntax error near unexpected token`). `--rawfile` already covers the body; `--arg name "$VALUE"` (apostrophe-safe inside double quotes, referenced as `$name` in the filter) covers FM strings the same way.
   - Same downstream FM merge / closed-enum validation / auto-managed-key rejection / `created`-`updated` indexer-override as the markdown mode.
   - **The FM merge is union-only — omitting a key keeps the stored value; to *remove* a top-level key, send the reserved value `"__unset__"`** (idempotent on absent keys). Below top level it 400s (`nestedUnsetSentinel`) — nested objects/arrays are replaced wholesale, so omit the key from the nested object instead.
 - **Write (markdown — round-trip only)**: `pc-curl /notes/{path} -X PUT -H 'Content-Type: text/markdown' --data-binary @file.md`
-  - **Never hand-author YAML through this mode** — that's the recurring quoting-trap failure class (colon-space, leading `@`/`*`/`-`/`?`, hex/bool/date shadows), and per the 2026-06-11 decision it is reserved for the UI editor and for verbatim round-trips: GET a server-emitted file, text-edit the *body only*, PUT it back. The YAML you re-send was machine-serialized, so it's safe. Any FM change → use the JSON path above.
+  - **Never hand-author YAML through this mode** — that's the recurring quoting-trap failure class (colon-space, leading `@`/`*`/`-`/`?`, hex/bool/date shadows), and it is reserved for the UI editor and for verbatim round-trips: GET a server-emitted file, text-edit the *body only*, PUT it back. The YAML you re-send was machine-serialized, so it's safe. Any FM change → use the JSON path above.
   - Add `-o /dev/null -w "%{http_code}\n"` to confirm a 204 without flooding stdout (works for either Content-Type).
-- **Conditional writes (`If-Match`, use for read-modify-write on shared docs)**: `GET /notes/{path}` returns an `ETag` header (sha256 of the document's bytes, with `-gzip`, `-br`, or `-zstd` inside the quotes when the response was compressed; the server accepts either form back, vault-storage D70); send it back as `-H 'If-Match: <etag>'` on the PUT (either Content-Type) and the write lands only if the document hasn't changed in between — otherwise **412** `preconditionFailed` with `details.currentEtag`, meaning another writer got there first: re-GET, re-apply your edit to the fresh copy, retry with the new tag. Adopt this for any flow that GETs a shared doc (queue.md, learnings.md, archives), modifies it, and PUTs it back — it converts silent last-writer-wins clobbering into a visible, retryable conflict. Capture the ETag with `-D-` or `-o /dev/null -D- | grep -i etag`; successful PUTs (204) return the new `ETag` so chained conditional edits don't need a re-GET. `If-Match` never creates files (412 on a missing path); plain unconditional PUT remains valid for docs only one session touches.
+- **Conditional writes (`If-Match`, use for read-modify-write on shared docs)**: `GET /notes/{path}` returns an `ETag` header (sha256 of the document's bytes, with `-gzip`, `-br`, or `-zstd` inside the quotes when the response was compressed; the server accepts either form back); send it back as `-H 'If-Match: <etag>'` on the PUT (either Content-Type) and the write lands only if the document hasn't changed in between — otherwise **412** `preconditionFailed` with `details.currentEtag`, meaning another writer got there first: re-GET, re-apply your edit to the fresh copy, retry with the new tag. Adopt this for any flow that GETs a shared doc (queue.md, learnings.md, archives), modifies it, and PUTs it back — it converts silent last-writer-wins clobbering into a visible, retryable conflict. Capture the ETag with `-D-` or `-o /dev/null -D- | grep -i etag`; successful PUTs (204) return the new `ETag` so chained conditional edits don't need a re-GET. `If-Match` never creates files (412 on a missing path); plain unconditional PUT remains valid for docs only one session touches.
 - **Edit (atomic server-side body op)**: `pc-curl /notes/edit -X POST -H 'Content-Type: application/json' --data-binary @op.json` with `{path, op: "append", text}` or `{path, op: "replace", from, to, all?}` — one op per call. Replace is asserted (absent `from` → 409, ambiguous without `all` → 409 with the count — never a silent no-op); append joins after a single trailing newline; FM rides verbatim (`updated` re-stamped) except for an optional `agent` patch, which is merged over the stored `agent:` block and stamped current (the plugin's `notes` skill, its `summaries.md`). Prefer `pc-put --append/--replace`, which calls this; use the raw endpoint only where there is no pc-put.
 - **FM patch (atomic single-key frontmatter op)**: `pc-curl /sections/{recordId}/fm -X PATCH -H 'Content-Type: application/json' --data-binary @ops.json` with `{ops: [{op: "add"|"remove", path: "/related", value: "..."}]}` for an array member, or `{op: "set", path: "/title", value: "..."}` for a scalar key (not `/tags`: a 400 `protectedField`; tags go through `POST /sections/{id}/tags` with `{"tag": …}` and `DELETE /sections/{id}/tags/{tag}`, each returning the resulting `tags` array) — server-side membership edit on an FM array, no body round-trip and therefore no way to clobber the document. Returns `{changed, results: [{op, path, changed, array}]}` with the resulting array, so no re-read is needed to confirm. Prefer this over any full-document write whose only purpose is one FM key. `recordId` comes from `list_pieces({filePrefix})`.
 - **Supersede (replace a note, archiving the old)**: `pc-curl /notes/supersede -X POST -H 'Content-Type: application/json' --data-binary @payload.json` with `{oldPath, newPath?, frontmatter, body}` — the successor in the standard JSON write shape; `newPath` defaults to `oldPath` (supersede-in-place: the successor takes over the path, so inbound wikilinks resolve to the replacement). Use this — never DELETE+PUT or a wholesale overwrite — whenever a write *replaces* a note rather than evolving it: the old note moves to `<dir>/archive/<YYYY>/<name>` with its record id intact (edges/embeddings/suggestions survive) and gets `status: superseded`; the successor's body is auto-appended a `> Supersedes [[<archived-path>]].` footer that backs the typed `supersedes` edge (don't add your own). Validation-first — a rejected request (bad FM, occupied `newPath`) mutates nothing; a taken archive slot gives way to `<stem>-<YYYY-MM-DD>.md`. Routine edits to an existing note stay plain PUTs; supersession is for replacement semantics.

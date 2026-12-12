@@ -109,8 +109,7 @@ const windowStartMs = resolveWindowStart(SINCE);
 // Previous report ref for this host, written into the cache by
 // reflect-state.mjs step 9. Surfaced as `prior_report` so the carried-forward
 // resolution step cannot be skipped by omission — a deferral noted only in a
-// report body is write-only (2026-08-09: two deferrals checked two months
-// later — one silently dropped, one accidentally re-derived seven weeks late).
+// report body is write-only.
 const priorReport = (() => {
   try {
     return JSON.parse(readFileSync(STATE_FILE, 'utf8')).report ?? null;
@@ -157,11 +156,9 @@ const collectTranscripts = () => {
       });
     }
     // Sub-agent transcripts live in <session>/subagents/agent-*.jsonl (rows
-    // still carry isSidechain: true, agentId, and the parent sessionId). No
-    // top-level transcript carried a sidechain row in the 30 days to
-    // 2026-09-05 (400 agent files did), so without this walk
-    // --include-sidechain included nothing. Without the flag the walk still
-    // runs, for the gate-gap watcher alone (8w).
+    // still carry isSidechain: true, agentId, and the parent sessionId). So
+    // without this walk --include-sidechain includes nothing. Without the flag the walk still
+    // runs, for the gate-gap watcher alone.
     for (const entry of entries) {
       const dir = join(projectPath, entry, 'subagents');
       let agents;
@@ -298,8 +295,7 @@ const buildExcerpt = events => {
   const parts = [];
   for (const e of events) {
     // A user-role row with no typed text is a tool_result carrier — label it
-    // honestly, or excerpt readers attribute tool output to the user (the
-    // 2026-07-27 misdiagnosis blamed three signals on `USER:`-rendered rows).
+    // honestly, or excerpt readers attribute tool output to the user.
     const prefix = e.role !== 'user' ? 'ASSISTANT' : e.userText ? 'USER' : 'TOOL_RESULT';
     let body = e.userText || e.toolResultText || '';
     if (e.toolNames?.length) body = `[tool_use ${e.toolNames.join(',')}] ` + body;
@@ -325,8 +321,7 @@ const inputFingerprint = input => {
 };
 
 // Human time beside every epoch: a report names a moment by its ISO time and
-// its session's subject, never by `ts=` (reports/2026-09-15, the
-// evidence coordinates item); the epoch stays for the transcript lookup.
+// its session's subject, never by `ts=`; the epoch stays for the transcript lookup.
 const iso = ms => (ms == null ? null : new Date(ms).toISOString());
 
 // --- Detection ----------------------------------------------------------
@@ -344,7 +339,7 @@ const signals = {
   hook_firings: []
 };
 
-// Every Bash command in the window, for the gate-gap watcher after the loop (8w). It reads
+// Every Bash command in the window, for the gate-gap watcher after the loop. It reads
 // the sub-agent and headless sessions the flags leave out of the other passes, since the
 // gates read their commands too.
 const bashCommands = [];
@@ -366,7 +361,7 @@ const windowReleases = [];
 
 // Headless transcripts (entrypoint sdk-cli) are listed, not analyzed, unless
 // --include-automated: their "user" turns are a launcher's prompt, and Pass 4
-// would attribute the launcher's commits to them (reports/2026-08-30 P4).
+// would attribute the launcher's commits to them.
 const automatedSessions = [];
 
 // Every human-authored turn of every analyzed session, by first line — the
@@ -376,9 +371,8 @@ const userTurns = [];
 // Repeated-failure detection works across sessions: aggregate (toolName, errorSig) → count
 const failureBuckets = new Map();
 const failureExamples = new Map();
-// Distinct sessions per bucket: `occurrences` aggregates across the window,
-// and "4 occurrences" read as an over-count on 2026-09-11 when it was one
-// failure in each of four sessions under different project directories.
+// Distinct sessions per bucket: `occurrences` aggregates across the window
+// and its project directories, so alone it reads as an over-count.
 const failureSessions = new Map();
 
 let sessionsAnalyzed = 0;
@@ -434,8 +428,7 @@ for (const t of transcripts) {
     if (row.type !== 'user' && row.type !== 'assistant') continue;
     // A user row whose `origin.kind` is not `human` is harness traffic — a
     // sub-agent hand-back (`peer`) or a task notification — never the user,
-    // whatever its text says (2026-09-15, reports/2026-09-15 P2: 13
-    // hand-backs scored as corrections). Rows without `origin` (tool results,
+    // whatever its text says. Rows without `origin` (tool results,
     // `<bash-input>` echoes, local slash commands) fall through to the text
     // stripper.
     if (row.type === 'user' && typeof row.origin?.kind === 'string' && row.origin.kind !== 'human')
@@ -454,15 +447,14 @@ for (const t of transcripts) {
     // A queued message lands between the rows of one batch; it must not split it.
     if (row.type === 'user' && !row.queued) turnSeq++;
     const f = flatten(row);
-    // A meta row is the harness's (hook feedback, an image note, /context): 252 of
-    // 252 since 2026-10-15 on one host (reports/2026-11-11 P4).
-    // A Stop hook's feedback is counted apart, so a gate's week can be judged (D85).
+    // A meta row is the harness's (hook feedback, an image note, /context).
+    // A Stop hook's feedback is counted apart, so a gate's week can be judged.
     const hook =
       row.isMeta === true
         ? (/^Stop hook feedback:\s*\[([\w-]+)\]/.exec(f.userText)?.[1] ?? null)
         : null;
     const hookLine = hook ? firstLine(f.userText.replace(/^Stop hook feedback:\s*/, '')) : null;
-    // A compaction summary is the harness's too; a preface defeats the text strip (reports/2026-11-16 P2).
+    // A compaction summary is the harness's too; a preface defeats the text strip.
     if (row.isMeta === true || row.isCompactSummary === true) f.userText = '';
     const answer = answerOf(row);
     if (answer) f.userText = answer.own;
@@ -541,7 +533,7 @@ for (const t of transcripts) {
 
     let text = e.userText;
     // A relayed side-agent note is a finding about the main agent, read by the
-    // agent (SKILL.md step 2); only Eugene's words after it are classified.
+    // agent (SKILL.md step 2); only the user's words after it are classified.
     const side = parseSideNote(text);
     if (side) {
       signals.side_notes.push({
@@ -620,7 +612,7 @@ for (const t of transcripts) {
   // not a pathological retry. The error signature in the key kills the
   // by-design-nonzero class: a status probe (check-drift exits 1 on drift)
   // returns different content each run, while a genuine stuck loop replays
-  // the same error verbatim (2026-08-05, from the 13× check-drift FP).
+  // the same error verbatim.
   const erroredSigs = new Map(); // tool_use_id → error signature
   for (const e of events) {
     for (const err of e.errorResults) {
@@ -688,9 +680,7 @@ for (const t of transcripts) {
       // on the assistant turn that issued the calls — same turn, same batch,
       // one occurrence; a genuine retry comes from a later turn and still
       // counts. Without this, one decision clears the ≥3 threshold and reaches
-      // `high` confidence on recurrence that never happened. (Origin: reflect
-      // 2026-07-20 — one accidental rejection of six parallel Agent calls
-      // reported occurrences: 6.)
+      // `high` confidence on recurrence that never happened.
       const batchKey = `${reg?.batch ?? `evt${i}`}::${key}`;
       if (countedBatches.has(batchKey)) continue;
       countedBatches.add(batchKey);
@@ -718,8 +708,7 @@ for (const t of transcripts) {
   // session is the cadence rule firing. Fails open: no repo, no git, no
   // correlation — never an error, since most of the value is elsewhere.
   // The window is the earliest and latest row, not the first and last: rows
-  // can be out of order by a millisecond (blog-hugo 40b0306a, 2026-09-07),
-  // which put end_iso before start_iso.
+  // can be out of order by a millisecond, which puts end_iso before start_iso.
   const rowTs = events.map(e => e.ts).filter(ts => ts != null);
   const sessionStartMs = rowTs.length ? Math.min(...rowTs) : events[0].ts;
   const sessionEndMs = rowTs.length ? Math.max(...rowTs) : events[events.length - 1].ts;
@@ -733,8 +722,7 @@ for (const t of transcripts) {
   // fired here, so the unmarked turns are the reading. `withheld`: an ask for
   // what the report should have held, read the same way. `after_api_error`: the
   // reply before this turn was the harness's `API Error:` row, so a run of
-  // "Try again." turns reads as an outage, not a cluster (2026-09-07: nine
-  // such turns during an SSL outage).
+  // "Try again." turns reads as an outage, not a cluster.
   let prevHuman = -1;
   for (let i = 0; i < events.length; i++) {
     const e = events[i];
@@ -792,8 +780,7 @@ for (const t of transcripts) {
   }
 
   // `first_turn` is the naming aid: a report names a session by its subject
-  // and day, never by its id prefix (reports/2026-09-15, the evidence
-  // coordinates item), and the first human turn is where the subject starts.
+  // and day, never by its id prefix, and the first human turn is where the subject starts.
   const firstHuman = events.find(e => e.role === 'user' && e.userText);
   sessionGit.push({
     project: t.project,
@@ -818,7 +805,7 @@ for (const t of transcripts) {
   for (const r of git.releases)
     windowReleases.push({...r, repo: git.repo, project: t.project, session_id: t.session_id});
 
-  // Eugene's alerts, not proposals: a release with no tag, and a version npm
+  // Alerts, not proposals: a release with no tag, and a version npm
   // has that no commit here carries (published from changes never pushed).
   for (const r of git.releases) {
     if (!r.package || (r.tag && r.recorded)) continue;
@@ -884,7 +871,7 @@ for (const [key, count] of failureBuckets) {
   });
 }
 
-// The gate gaps: a command in a spelling the gates leave unread until a session writes one (8w). The
+// The gate gaps: a command in a spelling the gates leave unread until a session writes one. The
 // detectors read commands with the gates' own parser, which is Python.
 const gateGapScan = {commands: bashCommands.length, error: null};
 if (bashCommands.length > 0) {

@@ -40,10 +40,10 @@ the root documents (`AGENTS.md`, this file, `README.md`) stay out of it.
 - **Stop:** `bg-shells-open.sh` names a background shell still running.
 
 The Program Clerk plugin (`apodictum/program-clerk`) runs the session's lease, brief, notices,
-feedback rules, and session record since vault-storage D761, and the `/pickup` digest, which
-replaced `/vault resume`, since D763 and D764: its hooks collect GitHub at a fresh session's start
-and show the digest on `/pickup`. A Program Clerk hook fails open: without settings or a server it
-stays silent and allows the call. `lib/shell_segments.py` is the parser the gates share.
+feedback rules, and session record, and the `/pickup` digest: its hooks collect GitHub at a fresh
+session's start and show the digest on `/pickup`. A Program Clerk hook fails open: without settings
+or a server it stays silent and allows the call. `lib/shell_segments.py` is the parser the gates
+share.
 
 ## Skills
 
@@ -51,17 +51,17 @@ A skill's `SKILL.md` carries the judgment and its scripts carry the mechanical s
 a compact digest. The larger families:
 
 - **Program Clerk:** the Program Clerk plugin's commands (`/pickup`, `/wrap`, `/sweep`, `/pc`)
-  replaced the `vault-*` skills (vault-storage D763 to D768); `vault` keeps the fleet's writing
-  rules, and `pc-reorg` curates a note of lessons. Their scripts call the REST API.
-  `skills/pc-notes/pc-connection.mjs` resolves the plugin's connection, every script calls the API
-  through the plugin's `request` (`scripts/lib/http.mjs`), which holds the waits for a 429 and an
-  outage and rejects with a suspended account's line, and `skills/pc-notes/queue-items.mjs` is a
-  shim over the plugin's queue, which `skills/pc-notes/program-clerk-plugin.mjs` finds with
-  `claude plugin list --json`. The hooks call `curl` through `hooks/lib/pc-retry.sh`, with their
-  one- or two-second caps and two more tries after 1 and 2 s by the same rules, and fail open; the
-  lease gate says a lookup the server refused. An agent reaches the same server through MCP tools; a
-  script cannot call those. The `pc-notes` skill's `SKILL.md` holds the rules a session needs most
-  and a table, and `references/` holds the rest, read on demand.
+  replaced the `vault-*` skills; `pc-notes` keeps the fleet's additions, and `pc-reorg` curates a
+  note of lessons. Their scripts call the REST API. `skills/pc-notes/pc-connection.mjs` resolves the
+  plugin's connection, every script calls the API through the plugin's `request`
+  (`scripts/lib/http.mjs`), which holds the waits for a 429 and an outage and rejects with a
+  suspended account's line, and `skills/pc-notes/queue-items.mjs` is a shim over the plugin's queue,
+  which `skills/pc-notes/program-clerk-plugin.mjs` finds with `claude plugin list --json`. The hooks
+  call `curl` through `hooks/lib/pc-retry.sh`, with their one- or two-second caps and two more tries
+  after 1 and 2 s by the same rules, and fail open; the lease gate says a lookup the server refused.
+  An agent reaches the same server through MCP tools; a script cannot call those. The `pc-notes`
+  skill's `SKILL.md` holds the rules a session needs most and a table, and `references/` holds the
+  rest, read on demand.
 - **Fleet checks:** `fleet-fix`, `fleet-status`, `release-check`, `release-prep`, and
   `ai-docs-update` read and audit the other repositories.
 - **Retrospectives:** `reflect`, `clarify`, `process-review`, and `transcript-profile` read session

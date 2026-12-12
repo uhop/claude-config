@@ -2,8 +2,8 @@
 # handed-command-check.sh — Stop hook: a command block in the turn's closing message that holds a
 # `<word>` placeholder or a scratch path sends the agent back once, since a command he runs carries
 # no placeholder the session can fill (CLAUDE.md § Tools) and the scratchpad is no delivery location
-# (§ Scratch files). claude-config D46. Also a quoted value holding an instruction ("paste", "fill
-# in", an ellipsis) and a `git push` behind `!`, which the pre-push hook stops in the session (D86).
+# (§ Scratch files). Also a quoted value holding an instruction ("paste", "fill
+# in", an ellipsis) and a `git push` behind `!`, which the pre-push hook stops in the session.
 #
 # It reads shell-labeled fences and unlabeled ones, where handed commands also land, and leaves
 # heredoc bodies alone. A scratch path on a `!` line passes: it runs at once, in this session. A quoted `<word>` counts, since `ACCOUNT='<account>'` is the measured form,
@@ -61,7 +61,7 @@ for m in FENCE.finditer(os.environ.get('MESSAGE', '')):
         continue
     text, _ = strip_heredocs(m.group('body'))
     lines = text.split('\n')
-    # `!` runs the block at once in this session, where a scratch path exists (D46).
+    # `!` runs the block at once in this session, where a scratch path exists.
     at_once = lines[0].lstrip().startswith('!')
     for line in lines:
         # An unlabeled block can be a tool's --help, whose lines start at an option.

@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 
-// pc-put — assemble-and-PUT for vault-storage documents, replacing the
-// hand-rolled jq/python payload blocks that kept failing (agent-workflow
-// queue, filed 2026-07-10). Three modes:
+// pc-put — assemble-and-PUT for Program Clerk's notes. Three modes:
 //   pc-put PATH --fm FM.json --body BODY.md      # full JSON write (create/replace)
 //   pc-put PATH --append FRAGMENT.md             # round-trip body append, FM verbatim
 //   pc-put PATH --replace OLD NEW [...]          # asserted round-trip body edits
-// Round-trip modes try the server's atomic POST /notes/edit first
-// (2026-07-24): the RMW happens server-side in one request — no GET, no
+// Round-trip modes try the server's atomic POST /notes/edit first:
+// the RMW happens server-side in one request — no GET, no
 // If-Match dance, same assert semantics. A pre-edit server answers 405
 // (the path matches the {path} wildcard under other methods), which falls
 // back to the classic GET → edit → If-Match PUT round-trip. Multi-pair
@@ -143,8 +141,7 @@ const put = async (contentType, payload, etag) => {
   );
   if (response.status === 412) {
     // Surface the server's own diagnostic — a 412 is not always a concurrent
-    // write (e.g. a composed-view target), and masking the message sent the
-    // 2026-07-14 blog session chasing a phantom concurrency bug.
+    // write (e.g. a composed-view target).
     let detail = 'the document changed since it was read; re-run to retry on the fresh copy';
     try {
       const err = JSON.parse(response.text);
@@ -204,8 +201,7 @@ const getDoc = async () => {
   return {head: text.slice(0, end + 5), body: text.slice(end + 5), etag};
 };
 
-// Null-wipe guard (2026-06-18: a serialized JS null replaced the 59 KB
-// stream-chain decisions note): a null/empty document is never a write —
+// Null-wipe guard: a null/empty document is never a write —
 // removal is DELETE.
 const assertDoc = (frontmatter, body) => {
   if (frontmatter !== undefined) {

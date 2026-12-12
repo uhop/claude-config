@@ -23,7 +23,7 @@ const closingParagraph = text =>
     .at(-1) ?? '';
 
 // A question's pick follows it, so the closing paragraph holds the `?` rather than ends on it, and an
-// earlier paragraph's is mostly a quote (read on 30 days of stops, claude-config D67).
+// earlier paragraph's is mostly a quote.
 export const labelOf = text => {
   const blocks = [...text.matchAll(FENCE)].map(match => match[1].trim());
   const endsOnBlock = text

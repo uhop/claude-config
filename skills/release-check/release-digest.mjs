@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
-// release-digest — deterministic probe layer for /release-check + /release-prep (skills-
-// restructuring program, filed 2026-07-18). Runs every mechanical check of
+// release-digest — deterministic probe layer for /release-check + /release-prep. Runs every mechanical check of
 // the release checklist against the cwd project and prints one JSON digest;
 // the agent reads it and does only the judgment: release-or-not, tier,
 // currency of prose docs, the edits themselves, and running the test matrix.
@@ -314,11 +313,7 @@ else {
 
   // repository / homepage / bugs are what npm renders as the links back to the
   // project; without repository the package page has no source link at all, and
-  // npm provenance has nothing to attest against. Measured 2026-08-20 across the
-  // fleet: 34/35 published repos carry all three — more universal than `funding`
-  // (30/35), which is already a bundle slice. invariants-sidecar shipped 0.0.1
-  // and 0.1.0 without them precisely because this check looked only at
-  // description/keywords; a consumer found it, not the release check.
+  // npm provenance has nothing to attest against.
   if (pkg.private) check('pkg_meta', PRIVATE);
   else {
     const meta = {
@@ -966,8 +961,7 @@ check('project_specific', {
 const actions = Object.entries(digest.checks).filter(
   ([, c]) => c.status === 'action' || c.status === 'error'
 );
-// A check the flag skipped is not a pass: an offline digest once carried a
-// release past the dependency sweep (apodict 0.8.0, 2026-10-06).
+// A check the flag skipped is not a pass.
 const unchecked = Object.entries(digest.checks)
   .filter(([, c]) => c.status === 'skip' && c.reason === '--no-network')
   .map(([name]) => name);

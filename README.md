@@ -70,19 +70,18 @@ ignored. Anything else in `~/.claude/` (per-host `settings.local.json`, runtime 
   substring pre-filter, then the shared parser (`hooks/lib/shell_segments.py`, the lease gate's)
   decides whether the verb is executed — heading a segment, behind a shell keyword, `xargs`,
   `parallel`, `watch`, or `find -exec`, inside `$(...)`, in a `bash -c` string, in a heredoc a shell
-  receives — or is data: a heredoc body `cat` receives, a quoted string, a `git log --grep` argument
-  (2026-09-06). With the parser unavailable the substring verdict stands, since this gate defaults
-  to deny. It follows a variable the command assigns, denies a site that stays unknown, and needs no
-  marker for a scratch repository under the temp or cache directory or for a linked worktree
-  (2026-11-02). A commit that skips the hooks (`--no-verify`, `commit -n`, `-c core.hooksPath=`) is
-  refused wherever it reaches a real repository, a linked worktree of one included, and allowed in a
-  fixture repository (2026-12-07). The script's header comment documents the why and the contract;
-  the per-project marker is intended to be committed alongside the project so the opt-in travels
-  with the code.
+  receives — or is data: a heredoc body `cat` receives, a quoted string, a `git log --grep`
+  argument. With the parser unavailable the substring verdict stands, since this gate defaults to
+  deny. It follows a variable the command assigns, denies a site that stays unknown, and needs no
+  marker for a scratch repository under the temp or cache directory or for a linked worktree. A
+  commit that skips the hooks (`--no-verify`, `commit -n`, `-c core.hooksPath=`) is refused wherever
+  it reaches a real repository, a linked worktree of one included, and allowed in a fixture
+  repository. The script's header comment documents the why and the contract; the per-project marker
+  is intended to be committed alongside the project so the opt-in travels with the code.
 - `handed-command-check.sh` — a `Stop` hook: a `<word>` placeholder or a scratch path in a command
   block of the turn's closing message sends the agent back once, since a command he runs carries no
   placeholder the session can fill and the scratchpad is no delivery location. So does a quoted
-  value holding an instruction ("paste", "fill in", an ellipsis) and a `git push` behind `!` (D86).
+  value holding an instruction ("paste", "fill in", an ellipsis) and a `git push` behind `!`.
 - `rm-guard-gate.sh` — a `PreToolUse` hook on `Bash`: refuses an `rm` whose path starts with a
   variable spelled without `:?` (`$W/x`, `"$W"/x`, `${W}/x`) and names the `"${W:?}"/x` form. Claude
   Code's own check holds some such commands 120 seconds on a permission prompt nobody answers, then
@@ -91,7 +90,7 @@ ignored. Anything else in `~/.claude/` (per-host `settings.local.json`, runtime 
   quoted string does not. Fails open.
 - `unchecked-claim-check.sh` — a `Stop` hook: a closing message that calls a fact unchecked ("I
   haven't checked", "from memory", "as I recall") sends the agent back once to run the check or say
-  why it cannot, with its matcher in `lib/unchecked_claims.py` (D85).
+  why it cannot, with its matcher in `lib/unchecked_claims.py`.
 - `pc-lease-gate.sh` — a `PreToolUse` hook on `Bash`: resolves every repository a write-shaped
   command names (redirections, `sed -i`, `tee`, `cp`/`mv` destinations, `rm`, `mkdir`, mutating
   `git` verbs, `prettier --write`, `npm install`, with `cd` tracked and heredoc bodies ignored, read
@@ -99,18 +98,18 @@ ignored. Anything else in `~/.claude/` (per-host `settings.local.json`, runtime 
   Program Clerk who holds that lease, and blocks the call when the holder is someone other than this
   session, pointing at the worktree and handoff path instead. Linked worktrees are never blocked,
   since they are that path. It only reads: the Program Clerk plugin claims, renews, and releases the
-  leases and gates the edit tools (vault-storage D761), and this hook stays until the question of
-  gating shell writes at all is settled (D759). It keys a lease by the remote alone, the repository
-  mode of Eugene's account (D760). **Fails open on every unknown**, a refused lookup included. A
-  10-second per-repository cache keeps a burst of commands to one request.
+  leases and gates the edit tools, and this hook stays until the question of gating shell writes at
+  all is settled. It keys a lease by the remote alone, the repository mode of Eugene's account.
+  **Fails open on every unknown**, a refused lookup included. A 10-second per-repository cache keeps
+  a burst of commands to one request.
 - `agent-aliases.sh` — a `SessionStart` hook: drops the dotfiles' `cp`, `mv`, `ln`, and `rm`
   aliases, which ask before they act, from the Bash tool's shell, where nobody can answer. It writes
   one `unalias` line to the file `CLAUDE_ENV_FILE` names, which Claude Code runs before each Bash
   command. A person's own terminal keeps the aliases.
 - `fleet-brief.sh` — a `SessionStart` hook for the brief's lines that only this fleet needs, which
-  the plugin leaves out (vault-storage D761): agent-workflow's Active items, the count waiting for
-  `/clarify`, and the queue's finished titles (`hooks/lib/queue-lint.mjs`), as one `[pc] fleet:`
-  line when one of them has something to say. Fails open.
+  the plugin leaves out: agent-workflow's Active items, the count waiting for `/clarify`, and the
+  queue's finished titles (`hooks/lib/queue-lint.mjs`), as one `[pc] fleet:` line when one of them
+  has something to say. Fails open.
 
 ## Uninstall
 

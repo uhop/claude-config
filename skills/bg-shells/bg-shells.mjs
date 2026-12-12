@@ -19,11 +19,11 @@
 // task id and its status (`completed`, `failed`, `killed`) — as a
 // `queue-operation` row while a turn is running, or inside the user row that
 // delivers it — so a shell with one is done whether or not the agent ever
-// read it (2026-09-22). Kill detection accepts both `TaskStop(task_id|shell_id)`
+// read it. Kill detection accepts both `TaskStop(task_id|shell_id)`
 // (modern) and `KillShell(shell_id)` (legacy). A shell with neither is `live`,
 // and that is the only status a done-claim may not carry. `launched_this_turn`
 // in the JSON says the shell started after the turn's own input, which the Stop
-// hook leaves alone (claude-config D45).
+// hook leaves alone.
 //
 // Usage:
 //   bg-shells.mjs                       # list as text
@@ -206,8 +206,7 @@ for (const sessionPath of sessionPaths) {
     const entry = bashByUseId.get(trBlock.tool_use_id);
     if (!entry) continue;
 
-    // An async agent's result names its id; its notification and TaskStop use the same id
-    // (reflect 2026-11-11, M1).
+    // An async agent's result names its id; its notification and TaskStop use the same id.
     if (entry.kind === 'agent') {
       const text =
         typeof trBlock.content === 'string'

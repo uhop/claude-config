@@ -7,7 +7,7 @@ description: Generate or update a wiki page for a project component (function, c
 
 Generate a comprehensive documentation page for the specified component, formatted for the project's GitHub wiki. Target developers who will use the component. Be concise and do not include unnecessary details.
 
-This skill replaces the per-project `prompts/doc.md` files that historically lived in Eugene's repos (deprecated 2026-05-05). Project-specific conventions are detected at invocation time rather than hardcoded.
+Project-specific conventions are detected at invocation time rather than hardcoded.
 
 > **Prose follows the `writing-style` skill** (Google developer documentation style) — read it before
 > drafting: second person, present tense, sentence-case headings, descriptive link text, code font
@@ -118,4 +118,4 @@ If the wiki carries `search-index.json` (fleet slice 21, [[topics/fleet-conventi
 ~/.claude/skills/wiki-index/wiki-index.sh <wiki>
 ```
 
-The script passes `--repo`, which the builder often can't infer from a submodule's origin, and keeps the project files the index folds in, which the bare builder drops. A page shipped without the rebuilt index is an omission to disclose (CLAUDE.md § Deliberate omissions), never a silent skip. (Origin: 2026-09-16, dotfiles wiki `06e1aef` shipped `dcm.md` edits with a stale index; Eugene: "Could you regenerate the wiki index file?")
+The script passes `--repo`, which the builder often can't infer from a submodule's origin, and keeps the project files the index folds in, which the bare builder drops. A page shipped without the rebuilt index is an omission to disclose (CLAUDE.md § Deliberate omissions), never a silent skip.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for ../code-rules-gate.sh (PreToolUse, claude-config 9f): each case is an Edit or a Write; the
+# Tests for ../code-rules-gate.sh (PreToolUse): each case is an Edit or a Write; the
 # verdict is whether the gate refuses it, and for which rule.
 #
 # Exit non-zero on any failure. No framework: the repo has none.

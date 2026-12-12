@@ -48,13 +48,13 @@ the first write of a session. The fleet adds three conventions:
 
 **A queue is the plugin's `queue` skill**: one note an item under `projects/<name>/queue/`, filed,
 moved, and archived with its script. claude-config's scripts call
-`~/.claude/skills/pc-notes/queue-items.mjs`, a shim over the plugin's queue module and script with the
-same commands, where `fleet` is the plugin's `all` (vault-storage D765).
+`~/.claude/skills/pc-notes/queue-items.mjs`, a shim over the plugin's queue module and script with
+the same commands, where `fleet` is the plugin's `all`.
 
 ## Retired commands
 
-The Program Clerk plugin's commands replaced this skill's and the `vault-*` skills' (vault-storage
-D763 to D768). When the user types a retired one, say in one line which command it is now, and stop:
+The Program Clerk plugin's commands replaced this skill's and the `vault-*` skills'. When the user
+types a retired one, say in one line which command it is now, and stop:
 
 | Typed | Now |
 | --- | --- |

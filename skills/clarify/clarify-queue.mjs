@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
-// clarify-queue — mechanical layer for /clarify (skills-restructuring
-// program, filed 2026-07-18). Parses the pending queue, files a new item in
+// clarify-queue — mechanical layer for /clarify. Parses the pending queue, files a new item in
 // the exact shape the parser reads, and executes the two-file archive move;
 // the Q&A and routing judgment stay with the agent.
 //
@@ -18,9 +17,9 @@
 // `file` allocates the next `Q-YYYY-MM-DD-NNN`, validates the five lines the
 // walk needs (Created, Source, Question ending in "?", Context, Candidates
 // with at least two numbered readings), and appends the block under
-// ## Pending — a hand-rolled heading with a title on the id line was
-// silently unlisted on 2026-07-20, and a "hang it" from /reflect --apply
-// must never lose the question (2026-09-15). The archive move writes the
+// ## Pending — a hand-rolled heading with a title on the id line is
+// silently unlisted, and a "hang it" from /reflect --apply
+// must never lose the question. The archive move writes the
 // archive FIRST, then removes the block from the queue — a mid-move failure
 // duplicates the item (visible, idempotent to re-run), never loses it. All
 // writes ride If-Match; a concurrent edit surfaces as 412 (exit 2).
@@ -104,9 +103,7 @@ const parsePending = text => {
   // otherwise vanishes: the file looks right and `list` returns a clean
   // {pending: 0} indistinguishable from an empty queue, so the item sits
   // invisible until someone remembers filing it. Report the headings that
-  // exist but did not parse. (Origin: /reflect 2026-07-20 filed
-  // "### Q-2026-07-20-001 — is there a durable rule…"; the regex requires a
-  // newline straight after the id, so the entry was silently unlisted.)
+  // exist but did not parse: the regex requires a newline straight after the id.
   const parsed = new Set(items.map(i => i.id));
   const unparsed = [...pending.matchAll(/^### (.+)$/gm)]
     .map(m => m[1].trim())
@@ -298,7 +295,7 @@ if (archive === null) {
 // remove the block from the queue; leave "(empty)" only when it was the last
 // one — `parsePending` returns {items, unparsed}, and a `.length` on that
 // object was always undefined, so every archive wrote "(empty)" above the
-// items that remained (found 2026-09-15).
+// items that remained.
 let newQueue = queue.text.replace(item.block, '').replace(/\n{3,}/g, '\n\n');
 if (!parsePending(newQueue).items.length)
   newQueue = newQueue.replace(/## Pending\n+/, '## Pending\n\n(empty)\n\n');

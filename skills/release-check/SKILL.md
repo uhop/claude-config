@@ -184,12 +184,11 @@ verdict, and `/release-prep` fixes it.
 - `llms.txt` / `llms-full.txt` are current with the API (`/ai-docs-update`
   refreshes them). If the project has a wiki, `wiki/Home.md` links all relevant
   pages.
-- `description` / `keywords` in `package.json` still describe the project
-  (the digest only checks presence, not accuracy — that judgment is yours).
-  A `pkg_meta` action naming `repository` / `homepage` / `bugs` is not
-  cosmetic: `repository` is what npm renders as the source link and what
-  provenance attests against, so without it the package page points nowhere.
-  Measured 2026-08-20: 34 of 35 published fleet repos carry all three.
+- `description` / `keywords` in `package.json` still describe the project (the
+  digest only checks presence, not accuracy — that judgment is yours). A
+  `pkg_meta` action naming `repository` / `homepage` / `bugs` is not cosmetic:
+  `repository` is what npm renders as the source link and what provenance
+  attests against, so without it the package page points nowhere.
 - **Name every default that changed since the last tag.** A user who upgrades
   without editing a line meets a changed default, so it is a behavior change even
   when no test broke. Read `type_surface.defaults` and `test_setup`, then the
@@ -197,60 +196,41 @@ verdict, and `/release-prep` fixes it.
   a type file may not state them. For each one, say what a caller who sets nothing
   got before and gets in this release, weigh it in 0b, and check that the docs
   and the release notes say so.
-- **Grep the docs for absolutes this release's features falsified.** Presence
-  is not currency: adding a capability and documenting it *somewhere* leaves
-  every sentence written when the old behaviour was the only behaviour, and
-  those sentences are now wrong. For each feature in the change list, name the
-  claim it contradicts and grep the whole doc set for it — leads, taglines,
-  blockquote summaries, and the wiki Home paragraph, which are exactly the
-  prose nobody re-reads because it was right for years. (Origin: 2026-08-08 —
-  `double-meh-bundler` added a streamed `+jsonl` framing, and "returns all
-  responses in **a single compressed envelope**" survived a 16/16 clean run in
-  six files: README, `llms.txt`, `llms-full.txt`, `AGENTS.md`,
-  `ARCHITECTURE.md`, `wiki/Home.md`. The streaming section had been added to
-  all of them; only the openings stayed false.) The tell is an absolute —
-  *all*, *every*, *a single*, *always*, *never* — next to a behaviour that just
-  became conditional.
+- **Grep the docs for absolutes this release's features falsified.** Presence is
+  not currency: adding a capability and documenting it *somewhere* leaves every
+  sentence written when the old behaviour was the only behaviour, and those
+  sentences are now wrong. For each feature in the change list, name the claim
+  it contradicts and grep the whole doc set for it — leads, taglines, blockquote
+  summaries, and the wiki Home paragraph, which are exactly the prose nobody
+  re-reads because it was right for years. The tell is an absolute — *all*,
+  *every*, *a single*, *always*, *never* — next to a behaviour that just became
+  conditional.
 - **The mirror case: enumerated lists under-report when a guarantee _widens_.**
-  The rule above catches prose that over-claims after a behaviour narrowed;
-  the same currency gap runs the other way, and it hides better, because
-  nothing in the docs has become false. A doc that lists what degrades, what
-  is retried, what is contained — "bundler trouble, missing parts, and absent
-  features" — silently under-promises the moment a release adds a member, and
-  the reader never learns about the guarantee they would most want to rely on.
-  The tell is an *enumeration* standing next to a behaviour this release
-  extended, so grep for the list rather than for an absolute, and ask of each:
-  is this set still complete? (Origin: 2026-08-08 — `double-meh-sw` 1.0.0
-  contained cache-tier failures, so a quota error can no longer fail a
-  response the network already delivered; six files enumerated the degradation
-  set and not one of them named the tier. Caught only on the *second*
-  /release-check of that session, because the fix landed between the two runs
-  — a first run that is clean before the last commit proves nothing about the
-  docs after it.) A second instance, 2026-08-18: `install-artifact-from-github`
-  narrowed the mirror exemption so a mirror pointed back at the release
-  location keeps its integrity check, and three files still enumerated "a
-  custom mirror ⇒ not checked" — one of them directly above a paragraph that
-  said the opposite.
+  The rule above catches prose that over-claims after a behaviour narrowed; the
+  same currency gap runs the other way, and it hides better, because nothing in
+  the docs has become false. A doc that lists what degrades, what is retried,
+  what is contained — "bundler trouble, missing parts, and absent features" —
+  silently under-promises the moment a release adds a member, and the reader
+  never learns about the guarantee they would most want to rely on. The tell is
+  an *enumeration* standing next to a behaviour this release extended, so grep
+  for the list rather than for an absolute, and ask of each: is this set still
+  complete? Run this again after the last commit: a clean first run proves
+  nothing about the docs after it.
 - **Read every runnable snippet as someone pasting it, not as someone
   proofreading it.** Ask what the reader gets if they copy it verbatim: does it
   mount where they expect, is every identifier either defined or obviously a
   placeholder, does the happy path actually work? Snippet review defaults to
   scanning for *staleness* against the current API, which a snippet that was
-  never right passes forever. (Same origin: `createServer(toNodeHandler(…))
-  .listen(3000)` mounts the bundler on **every** path, so a copy-pasted server
-  answers `GET /` with 405. It was wrong from the first commit, sat in README
-  and `llms.txt`, and survived every prior review — the wiki carried the routed
-  form the whole time.) Cross-check snippets that appear in more than one file
-  against each other; a divergence usually means one of them is the wrong one.
+  never right passes forever. Cross-check snippets that appear in more than one
+  file against each other; a divergence usually means one of them is the wrong
+  one.
 - **No pointers into private or unpublished projects.** A package about to go
   public must carry no `dependencies` / `devDependencies` entry on a package
   that is not on npm, and no README / docs / example naming a private repo or a
   local filesystem path (`~/Open/<proj>`). Each breaks a different consumer:
   `npm i` fails on the first, the reader hits a 404 on the second. Load the
   private one dynamically (guarded `await import()`) and refer to it by name
-  only. (Origin: 2026-08-06/07 — `invariants-sidecar` reached a release check
-  still dev-depending on the private `apodict` **and** with a README pointing at
-  its local path; both were caught by eye, not by this checklist.)
+  only.
 
 ## Step 3 — Verdict, then stop
 
@@ -262,25 +242,17 @@ Report:
 - **Recommended tier** and the one-line reason, or "nothing user-observable —
   no release" when 0a came up empty.
 - **Unchecked checks**, each by name with why ("dependencies: not checked,
-  offline"); a verdict over an unchecked digest is not "ready". (Origin:
-  apodict 0.8.0, 2026-10-06 — an offline digest's verdict never mentioned
-  dependencies, and a side agent caught it before the prep.)
-- **Queue state** (0c): what is Active, what in the Backlog is actionable, and
-  for each item left behind, why it does not block — never a bare "queue is
-  clean".
-- **Ride-alongs and unqueued work** (0d): what could land in this release
-  instead of the next one, and anything known-but-unfiled, stated as a proposal
-  to queue.
-- **The ride-along decision, asked here.** When there is at least one
-  candidate, end the report with an `AskUserQuestion`: one multi-select
-  question listing each candidate, plus "none". Asking changes nothing on disk,
-  so it belongs to this read-only skill; `/release-prep` then takes the answer
-  as given and does not ask again. A candidate framed as "optional" in the
-  prose and raised as a question only at prep time reads as a surprise after a
-  "ready" verdict. (Origin: node-re2 2026-09-26 — the check called the release
-  ready and the dead `getUtf8Length` cleanup optional; the prep asked, and
-  Eugene took it. *"It'll be better if `/release-check` suggested
-  ride-alongs, rather than `/release-prep`."*)
+  offline"); a verdict over an unchecked digest is not "ready".
+- **Queue state**: what is Active, what in the Backlog is actionable, and for
+  each item left behind, why it does not block — never a bare "queue is clean".
+- **Ride-alongs and unqueued work**: what could land in this release instead of
+  the next one, and anything known-but-unfiled, stated as a proposal to queue.
+- **The ride-along decision, asked here.** When there is at least one candidate,
+  end the report with an `AskUserQuestion`: one multi-select question listing
+  each candidate, plus "none". Asking changes nothing on disk, so it belongs to
+  this read-only skill; `/release-prep` then takes the answer as given and does
+  not ask again. A candidate framed as "optional" in the prose and raised as a
+  question only at prep time reads as a surprise after a "ready" verdict.
 - **What `/release-prep` would do**: the version it would land on, the digest
   `action` items it would clear, the docs it would fix, the deps it would bump.
 - **Blockers** that `/release-prep` cannot clear on its own (failing gates, a

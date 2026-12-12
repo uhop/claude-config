@@ -2,8 +2,7 @@
 # bg-shells-open.sh — Stop hook: a background shell the transcript shows
 # launched and neither completed nor stopped is named to the agent before
 # the turn ends, once per shell, so the all-clear is measured rather than
-# remembered (CLAUDE.md § Background shells; reflect 2026-09-22, the third
-# time "both registries are empty" was claimed with a shell still live).
+# remembered (CLAUDE.md § Background shells).
 #
 # Mechanism: `decision: block` with the shells in `reason` sends the agent
 # back to deal with them; the re-entry carries `stop_hook_active: true`, on
@@ -11,24 +10,20 @@
 # watcher the user asked for) costs exactly one extra turn in its lifetime —
 # the id is recorded per session and never raised again. A shell launched in
 # the turn now ending costs none and is left unrecorded: the agent has just
-# started it, and it is raised at a later Stop if it is still live (claude-config
-# D45: 108 of 111 firings were that turn's own shell, and none was forgotten). A
+# started it, and it is raised at a later Stop if it is still live. A
 # shell whose id the turn's closing message already names costs none: that
-# message is the declaration, so the id is recorded without a block (reflect
-# 2026-10-03, 14 firings in a week, every one a gate that had to finish). That message is the
+# message is the declaration, so the id is recorded without a block. That message is the
 # payload's `last_assistant_message`: the transcript is written asynchronously
 # and lags the turn (hooks reference), so its tail is only the fallback for a
-# Claude Code before 2.1.47 (reflect 2026-10-04, 5 false blocks after 8548b9b).
+# Claude Code before 2.1.47.
 # A declared shell still costs one block when no `sleep` timer is live beside it,
-# since an idle session says nothing when the run's estimate passes (reflect
-# 2026-11-05 P1: four overruns he had to ask about, in three sessions). A background
+# since an idle session says nothing when the run's estimate passes. A background
 # agent still running at a Stop with no timer live costs one block too, named by its
-# description, since its id is never quoted to him (D87; reflect 2026-11-11, M1).
-# A `design-reader` or `program-clerk:sweep` agent is not raised: a week's 27 of them
-# reported within two minutes (D87, reflect 2026-11-29 P4).
+# description, since its id is never quoted to him.
+# A `design-reader` or `program-clerk:sweep` agent is not raised: each reports within
+# two minutes.
 # A `sleep` timer is not raised while a run or agent it can time is live beside it,
-# and a re-entry Stop records the ids its closing message names without blocking:
-# the hook had been blocking on the timer it had just asked for (reflect 2026-11-13, P1).
+# and a re-entry Stop records the ids its closing message names without blocking.
 #
 # FAILS OPEN, silently: no jq, no node, no transcript, a sub-agent run
 # (agent_id present) all exit 0 with no output. The lister is
@@ -101,11 +96,10 @@ agents=""
 while IFS=$'\t' read -r id this_turn timer desc kind || [[ -n "$id" ]]; do
   [[ -n "$id" ]] || continue
   command grep -qxF "$id" "$marker" && continue
-  # These two kinds report within a minute, so they cost no block; they still keep a timer quiet
-  # (reflect 2026-11-29, P4).
+  # These two kinds report within a minute, so they cost no block; they still keep a timer quiet.
   [[ "$kind" == "agent-quick" ]] && continue
   # An agent's id is never quoted to him, so no closing message declares it: one block
-  # when no timer is live, in the turn that launched it too (reflect 2026-11-11, M1).
+  # when no timer is live, in the turn that launched it too.
   if [[ "$kind" == "agent" ]]; then
     printf '%s\n' "$id" >>"$marker"
     [[ "$timer_live" == "true" ]] || agents+="${agents:+; }${desc:0:70}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""/reflect's gate-gap watcher (8w). Reads recorded Bash commands, a JSON list of strings, on stdin, and prints
-a JSON list of hits {index, item, shape, matched}: a command written in a spelling the gates leave unread by
-ruling until a session writes one, each with the item whose wait it ends. Run by reflect.mjs."""
+"""/reflect's gate-gap watcher. Reads recorded Bash commands, a JSON list of strings, on stdin, and prints
+a JSON list of hits {index, item, shape, matched}: a command written in a spelling the gates leave unread until
+a session writes one, each with the item whose wait it ends. Run by reflect.mjs."""
 import json
 import os
 import re
@@ -14,10 +14,10 @@ from shell_segments import (parse_heredocs_at, heredoc_runs_at, segment_spans, s
                             _closing_paren, SHELLS)
 
 ITEMS = {
-    '8l': 'The gh api analyzer misses a body field glued to its flag, as -ftitle=x',
-    '8m': 'A verb split by an empty command substitution, as git pu``sh, is unseen by the gates',
-    '8u': "A child shell's cd or assignment leaks into the gates' reading of what follows, as (cd X); git commit",
-    'D52': 'The gates leave four spellings unread (claude-config D52)',
+    'glued-field': 'The gh api analyzer misses a body field glued to its flag, as -ftitle=x',
+    'empty-substitution': 'A verb split by an empty command substitution, as git pu``sh, is unseen by the gates',
+    'child-shell': "A child shell's cd or assignment leaks into the gates' reading of what follows, as (cd X); git commit",
+    'unread-spelling': 'The gates leave four spellings unread',
 }
 # A gated command in shell text or in code that runs one, as `git commit` or `['git', 'push']`: the verb follows
 # its program across a few quotes, commas, and spaces.
@@ -112,52 +112,52 @@ def detect(cmd):
         after_pipe = at >= 1 and text[at - 1] == '|' and text[at - 2:at] != '||'
         toks, name = command(seg)
         if name == 'gh' and 'api' in toks and any(GLUED_FIELD.match(t) for t in toks):
-            hit('8l', 'a gh api field glued to its flag', seg)
+            hit('glued-field', 'a gh api field glued to its flag', seg)
         if EMPTY_SUB.search(seg):
             plain = _blank_single_quoted(seg)
             if (words(EMPTY_SUB.sub('', plain)) - words(plain)) & VERBS:
-                hit('8m', 'a word an empty substitution splits', seg)
+                hit('empty-substitution', 'a word an empty substitution splits', seg)
         if later and name in ('cd', 'pushd'):
             if scoped_subshell(seg):
-                hit('8u', 'a one-segment subshell holding a cd', seg)
+                hit('child-shell', 'a one-segment subshell holding a cd', seg)
             elif (piped or after_pipe) and not seg.strip().startswith('('):
-                hit('8u', 'a cd in a multi-command pipeline', seg)
+                hit('child-shell', 'a cd in a multi-command pipeline', seg)
         if later and name == 'eval' and any(command(s)[1] in ('cd', 'pushd') for s in segments(' '.join(toks[1:]))):
-            hit('8u', 'eval holding a cd', seg)
+            hit('child-shell', 'eval holding a cd', seg)
         if (piped or after_pipe) and directs(text[end:], assigned(seg)) or (
                 in_subshell and closed is not None and directs(text[closed:], assigned(seg))):
-            hit('8u', 'an assignment in a pipeline or subshell, used as a directory later', seg)
+            hit('child-shell', 'an assignment in a pipeline or subshell, used as a directory later', seg)
         if name in SHELLS - {'eval'}:
             for a in toks[1:]:
                 if not a.startswith('-') and directs(text[end:], assigned(a)):
-                    hit('8u', "an assignment in a shell's string, used as a directory later", seg)
+                    hit('child-shell', "an assignment in a shell's string, used as a directory later", seg)
         if name in INTERPRETERS:
             for k, t in enumerate(toks[1:-1], 1):
                 if t in CODE_FLAGS and GATED.search(toks[k + 1]):
-                    hit('D52', 'inline interpreter code naming a gated command', seg)
+                    hit('unread-spelling', 'inline interpreter code naming a gated command', seg)
                     break
         if toks and '/' in toks[0] and name in ('gh', 'aws'):
-            hit('D52', 'gh or aws named by a path', seg)
+            hit('unread-spelling', 'gh or aws named by a path', seg)
         if piped and name in ('echo', 'printf') and GATED.search(seg) and n + 1 < len(spans):
             nxt_toks, nxt = command(spans[n + 1][0])
             if nxt in SHELLS - {'eval'} and not [t for t in nxt_toks[1:] if not t.startswith('-')]:
-                hit('D52', 'a string piped into a shell', seg)
+                hit('unread-spelling', 'a string piped into a shell', seg)
     for (body, _), (_, end) in zip(substitution_spans(text), substitution_extents(text)):
         names = assigned(body)
         if names and directs(text[end + 1:], names):
-            hit('8u', 'an assignment in a substitution, used as a directory later', body)
+            hit('child-shell', 'an assignment in a substitution, used as a directory later', body)
     for m in re.finditer(r'[<>]\(', text):
         body = text[m.end():_closing_paren(text, m.start() + 1)]
         if GATED.search(body):
-            hit('D52', 'a command in a process substitution', body)
+            hit('unread-spelling', 'a command in a process substitution', body)
     for prefix, body, quoted, rest, at in bodies:
         for run in heredoc_runs_at(prefix, rest, text, at):
             runner = next((s for s, o in spans if o == run), '')
             sourced = command(runner)[1] in ('source', '.')
             if sourced and any(command(s)[1] in ('cd', 'pushd') for s in segments(body)):
-                hit('8u', 'a sourced script holding a cd', runner)
+                hit('child-shell', 'a sourced script holding a cd', runner)
             elif not sourced and directs(text[run + len(runner):], assigned(body)):
-                hit('8u', 'an assignment in a run script, used as a directory later', runner)
+                hit('child-shell', 'an assignment in a run script, used as a directory later', runner)
     return hits
 
 

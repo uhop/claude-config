@@ -40,8 +40,8 @@ Combinable. `--days 7 --project vault-storage --top 10` is a common shape for "w
    - Which tool has the worst p95 vs p50 ratio? (Outliers — often web fetches or long Bash commands.)
    - Are MCP tools (`mcp__*`) showing high per-call latency? Network/round-trip overhead is worth flagging.
    - Are there tools the user might not realize are being called heavily?
-   - Is the tool slow, or the batch? p50/p95/Avg run from the call's issue, so a call issued with siblings in one message carries the batch's wait and the siblings' execution; since Claude Code 2.1.275 a batch's mutating calls start only after the message finishes streaming (Edit's first-in-batch p50 went from 0.17 s to 3.2 s while a single Edit stayed at 0.18 s, measured 2026-09-28). Own p50/p95 is the gap from the previous result in the same message and answers "is this tool slow"; the Batched column says how much of the tool's traffic that distinction applies to.
-   - Which tool puts the most bytes into context? The bytes table is the ceiling on any saving from a read gate or a cheaper-model delegation: a class of reads that is 9% of result bytes saves at most 9%, whatever a per-read benchmark claims. (Measured 2026-09-28 on one fleet host, 30 days: whole reads of files over 350 lines were 9.3% of result bytes, and the largest single consumer was one skill file read whole in 27 sessions.)
+   - Is the tool slow, or the batch? p50/p95/Avg run from the call's issue, so a call issued with siblings in one message carries the batch's wait and the siblings' execution; since Claude Code 2.1.275 a batch's mutating calls start only after the message finishes streaming. Own p50/p95 is the gap from the previous result in the same message and answers "is this tool slow"; the Batched column says how much of the tool's traffic that distinction applies to.
+   - Which tool puts the most bytes into context? The bytes table is the ceiling on any saving from a read gate or a cheaper-model delegation: a class of reads that is 9% of result bytes saves at most 9%, whatever a per-read benchmark claims.
 
 3. **Don't read into the "pending" count** unless it's a large fraction. A small pending tail is normal — the most recent in-flight session shows up as unmatched, and very long-context sessions can lose tool_use/result pairs across a compaction boundary. The counts stay correct; the latency stats are computed from matched pairs only, so they're not skewed by pending.
 
@@ -55,7 +55,7 @@ Each transcript line is one of: a session-meta record (permission mode, snapshot
 
 The block rows of one assistant message share `message.id`; the own cost and the batched count group tool calls by it. A row without one counts as its own message, which never over-attributes batching.
 
-Sub-agent transcripts live beside the session file as `<session>/subagents/agent-*.jsonl`; older sessions marked such rows `isSidechain: true` inside the session file instead, and both forms are honoured. Excluded by default — they double-count work that the parent's `Agent` call already includes in its own latency. Add `--include-sidechain` to drill into sub-agent breakdowns; the header then reports the sub-agent transcript count beside the session count. (Before 2026-09-28 the flag read only the `isSidechain` rows, so on the current layout it found nothing.)
+Sub-agent transcripts live beside the session file as `<session>/subagents/agent-*.jsonl`; older sessions marked such rows `isSidechain: true` inside the session file instead, and both forms are honoured. Excluded by default — they double-count work that the parent's `Agent` call already includes in its own latency. Add `--include-sidechain` to drill into sub-agent breakdowns; the header then reports the sub-agent transcript count beside the session count.
 
 ## Working and waiting
 
@@ -66,7 +66,7 @@ Sub-agent transcripts live beside the session file as `<session>/subagents/agent
 - `commit`: the message ends on a fenced one-line subject.
 - `report`: none of these.
 
-The labels read the wording, so a question asked earlier in a stop reads as `report`: about 4 of 14 `report` stops in one read, against 14 of 14 `question` stops right, so `question` undercounts. They were set against 30 days of real stops (claude-config D67).
+The labels read the wording, so a question asked earlier in a stop reads as `report`, and `question` undercounts.
 
 ## Repeated sequences
 
@@ -75,7 +75,7 @@ The labels read the wording, so a question asked earlier in a stop reads as `rep
 - **Sequences:** runs of 2, 3, and 4 consecutive calls in the family, a repeat of one call collapsed.
 - **Values:** a string of 8 or more characters in a call's input, found in one of the previous 12 results and absent from that call's own input. A step outside the family gets `Through`, the family's call before it, so a `sed` over a downloaded note is credited to the read. A string match bounds causation from above, so read the calls before believing a row.
 
-`--tools` matches a name prefix, so a call that reaches the family through `Bash` counts only as `Bash` and appears only under `From`. For Program Clerk work that is a real share: the note `queries/2026-10-25-vault-operation-sequences`, which this mode comes from, normalized `pc-curl` commands by hand. Its scripts remain the way to count those.
+`--tools` matches a name prefix, so a call that reaches the family through `Bash` counts only as `Bash` and appears only under `From`. For Program Clerk work that is a real share: count `pc-curl` commands with the scripts in the note `queries/2026-10-25-vault-operation-sequences`.
 
 ## When the report is useful
 

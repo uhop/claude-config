@@ -2,8 +2,7 @@
 # rm-guard-gate.sh — PreToolUse hook for Bash: refuses an `rm` whose path starts with an
 # unguarded variable and names the `"${VAR:?}"/…` spelling (CLAUDE.md § Scratch files).
 # Claude Code's own check holds such a command 120 s on a permission prompt nobody answers,
-# then refuses it, for 16 of 844 since 2026-09-01 by no visible pattern (reflect 2026-12-07,
-# P1). `$HOME` passes: a shell without it is not a setup we support.
+# then refuses it, for some of them and by no visible pattern. `$HOME` passes: a shell without it is not a setup we support.
 #
 # Contract: stdin JSON {tool_name, tool_input:{command}}; exit 2 blocks, stderr shown.
 # Fails open on a malformed payload, or without jq or /usr/bin/python3.

@@ -6,7 +6,7 @@ user_invocable: true
 
 # /clarify — drain the agent-workflow clarification queue
 
-Walks pending items in `projects/agent-workflow/clarify-queue.md` interactively, **one item per turn, as a conversation**. Each item carries a question, a source moment, and candidate interpretations filed by `/reflect` or hung from its `--apply` walk. The context comes first, the user can go deeper, ask for an example, or have it researched, and only then picks (or supplies an alternative); the chosen interpretation gets promoted to the right destination — or the item gets rejected as a false positive, or hung again. (Eugene, 2026-09-15: *"sometimes I don't recognize the context and need it and more discussions/examples on it"* — [[projects/agent-workflow/feedback]] § A question carries its context and can be hung.)
+Walks pending items in `projects/agent-workflow/clarify-queue.md` interactively, **one item per turn, as a conversation**. Each item carries a question, a source moment, and candidate interpretations filed by `/reflect` or hung from its `--apply` walk. The context comes first, the user can go deeper, ask for an example, or have it researched, and only then picks (or supplies an alternative); the chosen interpretation gets promoted to the right destination — or the item gets rejected as a false positive, or hung again.
 
 Resolved items move to `projects/agent-workflow/clarify-queue-archive.md` so the live queue stays focused on outstanding work.
 

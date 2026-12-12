@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
-// repo-facts — mechanical fact collector for /fleet-fix (skills-restructuring
-// program, filed 2026-07-18). Emits FACTS, never verdicts: the fleet standard
+// repo-facts — mechanical fact collector for /fleet-fix. Emits FACTS, never verdicts: the fleet standard
 // lives in Program Clerk (topics/fleet-conventions-bundle), read fresh
 // each audit, and judgment of compliance stays with the agent — a status
 // field here would be slice content hardcoded into the skill, which its
@@ -121,7 +120,7 @@ facts.files = {
   prettierrc_variants: list('.').filter(f => f.startsWith('.prettierrc'))
 };
 
-// --- retired artifacts (probe every item — the 2026-07-17 miss class) --------
+// --- retired artifacts (probe every item) --------------------------------------
 {
   const found = [
     '.windsurfrules',

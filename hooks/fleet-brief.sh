@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart: the brief's lines that only this fleet needs, which the Program Clerk plugin's brief
-# leaves out (vault-storage D761): agent-workflow's Active items, the findings waiting for /clarify,
+# leaves out: agent-workflow's Active items, the findings waiting for /clarify,
 # and the cwd project's queue items whose titles say their work is finished
 # (lib/queue-lint.mjs). One `[pc] fleet:` line when one of them has something to say.
 # Fails open, silently: no settings, no curl or jq, an unreachable server, or an answer it cannot

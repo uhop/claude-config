@@ -24,7 +24,7 @@ before(() => {
   if (skip) return;
   work = mkdtempSync(join(tmpdir(), 'tmux-'));
   socket = join(work, 't.sock');
-  // The config the 2026-11-03 pilot met: its only pane was pilot:1.1.
+  // A config whose only pane is pilot:1.1.
   const config = join(work, '.tmux.conf');
   writeFileSync(config, 'set -g base-index 1\nsetw -g pane-base-index 1\n');
   const started = spawnSync('tmux', [

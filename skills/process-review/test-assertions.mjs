@@ -1,5 +1,5 @@
 // What counts as a test and as an existing assertion changed: one home for `/release-check` and
-// `/process-review`. The spellings come from a survey of the fleet's test lines (D55).
+// `/process-review`. The spellings come from a survey of the fleet's test lines.
 
 export const TEST_PLACES = ['tests', 'test', 'ts-test', 'ts-tests', '__tests__'];
 

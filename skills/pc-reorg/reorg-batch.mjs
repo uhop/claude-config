@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 
-// reorg-batch — mechanical layer for /pc-reorg (2026-10-27, from the reorganization of
-// apodict's learnings, on Eugene's rulings that no note grows without bound and that "a big
-// size should trigger a reorg"). The judgment stays with the agent: classifying each unit is the
+// reorg-batch — mechanical layer for /pc-reorg. The judgment stays with the agent: classifying each unit is the
 // triage agents' work, and the plan (which lessons go in which subject piece, merges, summaries)
 // is the main session's.
 //
@@ -58,7 +56,7 @@ if (!import.meta.main)
     'reorg-batch.mjs is a CLI entry point, not a module — run it, do not import it (importing executes it). To check it loads, use `node --check`.'
   );
 
-const PIECE_KB = 20; // the folder bound the 2026-10-27 reorganization wrote into _about.md
+const PIECE_KB = 20; // the folder bound `write` puts in _about.md
 const SHARD_KB = 110;
 const ATOMIZED = 'Atomized from `';
 
@@ -160,7 +158,7 @@ const listRecords = async (prefix, fields) => {
   return records;
 };
 
-// lint's list, the one the dashboard and the sweep show (vault-storage 3k), with the price of curating
+// lint's list, the one the dashboard and the sweep show, with the price of curating
 const measure = async () => {
   const lint = await api('GET', '/system/lint');
   const prefix = opts.prefix ?? 'projects/';
@@ -260,7 +258,7 @@ const prepare = async () => {
     writeFileSync(join(dir, 'shards', `${shard.name}.md`), shardText(shard.rows, unit));
   const bytes = split.rows.reduce((sum, r) => sum + r.bytes, 0);
   const repo = opts.repo ?? join(homedir(), 'Open', project);
-  // The note as planned, which `write` fences its supersede on (3e, vault-storage D546).
+  // The note as planned, which `write` fences its supersede on.
   const units = {
     path,
     project,
@@ -618,8 +616,8 @@ const write = async () => {
 };
 
 /**
- * After write's supersede was refused because the note changed since prepare (3e, vault-storage
- * D546): the units appended since go into a shard of their own for the same triage, and the note
+ * After write's supersede was refused because the note changed since prepare:
+ * the units appended since go into a shard of their own for the same triage, and the note
  * as read now becomes the one write fences on.
  */
 const rebase = async () => {

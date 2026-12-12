@@ -1,5 +1,5 @@
-// Pins /pc-reorg's pure layer against the shapes the 2026-10-27 reorganization of apodict's
-// learnings met. Run: node --test skills/pc-reorg/
+// Pins /pc-reorg's pure layer against the shapes a real note of lessons holds.
+// Run: node --test skills/pc-reorg/
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -394,7 +394,7 @@ test('homeOf and settleOf read the evidence the triage agents write', () => {
   assert.equal(settleOf('Unsure whether it is live'), 'it is live');
 });
 
-test('tailRows: the sections appended since the plan, numbered after it (vault-storage D546)', () => {
+test('tailRows: the sections appended since the plan, numbered after it', () => {
   const planned = '---\ntitle: x\nupdated: 2026-10-28\n---\nIntro.\n\n## A (2026-10-01)\n\nOne.\n';
   const current =
     '---\ntitle: x\nupdated: 2026-10-29\n---\nIntro.\n\n## A (2026-10-01)\n\nOne.\n\n## B (2026-10-29)\n\nTwo.\n\n## C\n\nThree.\n';

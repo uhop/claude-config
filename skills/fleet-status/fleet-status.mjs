@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // fleet-status — collector for the GitHub-side state of fleet repositories
-// (agent-workflow queue item `/fleet-status`, filed 2026-08-28). The script does
+// (GitHub and npm). The script does
 // every mechanical step — enumeration, the `gh api` reads (REST plus the fixed
 // discussions GraphQL query), the diff against the per-project baseline kept in
 // Program Clerk's data file `projects/<name>/data/github.json`, the baseline write,
@@ -21,37 +21,36 @@
 //   fleet-status.mjs commit FILE [--dry-run]
 //   fleet-status.mjs file --project NAME --title TITLE --body-file FILE [--source 'github OWNER/NAME#123'] [--section Active|Inbox] [--dry-run]
 //
-// Rulings (2026-08-28): collection runs only for github.com repositories — --cwd
+// Collection runs only for github.com repositories — --cwd
 // on any other host, or with no remote, prints {skipped: true} and exits 0.
 // --fleet enumerates public, non-archived, non-fork repositories of the
 // authenticated account. A private repository is collected only when a
-// project's `trackers:` names it (ruled 2026-10-06), and --fleet adds every
+// project's `trackers:` names it, and --fleet adds every
 // repository a declaration names, under the declaring project. Every GitHub call is a
 // read; the GraphQL query is fixed text and asserted mutation-free. A missing or
 // expired `gh` login is reported to the operator (exit 3), never a silent empty
 // result. Stars are count-only unless --star-logins; forks always carry logins.
 //
-// Brief and stored runs (2026-08-29): `--brief` is the executive view — one line
+// Brief and stored runs: `--brief` is the executive view — one line
 // per repository with movement, action-worthy events only, counters folded into
 // a tail line. `commit` records every run that carries events (any mode; a fleet
 // run always) beside each project's baseline, a JSON line a project in
-// `projects/<name>/data/github-runs/<YYYY-MM>.jsonl` (vault-storage D763; before it,
-// whole runs in `projects/agent-workflow/data/fleet-runs/`, which the server still
-// reads), and `show --fleet` and `show --repo` read them back joined through the
+// `projects/<name>/data/github-runs/<YYYY-MM>.jsonl`, and `show --fleet` and
+// `show --repo` read them back joined through the
 // server's `GET /fleet/status`, answering "what moved since WHEN" from Program Clerk alone, and
-// collection can run as a section of the manual daily playbook (one host, since
-// 2026-09-05; never on a schedule, by ruling) without consuming the events a
+// collection can run as a section of the manual daily playbook (one host,
+// never on a schedule) without consuming the events a
 // later look needs. Items and comments carry an `excerpt` (first line of the
 // body) for it.
 //
-// Parallel collection and watcher logins (2026-09-05): repositories are read by
+// Parallel collection and watcher logins: repositories are read by
 // a pool of --jobs workers (default 6) — the fleet of 51 took 5m52s of wall
 // clock for 1m23s of CPU when sequential, every `gh api` call being a process
 // plus a TLS handshake. Progress lines print in completion order; the digest
 // keeps enumeration order. Watchers carry the login like forks: a watcher
 // subscribes to notifications, so a spam account watching is worth a name.
 //
-// Packages (approved 2026-09-14): a second pass covers every package the npm
+// Packages: a second pass covers every package the npm
 // account publishes, found by the registry's maintainer search and mapped to a
 // project through its repository URL — the last week's downloads, 52 weekly
 // totals, the top versions, deps.dev dependents with a history the baseline
@@ -291,7 +290,7 @@ const api = async (route, {method = 'GET', body, contentType} = {}) => {
 };
 
 // One repository's collection, its diff into events, the brief, and the baseline's and the run's
-// writes are the Program Clerk plugin's, which every fleet host installs (vault-storage D762, D763);
+// writes are the Program Clerk plugin's, which every fleet host installs;
 // this script keeps the fleet's enumeration, the packages, and the stored views.
 const collector = await pluginModule('lib/github.mjs').catch(err => fail(2, err.message));
 
@@ -304,7 +303,7 @@ const compactJson = value =>
     (_, inner) => `[${inner.split(/,\n\s+/).join(', ')}]`
   );
 
-// A project's baselines as data files (vault-storage 10g-2, question 228): the GitHub
+// A project's baselines as data files: the GitHub
 // snapshot and the npm one, each written whole by `commit`; before that server, the
 // `## GitHub` and `## Packages` blocks of its `state.md`, which the server takes in.
 const packagesDataPath = project => `projects/${project}/data/packages.json`;
@@ -331,7 +330,7 @@ const dataPut = async (dataPath, text) => {
 };
 
 // Read through the server, which answers a baseline stored before the camelCase cut in the new
-// names (vault-storage D921, question 682).
+// names.
 const readBaseline = async project => {
   const path = `/fleet/status?project=${encodeURIComponent(project)}&runs=0`;
   const r = await pcFetch(path);
@@ -342,7 +341,7 @@ const readBaseline = async project => {
 
 const sameRepo = (a, b) => a?.toLowerCase() === b?.toLowerCase();
 
-// The GitHub repositories a project's `trackers:` declares (vault-storage D95):
+// The GitHub repositories a project's `trackers:` declares:
 // the only private ones collected.
 const PROJECT_NAME_RE = /^[a-z0-9][a-z0-9.-]*$/;
 const trackedReposOf = async project => {
@@ -437,7 +436,7 @@ const probeRepo = async ({owner, name, project, tracked}, enumerated) => {
 };
 
 // ─── Packages ────────────────────────────────────────────────────────────────
-// Endpoint facts, measured 2026-09-13: topics/npm-download-counts-are-not-users
+// Endpoint facts: topics/npm-download-counts-are-not-users
 // § How to check any package.
 
 const NPM_API = 'https://api.npmjs.org',
@@ -472,7 +471,7 @@ class HttpError extends Error {
 
 // Concurrency and start spacing per host. api.npmjs.org limits bursts and
 // sends no rate-limit headers: two back-to-back streams drew 429s after ~19
-// calls, while starts 250 ms apart ran clean (2026-09-14).
+// calls, while starts 250 ms apart ran clean.
 const HOSTS = {
   'api.npmjs.org': {slots: 2, spacing: 250},
   'registry.npmjs.org': {slots: 4, spacing: 0},
@@ -581,8 +580,8 @@ const majorOf = version => {
   return major === '0' ? `0.${minor}` : major;
 };
 
-// The fleet graph comes from dotfiles' `fleet-deps` (ruled 2026-09-14: one
-// graph, kept there). Missing or failing, it costs the relations, not the run.
+// The fleet graph comes from dotfiles' `fleet-deps`, the one graph. Missing or
+// failing, it costs the relations, not the run.
 const readFleetGraph = () =>
   new Promise(resolve =>
     execFile(
@@ -644,7 +643,7 @@ const fleetRelations = (graph, projectOf) => {
 
 // The registry account behind the fleet: --npm-user, else the publisher of a
 // candidate whose manifest points back at its fleet repository. A private
-// package's name can belong to a stranger on npm (vault-storage, 2026-09-14).
+// package's name can belong to a stranger on npm.
 const resolveNpmUser = async candidates => {
   if (opts['npm-user']) return opts['npm-user'];
   for (const {name, repo} of candidates.slice(0, 12)) {
@@ -969,8 +968,7 @@ const collectPackages = async ({mode, targets, ghUser, jobs, baselines}) => {
     const [owner, repoName] = repo.split('/');
     return lc(owner) === fleetOwner ? repoName : `${owner}-${repoName}`;
   };
-  // By project, so a package whose repository moved stays with its project
-  // (@uhop/vault-storage-mcp still names uhop/vault-storage, D139).
+  // By project, so a package whose repository moved stays with its project.
   const targetProjects = new Set(targets.map(t => t.project));
   const inScope = repo =>
     mode === 'fleet' || (Boolean(repo) && targetProjects.has(projectOf(repo)));
@@ -1359,8 +1357,7 @@ const commit = async () => {
 };
 
 // Files one review item in the Active section of a project's queue. The same
-// title or the same `source` replaces the open item where it stands (the
-// 2026-08-28 ruling: update, never duplicate), so a renamed thread updates its
+// title or the same `source` replaces the open item where it stands, so a renamed thread updates its
 // item; a project with no queue gets one.
 const fileItem = async () => {
   requireVault();
@@ -1375,7 +1372,7 @@ const fileItem = async () => {
   if (source !== undefined && !SOURCE_RE.test(source)) fail(1, `${SOURCE_HELP}; got: ${source}`);
   // Where the item lands: Active (reflected review items, the default) or the
   // Inbox, when a stranger wrote its title or the project's GitHub entry declares
-  // `intake: triage` (vault-storage D109; server ≥ 2026-09-30 parses the section).
+  // `intake: triage`.
   const section = opts.section === undefined ? 'Active' : opts.section;
   if (section !== 'Active' && section !== 'Inbox')
     fail(1, `--section is Active or Inbox; got: ${section}`);
@@ -1549,7 +1546,7 @@ const parseWhen = text => {
   return new Date(t).toISOString();
 };
 
-// The stored runs newest first, as the server joins them from each project's month files (D763).
+// The stored runs newest first, as the server joins them from each project's month files.
 const readRuns = async () => {
   const r = await pcFetch('/fleet/status?runs=1000');
   if (!isOk(r)) throw new Error(`GET /fleet/status: ${r.status}`);

@@ -5,7 +5,7 @@ description: "Migrate a package from one source to another (apt/dnf → brew, br
 
 # Fleet package-manager migration
 
-Pattern for moving a package between package managers across the fleet. Examples that follow this shape: `imagemagick` apt → brew (chezmoi commit `293b54b`, 2026-05-13), `exiftool` apt/dnf → brew (chezmoi commit `9b4fad5`, 2026-05-13).
+Pattern for moving a package between package managers across the fleet. Examples that follow this shape: `imagemagick` apt → brew (chezmoi commit `293b54b`), `exiftool` apt/dnf → brew (chezmoi commit `9b4fad5`).
 
 ## Why this shape (don't shortcut it)
 

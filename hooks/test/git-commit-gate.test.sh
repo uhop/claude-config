@@ -3,9 +3,8 @@
 # payload; the verdict is the exit code (0 = ALLOW, 2 = DENY). A cwd without
 # the opt-in marker is the default; MARKED points at one that carries it.
 #
-# Centerpiece (2026-09-06): the verb inside a heredoc body or a quoted string
-# is data. The substring test alone blocked two note writes whose payload
-# mentioned the verb in prose; the gate now reads the command with the shared
+# Centerpiece: the verb inside a heredoc body or a quoted string
+# is data, so the gate reads the command with the shared
 # parser (../lib/shell_segments.py) and keeps the substring verdict only when
 # the parser is unavailable.
 
@@ -56,7 +55,7 @@ check ALLOW "git commit-tree HEAD^{tree} -m x"
 check ALLOW "printf '%s\\n' '$V'"
 check ALLOW "git status && git log -1"
 check ALLOW "pc-put x --append f"
-# a substitution inside single quotes never runs; in double quotes or a heredoc it does (8f, 2026-11-05)
+# a substitution inside single quotes never runs; in double quotes or a heredoc it does
 check ALLOW "echo 'a \`$V -m x\` b'"
 check ALLOW "echo '\$($V -m x)'"
 check ALLOW "sed -i 's/x \`git pull\` y/z/' README.md"
@@ -75,7 +74,7 @@ check DENY  "echo a#b && $V -m x"
 check DENY  "echo \${#x} && $V -m x"
 check DENY  "echo \"a \$($V -m 'x') b\""
 check DENY  $'cat <<EOF\n\'$('"$V"$' -m x)\'\nEOF'
-# a `$'...'` string ends at its unescaped quote, and its word is the one it stands for (8g, 2026-11-05)
+# a `$'...'` string ends at its unescaped quote, and its word is the one it stands for
 check DENY  "echo \$'a\\'b' ; $V -m x"
 check DENY  $'echo $\'a\\\'b\'\n'"$V"$' -m x'
 check DENY  "$V -m \$'it\\'s'"
@@ -91,7 +90,7 @@ check DENY  "echo \\\$'a\\' \$($V -m x) 'b'"
 check DENY  "$V -m \$\$'a\\' 'b'"
 check DENY  "$V -m '\$'\"x\""
 check DENY  "$V -m \"\$'x\" it\\'s"
-# a verb split by a quote or an escape is the verb (8k, 2026-11-05)
+# a verb split by a quote or an escape is the verb
 check DENY  "git com''mit -m x"
 check DENY  'git c\ommit -m x'
 check DENY  'git "com"mit -m x'
@@ -101,7 +100,7 @@ check DENY  "git re''base main"
 check ALLOW "git com''mit -m x" "$MARKED"
 check ALLOW "git log --grep 'com''mit'"
 check ALLOW "printf \$'a\\tb\\n'"
-# a substitution's body holds its own parentheses and substitutions (8p, 2026-11-05)
+# a substitution's body holds its own parentheses and substitutions
 check DENY  "sha=\$($V -m \"fix(x): y\" && git rev-parse HEAD)"
 check DENY  "echo \"\$($V -m \"a (b)\")\""
 check DENY  "echo \$( ($V -m y) )"
@@ -117,7 +116,7 @@ check ALLOW "echo \\\$($V -m x)"
 check ALLOW "echo \$(git log -1 --format=\"%s (%h)\")"
 check ALLOW "git log -1 && echo \$((1 + 2)) commit"
 check ALLOW $'cat > s.sh <<\'EOF\'\necho $(echo $(echo $(git log --grep commit)))\nEOF\nbash s.sh'
-# a segment shlex cannot read is read by its words; an escaped backtick or parenthesis is a character (8i, 2026-11-05)
+# a segment shlex cannot read is read by its words; an escaped backtick or parenthesis is a character
 check DENY  "$V -m \"unclosed"
 check DENY  "git pu''ll \"unclosed"
 check ALLOW "$V -m \"unclosed" "$MARKED"
@@ -132,7 +131,7 @@ check ALLOW $'echo '"$V"$' \\\n'
 check ALLOW $'echo '"$V"$' \\\\\n'
 check ALLOW $'echo '"$V"$' \\\\\\\n'
 check ALLOW "t=\$'git com\\'\\'mit -m x'"
-# code inside a segment runs at the directory in force there, after the cds before it (8r, 2026-11-05)
+# code inside a segment runs at the directory in force there, after the cds before it
 check DENY  "cd $PLAIN && x=\$($V -m x)" "$MARKED"
 check DENY  "cd $PLAIN; echo \`$V -m x\`" "$MARKED"
 check DENY  $'cd '"$PLAIN"$' && bash <<\'EOF\'\n'"$V"$' -m x\nEOF' "$MARKED"
@@ -148,7 +147,7 @@ check DENY  $'true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ncd '"$PLAIN"$'\nsh
 check ALLOW "D=$MARKED; cd \"\$D\" && x=\$($V -m x)"
 check DENY  $'cat > s.sh <<\'EOF\'\necho $(echo $(echo $(echo $('"$V"$' -m x))))\nEOF\nbash s.sh'
 check DENY  $'cat > $\'x y\' <<EOF\n'"$V"$' -m x\nEOF\n"./x y"'
-# a script a heredoc writes runs where each segment that runs it stands, after the cds before it (8s, 2026-11-06)
+# a script a heredoc writes runs where each segment that runs it stands, after the cds before it
 S8="$PLAIN/s.sh"
 check DENY  $'cat > '"$S8"$' <<\'EOF\'\n'"$V"$' -m x\nEOF\ncd '"$PLAIN"$'; bash '"$S8" "$MARKED"
 check ALLOW $'cat > '"$S8"$' <<\'EOF\'\n'"$V"$' -m x\nEOF\ncd '"$MARKED"$'; bash '"$S8"
@@ -164,25 +163,25 @@ check DENY  "git -C \$'\\057tmp' commit -m x" "$MARKED"
 check ALLOW "( cd $MARKED && echo \$'a\\' )b' ; $V -m x )"
 check ALLOW "echo \$'a\\'b ; $V -m x'"
 check ALLOW $'echo \\\' <<EOF\n'"$V"$' -m x\nEOF'
-# a substitution ends past a `$'...'` string's escaped quote, inside double quotes or a heredoc too (8x, 2026-11-06)
+# a substitution ends past a `$'...'` string's escaped quote, inside double quotes or a heredoc too
 check DENY  "x=\"\$(echo \$'\\')'; cd $PLAIN && $V -m x)\"" "$MARKED"
 check ALLOW "x=\"\$(echo \$'\\')'; cd $MARKED && $V -m x)\""
 check DENY  $'cat <<EOF\n$(echo $\'\\\')\'; cd '"$PLAIN"$' && '"$V"$' -m x)\nEOF' "$MARKED"
-# a backtick body is the code bash runs, its escaped backtick, `$`, and backslash unescaped (8y, 2026-11-06)
+# a backtick body is the code bash runs, its escaped backtick, `$`, and backslash unescaped
 check DENY  'echo `echo \`git commit -m x\``'
 check ALLOW 'echo `echo \`git commit -m x\``' "$MARKED"
 check DENY  "echo \`cd $PLAIN && echo \\\`$V -m x\\\`\`" "$MARKED"
 check DENY  'echo `echo \$(git commit -m x)`'
-# a word holds its unquoted substitution, spaces and all, so an assignment prefix stays one word (8z, 2026-11-06)
+# a word holds its unquoted substitution, spaces and all, so an assignment prefix stays one word
 check DENY  "x=\$(echo hi) $V -m x"
 check DENY  "x=\`echo hi\` $V -m x"
 check DENY  "GIT_AUTHOR_DATE=\$(date -R) $V -m x"
 check ALLOW "x=\$(echo hi) $V -m x" "$MARKED"
-# a closer that pairs inside its segment stays, so cd $(mktemp -d) goes to a fresh scratch place (9a, 2026-11-06)
+# a closer that pairs inside its segment stays, so cd $(mktemp -d) goes to a fresh scratch place
 check ALLOW "cd \$(mktemp -d) && git init -q && $V -m x"
 check DENY  "cd \$(mktemp -d) && git init -q && cd $PLAIN && $V -m x" "$MARKED"
 check DENY  "cd \$(mktemp -d) && $V -m x"
-# a substitution inside a double-quoted string has quotes of its own (10f, 2026-12-11)
+# a substitution inside a double-quoted string has quotes of its own
 check ALLOW 'echo "$(echo "|#")"; git log --grep commit'
 check DENY  "echo \"\$(echo \"a # b\")\"; $V -m x"
 check ALLOW "echo \"\$(echo \"a # b\")\"; $V -m x" "$MARKED"
@@ -194,7 +193,7 @@ check DENY  $'echo "$(cat <<\'EOF\'\ndon\'t\nEOF\n)" && cd '"$PLAIN"$' && '"$V"$
 # ── the opt-in marker ──
 check ALLOW "$V -m x" "$MARKED"
 check ALLOW "cd sub && $V -m x" "$MARKED"
-# ── the marker belongs to the repo the commit runs in, not the session cwd (2026-09-06) ──
+# ── the marker belongs to the repo the commit runs in, not the session cwd ──
 check ALLOW "cd $MARKED && $V -m x"
 check ALLOW "git -C $MARKED commit -m x"
 check ALLOW "(cd $MARKED && git add -A && $V -q -F msg)"
@@ -202,7 +201,7 @@ check ALLOW "cd $MARKED && git add . ; $V -m x"
 check DENY  "cd $PLAIN && $V -m x" "$MARKED"
 check DENY  "git -C $PLAIN commit -m x" "$MARKED"
 check DENY  "cd $MARKED && $V -m x && cd $PLAIN && $V -m y"
-# ── a variable the command assigns is followed (2026-11-02) ──
+# ── a variable the command assigns is followed ──
 check ALLOW "R=$MARKED; cd \"\$R\" && $V -m x"
 check ALLOW "R=$MARKED && git -C \"\$R\" commit -m x"
 check ALLOW "export R=$MARKED; git -C \"\$R\" commit -m x"
@@ -213,14 +212,14 @@ check DENY  "R=$PLAIN; git -C \"\$R\" commit -m x" "$MARKED"
 # a value it cannot read forgets the name; a prefix assignment is not in force for its own command's words
 check DENY  "R=$MARKED; R=\$(other); git -C \"\$R\" commit -m x"
 check DENY  "R=$MARKED git -C \"\$R\" commit -m x"
-# ── a site that stays unknown is denied, wherever the session started (2026-11-02) ──
+# ── a site that stays unknown is denied, wherever the session started ──
 check DENY  "cd \"\$W\" && $V -m x" "$MARKED"
 check DENY  "cd \"\$W\" && $V -m x"
 check DENY  "cd \"\$W\" && cd sub && $V -m x" "$MARKED"
 check DENY  "git -C \"\$WT\" commit -m x" "$MARKED"
 check DENY  "cd $PLAIN && git -C \"\$WT\" commit -m x" "$MARKED"
 check DENY  "cd $MARKED && git -C \"\$WT\" commit -m x"
-# ── a scratch repository needs no marker: `git init` in this command, under the temp directory (2026-11-02) ──
+# ── a scratch repository needs no marker: `git init` in this command, under the temp directory ──
 check ALLOW "W=\$(mktemp -d) && R=\"\$W/repo\" && git -C \"\$R\" init -q && git -C \"\$R\" commit -qm one"
 check ALLOW "D=\$(mktemp -d); cd \"\$D\" && git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -q -m one"
 check ALLOW "WORK=\$(mktemp -d); ( command cd \"\$WORK\" && git init -q && git -c user.name=t commit -q --allow-empty -m zero )"
@@ -266,7 +265,7 @@ check DENY  "W=\$(mktemp -d); git init -q \"\$W\"; $V -m x"
 check DENY  "git -C $SUB commit -m x"
 check DENY  "git -C $OUTSIDE worktree list && git -C $OUTSIDE commit -m x"
 check DENY  "git -C $OUTSIDE worktree remove /var/tmp/gate-absent && git -C /var/tmp/gate-absent commit -m x"
-# ── a linked worktree needs no marker, anywhere, and its main checkout still does (2026-11-02) ──
+# ── a linked worktree needs no marker, anywhere, and its main checkout still does ──
 check ALLOW "git -C $LINKED commit -m x"
 check ALLOW "git -C $FAR commit -m x"
 check ALLOW "cd $FAR/sub && $V -m x"
@@ -276,7 +275,7 @@ check ALLOW "git -C $OUTSIDE worktree add -q -b t /var/tmp/gate-absent HEAD && g
 check DENY  "git -C $OUTSIDE commit -m x"
 check DENY  "git -C $OUTSIDE worktree add -b t /var/tmp/gate-absent && git -C /var/tmp/gate-absent-2 commit -m x"
 TMPDIR="$OUTSIDE/tmp" check DENY "git -C $OUTSIDE/tmp/fixture commit -m x"
-# ── skipping the hooks: refused where a real repository is reached, a fixture's allowed (reflect 2026-12-07, M3) ──
+# ── skipping the hooks: refused where a real repository is reached, a fixture's allowed ──
 FIX=$(mktemp -d); git -C "$FIX" init -q; git -C "$FIX" -c user.name=t -c user.email=t@t commit -q --allow-empty -m zero
 FIXWT=$(mktemp -d); rmdir "$FIXWT"; git -C "$FIX" worktree add -q "$FIXWT" -b gate-fix 2>/dev/null
 trap 'rm -rf "$PLAIN" "$MARKED" "$SCRATCH" "$OUTSIDE" "$LINKED" "$FAR" "$SUB" "$CACHE" "$FIX" "$FIXWT"' EXIT
@@ -295,7 +294,7 @@ check ALLOW "W=\$(mktemp -d) && git init -q \"\$W/r\" && git -C \"\$W/r\" -c cor
 check ALLOW "git -C $LINKED commit -m 'skip --no-verify here'"
 check ALLOW "git -C $LINKED cherry-pick -n x"
 check ALLOW "git -C $LINKED commit -qm x"
-# ── the other verbs that make a commit are commits (8e, 2026-11-05) ──
+# ── the other verbs that make a commit are commits ──
 for v in am merge cherry-pick revert rebase pull; do
   check DENY  "git $v x"
   check DENY  "git -C $OUTSIDE $v x"
@@ -327,7 +326,7 @@ check ALLOW "git log --grep 'git rebase x'"
 check ALLOW "echo 'git merge x' > notes"
 out=$(jq -nc --arg c "git -C $OUTSIDE rebase main" '{tool_name:"Bash", tool_input:{command:$c}, cwd:"/"}' | bash "$HOOK" 2>&1 >/dev/null)
 [[ "$out" == "git rebase denied"* ]] && ((++pass)) || { ((++fail)); echo "FAIL  the denial must name the verb: $out"; }
-# ── a verb behind shell syntax, `xargs`, or `find -exec` is a verb (2026-11-02) ──
+# ── a verb behind shell syntax, `xargs`, or `find -exec` is a verb ──
 check DENY  "for d in a b; do $V -m x; done"
 check DENY  "if true; then $V -m x; fi"
 check DENY  "if true; then :; else $V -m x; fi"
@@ -363,7 +362,7 @@ check ALLOW "xargs echo $V"
 check ALLOW "xargs grep -l '$V'"
 check ALLOW "find . -name git -exec echo commit \\;"
 check ALLOW "find . -name '$V'"
-# a commit over ssh: no marker on another host can be read from here (D44)
+# a commit over ssh: no marker on another host can be read from here
 check DENY  "ssh host $V -m x"
 check DENY  "ssh host $V -m x" "$MARKED"
 check DENY  "ssh host 'cd /tmp/x && $V -m x'"
@@ -377,7 +376,7 @@ check DENY  "R=$MARKED; for R in $PLAIN; do :; done; git -C \"\$R\" commit -m x"
 check DENY  "R=$MARKED; read R; git -C \"\$R\" commit -m x"
 check DENY  "R=$MARKED; unset R; git -C \"\$R\" commit -m x"
 check DENY  "for d in a b; do git -C \"\$d\" commit -m x; done" "$MARKED"
-# ── a subshell's cd ends with it (2026-11-02) ──
+# ── a subshell's cd ends with it ──
 check DENY  "(cd $MARKED && true); $V -m x"
 check ALLOW "(cd $PLAIN && true); $V -m x" "$MARKED"
 check ALLOW "cd $MARKED && (cd $PLAIN && true) && $V -m x"
@@ -386,11 +385,11 @@ check ALLOW "(cd $MARKED && (cd $PLAIN && true); $V -m x)"
 check ALLOW "R=\$(cd $PLAIN && pwd); $V -m x" "$MARKED"
 check ALLOW "echo '('; cd $MARKED; echo ')'; $V -m x"
 check ALLOW "echo \\(; cd $MARKED; echo \\); $V -m x"
-# ── a heredoc a shell receives, wherever the shell sits (2026-11-02) ──
+# ── a heredoc a shell receives, wherever the shell sits ──
 check DENY  $'true && bash <<\'EOF\'\n'"$V"$' -m x\nEOF'
 check DENY  $'cat <<\'EOF\' | bash\n'"$V"$' -m x\nEOF'
 check DENY  $'cat > s.sh <<\'EOF\'\n'"$V"$' -m x\nEOF\nbash s.sh'
-# ── the marker is the person's to write (D47): what stays open first ──
+# ── the marker is the person's to write: what stays open first ──
 M='.claude/git-commit-allowed'
 check ALLOW "find ~/Open -maxdepth 3 -path '*/$M'" "$OUTSIDE"
 check ALLOW "test -f $M && echo marked" "$OUTSIDE"
@@ -431,7 +430,7 @@ check DENY  "xargs touch $M" "$OUTSIDE"
 check DENY  "(cd $OUTSIDE && touch $M)"
 check DENY  "touch $OUTSIDE/$M" "$MARKED"
 check DENY  "touch $M; git status" "$OUTSIDE"
-# a write inside a substitution or a shell's string is a write, where it stands (8q, 2026-11-05)
+# a write inside a substitution or a shell's string is a write, where it stands
 check DENY  "x=\$(touch $M)" "$OUTSIDE"
 check DENY  "echo \`touch $M\`" "$OUTSIDE"
 check DENY  "bash -c 'touch $M'" "$OUTSIDE"
@@ -441,7 +440,7 @@ check DENY  "cd .claude && x=\$(touch git-commit-allowed)" "$OUTSIDE"
 check ALLOW "x=\$(touch git-commit-allowed); cd .claude" "$OUTSIDE"
 check ALLOW "echo '\$(touch $M)'" "$OUTSIDE"
 check ALLOW $'cat > note.md <<\'EOF\'\n$(touch '"$M"$')\nEOF' "$OUTSIDE"
-# a heredoc a shell runs is code, where it stands (8t, 2026-11-05)
+# a heredoc a shell runs is code, where it stands
 check DENY  $'bash <<\'EOF\'\ntouch '"$M"$'\nEOF' "$OUTSIDE"
 check DENY  $'cat > s.sh <<\'EOF\'\ntouch '"$M"$'\nEOF\nbash s.sh' "$OUTSIDE"
 check DENY  $'cd .claude && sh <<\'EOF\'\ntouch git-commit-allowed\nEOF' "$OUTSIDE"
@@ -454,10 +453,10 @@ check ALLOW $'cat > s.sh <<\'EOF\'\n'"$V"$' -m x\nEOF\ncat s.sh || bash'
 check ALLOW $'cat > s.js <<\'EOF\'\n'"$V"$' -m x\nEOF\nFP=$(node s.js | cat)'
 check DENY  $'\\\n'"$V"$' -m x'
 check DENY  $'cd '"$PLAIN"$' && \\\n'"$V"$' -m x'
-# ...and where a later segment runs it (8s, 2026-11-06)
+# ...and where a later segment runs it
 check DENY  $'cat > '"$S8"$' <<\'EOF\'\ntouch '"$M"$'\nEOF\ncd '"$OUTSIDE"$'; bash '"$S8" "$PLAIN"
 check ALLOW $'cat > '"$S8"$' <<\'EOF\'\ntouch '"$M"$'\nEOF\ncd '"$PLAIN"$'; bash '"$S8" "$OUTSIDE"
-# the marker's name split by a quote or an escape is the marker (8k, 2026-11-05)
+# the marker's name split by a quote or an escape is the marker
 check DENY  "touch .claude/git-commit-allow''ed" "$OUTSIDE"
 check DENY  "touch .claude/git-commit-allowe\\d" "$OUTSIDE"
 check DENY  "touch \$'.claude/git-commit-allowe\\x64'" "$OUTSIDE"
@@ -491,7 +490,7 @@ jq -nc --arg c "$V -m x" --arg d "$MARKED" '{tool_name:"Bash", tool_input:{comma
 jq -nc --arg c "git rebase main" --arg d "$PLAIN" '{tool_name:"Bash", tool_input:{command:$c}, cwd:$d}' | bash "$MISSING/git-commit-gate.sh" >/dev/null 2>&1
 [ $? -eq 2 ] && ((++pass)) || { ((++fail)); echo "FAIL  no lib: another verb that makes a commit must deny"; }
 jq -nc --arg c "git com''mit -m x" --arg d "$PLAIN" '{tool_name:"Bash", tool_input:{command:$c}, cwd:$d}' | bash "$MISSING/git-commit-gate.sh" >/dev/null 2>&1
-[ $? -eq 2 ] && ((++pass)) || { ((++fail)); echo "FAIL  no lib: a verb split by quotes must deny (8k)"; }
+[ $? -eq 2 ] && ((++pass)) || { ((++fail)); echo "FAIL  no lib: a verb split by quotes must deny"; }
 # ── parser failing: the same, at the cwd ──
 mkdir -p "$MISSING/lib"; echo 'raise ValueError' > "$MISSING/lib/shell_segments.py"
 jq -nc --arg c "$V -m x" --arg d "$MARKED" '{tool_name:"Bash", tool_input:{command:$c}, cwd:$d}' | bash "$MISSING/git-commit-gate.sh" >/dev/null 2>&1
@@ -499,10 +498,10 @@ jq -nc --arg c "$V -m x" --arg d "$MARKED" '{tool_name:"Bash", tool_input:{comma
 jq -nc --arg c "$V -m x" --arg d "$PLAIN" '{tool_name:"Bash", tool_input:{command:$c}, cwd:$d}' | bash "$MISSING/git-commit-gate.sh" >/dev/null 2>&1
 [ $? -eq 2 ] && ((++pass)) || { ((++fail)); echo "FAIL  broken lib: an unmarked cwd must deny"; }
 jq -nc --arg c "printf \$'a\\tb\\n'" --arg d "$PLAIN" '{tool_name:"Bash", tool_input:{command:$c}, cwd:$d}' | bash "$MISSING/git-commit-gate.sh" >/dev/null 2>&1
-[ $? -eq 0 ] && ((++pass)) || { ((++fail)); echo "FAIL  broken lib: a \$'...' string with no verb must pass (8k)"; }
+[ $? -eq 0 ] && ((++pass)) || { ((++fail)); echo "FAIL  broken lib: a \$'...' string with no verb must pass"; }
 rm -rf "$MISSING"
 
-# ── a redirection is no word of the command, wherever it sits (2026-11-03) ──
+# ── a redirection is no word of the command, wherever it sits ──
 for r in '2>/dev/null' '2>&1' '>/dev/null' '> out' '&>/dev/null' '</dev/null'; do
   check DENY  "git $r commit -m x"
   check DENY  "$r git commit -m x"

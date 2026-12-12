@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # unchecked-claim-check.sh — Stop hook: a closing message that calls a fact unchecked ("I haven't
 # checked", "from memory", "as I recall") sends the agent back once, since a check that runs in
-# minutes is a step not taken (CLAUDE.md § Deliberate omissions are disclosures). The 2026-11-11
-# reflect report, P1: 51 of 1,128 closing messages matched, about 45 of them real misses.
+# minutes is a step not taken (CLAUDE.md § Deliberate omissions are disclosures).
 #
 # Code, quoted lines, and quoted words are left out (hooks/lib/unchecked_claims.py): they hold
 # other people's words. The re-entry carries `stop_hook_active: true`, on which this hook exits 0,

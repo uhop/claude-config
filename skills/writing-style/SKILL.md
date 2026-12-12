@@ -5,11 +5,11 @@ description: "House prose style for everything the agent writes: README, wiki, d
 
 # Writing style
 
-The [Google developer documentation style guide](https://developers.google.com/style) is the
-house standard for prose (adopted 2026-08-19). This skill condenses it into the rules that do most
-of the work, records where house conventions override it, and points at fuller digests in
-`references/`. Google's own framing applies: these are guidelines, not rules: depart when doing so
-improves the text, and stay consistent within a document.
+The [Google developer documentation style guide](https://developers.google.com/style) is the house
+standard for prose. This skill condenses it into the rules that do most of the work, records where
+house conventions override it, and points at fuller digests in `references/`. Google's own framing
+applies: these are guidelines, not rules: depart when doing so improves the text, and stay
+consistent within a document.
 
 ## Precedence
 
@@ -107,17 +107,17 @@ cliff-notes).
 - **Serial comma, always.** Comma after an introductory phrase; before a coordinating conjunction
   joining two independent clauses; before nonrestrictive _which_; none before _because_ unless the
   clause is nonrestrictive.
-- **Three dashes, three jobs** (house rule, ruled 2026-08-19; it overrides Google here). A
-  **hyphen** joins a constructed word or a compound modifier, no spaces (_close-knit_,
-  _well-designed app_). An **en dash** marks a range, no spaces (_1–4 items_, _2012–2016_,
-  _§8.2–8.3_); spaces around it only when the second endpoint starts with a minus sign
-  (_-10 – -4_); with units, repeat the unit (_-40 °C – -10 °C_) or write _to_. An **em dash with
-  a space on each side** separates a phrase or sub-phrase (_No tip — it is already included_),
-  and it is the dash to ration: it marks a break in flow, not a connector, so a comma,
-  parentheses, a colon, or a sentence split usually reads better (the blog calibration budgets
-  about 1.3 per 100 words). Google closes the em dash and bans the en dash; the house rule wins.
-- **Dash encoding follows the consumer** (Eugene, 2026-08-19; the TeX convention for ASCII).
-  Three classes, decided by who reads the bytes, not by where a file could render:
+- **Three dashes, three jobs** (house rule; it overrides Google here). A **hyphen** joins a
+  constructed word or a compound modifier, no spaces (_close-knit_, _well-designed app_). An **en
+  dash** marks a range, no spaces (_1–4 items_, _2012–2016_, _§8.2–8.3_); spaces around it only when
+  the second endpoint starts with a minus sign (_-10 – -4_); with units, repeat the unit (_-40 °C –
+  -10 °C_) or write _to_. An **em dash with a space on each side** separates a phrase or sub-phrase
+  (_No tip — it is already included_), and it is the dash to ration: it marks a break in flow, not a
+  connector, so a comma, parentheses, a colon, or a sentence split usually reads better (the blog
+  calibration budgets about 1.3 per 100 words). Google closes the em dash and bans the en dash; the
+  house rule wins.
+- **Dash encoding follows the consumer** (the TeX convention for ASCII). Three classes, decided by
+  who reads the bytes, not by where a file could render:
   - **Humans through a browser** — HTML, and Markdown that is read rendered: README, wiki,
     `dev-docs/`, release notes, GitHub issue and PR bodies, the blog. Write `-`, `&ndash;`,
     `&mdash;` — entities, not raw Unicode (`word &mdash; word` keeps the spaces). The blog
@@ -125,31 +125,28 @@ cliff-notes).
     not convert those, so there the entity is the only form.
   - **Compilers, terminals, and logs** — code and comments, `.d.ts` JSDoc, commit messages, CLI
     output, GitHub issue titles, anything inside a code span or block. Write `-`, `--`, `---`.
-  - **Models and internal notes (agent-read files)** — `AGENTS.md`, `ARCHITECTURE.md`,
-    `CLAUDE.md`, any `SKILL.md`, `llms.txt` / `llms-full.txt`, notes, chat replies. Write
-    raw Unicode `–` / `—`: the model reads source bytes, so an entity is seven characters of
-    noise for one, and the TeX forms collide with what these files are full of (`--summary` is
-    a flag; `---` at a line start is a rule or a frontmatter fence). That a GitHub page also
-    renders the file is incidental — raw Unicode renders fine; the entity form exists for typing
-    ergonomics and the blog's HTML pipeline. (Ruled 2026-08-19 after an `AGENTS.md` /
-    `ARCHITECTURE.md` sweep to entities was reverted: the first draft of this rule classified
-    by render surface and got both wrong.)
-  Forward-looking: don't sweep an existing document's dashes to another encoding; match the
-  document you are editing, and raise a sweep as its own question.
-- Colon: lowercase after it unless a proper noun, heading, quotation, or a notice label follows.
-  One space between sentences. Avoid semicolons (join closely related clauses or punctuate complex
-  list items only), exclamation marks, ellipses in prose, parentheses for important information,
-  `&` for _and_ outside UI names, and ad-hoc slashes in running prose (no _and/or_; _free and paid_,
-  not _free/paid_; _cost versus selectivity_, not _cost/selectivity_ — the slash leaves _and_,
-  _or_, and _per_ undecided). Two house carve-outs (ruled 2026-08-19): an established pair-name
-  that reads as one token stays (_JS/TS_, _sat/unsat_, _yes/no_, _true/false_, _LHS/RHS_,
-  _UI/UX_, _I/O_), and a rate unit keeps its slash where it is unit notation (_req/s_, _items/s_,
-  _$15/user/month_ in a table or measurement prose); _requests per day_ in ordinary sentences.
+  - **Models and internal notes (agent-read files)** — `AGENTS.md`, `ARCHITECTURE.md`, `CLAUDE.md`,
+    any `SKILL.md`, `llms.txt` / `llms-full.txt`, notes, chat replies. Write raw Unicode `–` / `—`:
+    the model reads source bytes, so an entity is seven characters of noise for one, and the TeX
+    forms collide with what these files are full of (`--summary` is a flag; `---` at a line start is
+    a rule or a frontmatter fence). That a GitHub page also renders the file is incidental — raw
+    Unicode renders fine; the entity form exists for typing ergonomics and the blog's HTML pipeline.
+    Don't sweep an existing document's dashes to another encoding; match the document you are
+    editing, and raise a sweep as its own question.
+- Colon: lowercase after it unless a proper noun, heading, quotation, or a notice label follows. One
+  space between sentences. Avoid semicolons (join closely related clauses or punctuate complex list
+  items only), exclamation marks, ellipses in prose, parentheses for important information, `&` for
+  _and_ outside UI names, and ad-hoc slashes in running prose (no _and/or_; _free and paid_, not
+  _free/paid_; _cost versus selectivity_, not _cost/selectivity_ — the slash leaves _and_, _or_, and
+  _per_ undecided). Two house carve-outs: an established pair-name that reads as one token stays
+  (_JS/TS_, _sat/unsat_, _yes/no_, _true/false_, _LHS/RHS_, _UI/UX_, _I/O_), and a rate unit keeps
+  its slash where it is unit notation (_req/s_, _items/s_, _$15/user/month_ in a table or
+  measurement prose); _requests per day_ in ordinary sentences.
 - Keep articles, including in headings ("Create a VM instance"). No parenthetical plurals
-  (_key(s)_): pick one or write _one or more_. A possessive of a code item is rewritten around
-  ("the return value of the `wordCount` method", never `` `wordCount`'s ``); a possessive of a
-  company or product name is allowed in human-read prose ("Django's ticket", "Anthropic's
-  pricing") — house carve-out, ruled 2026-08-19, where Google rewrites around it.
+  (_key(s)_): pick one or write _one or more_. A possessive of a code item is rewritten around ("the
+  return value of the `wordCount` method", never `` `wordCount`'s ``); a possessive of a company or
+  product name is allowed in human-read prose ("Django's ticket", "Anthropic's pricing") — house
+  carve-out, where Google rewrites around it.
 - The rest of the mechanics are in `references/mechanics.md`: headings, lists, procedures, tables,
   notices, links, code font and samples, numbers, dates, units, hyphens, quotation marks, and
   abbreviations. Read it before writing or editing a document. A chat reply needs it only for a
@@ -159,21 +156,18 @@ cliff-notes).
 
 Where Google is silent or house practice differs; each is a decision, not an oversight.
 
-- **Slashes, "repo", product possessives.** Ruled by Eugene 2026-08-19, closing the three
-  conventions the apodict docs pass had left at the documents' own form. **Slashes:** Google's
-  ban holds for ad-hoc _X/Y_ alternatives in running prose, with two carve-outs — established
-  pair-names that read as one token (_JS/TS_, _sat/unsat_, _yes/no_) and rate units where the
-  slash is unit notation (_req/s_, _$15/user/month_ in tables and measurement prose).
-  **"repo":** _repository_ in running prose, Google's line; `repo` survives in code spans,
-  identifiers, and width-constrained table cells. **Possessives:** a company or product name
-  may take _'s_ in human-read prose ("Django's ticket") — Google's rewrite-around is mostly its
-  own trademark hygiene; the code-item half stays strict (never `` `foo`'s ``), because that is an
-  inflected code item. All three govern human-read prose; agent-read files and chat were already
-  looser.
-- **AI tells are banned in all prose** — every surface in § Scope, blog and articles included
-  (Eugene, 2026-08-29: _"make sure that updated language rules are used in general for all
-  external texts in all projects"_). Calibrated against the blog's pre-LLM corpus, never a generic
-  list (Program Clerk's `projects/blog/writing-voice` § AI-tell calibration; fleet rule
+- **Slashes, "repo", product possessives.** Google's slash ban holds for ad-hoc _X/Y_
+  alternatives in running prose, with two carve-outs — established pair-names that read as one token
+  (_JS/TS_, _sat/unsat_, _yes/no_) and rate units where the slash is unit notation (_req/s_,
+  _$15/user/month_ in tables and measurement prose). **"repo":** _repository_ in running prose,
+  Google's line; `repo` survives in code spans, identifiers, and width-constrained table cells.
+  **Possessives:** a company or product name may take _'s_ in human-read prose ("Django's ticket") —
+  Google's rewrite-around is mostly its own trademark hygiene; the code-item half stays strict
+  (never `` `foo`'s ``), because that is an inflected code item. All three govern human-read prose;
+  agent-read files and chat were already looser.
+- **AI tells are banned in all prose** — every surface in § Scope, blog and articles included.
+  Calibrated against the blog's pre-LLM corpus, never a generic list (Program Clerk's
+  `projects/blog/writing-voice` § AI-tell calibration; fleet rule
   `topics/ai-writing-tells-calibrated`). The families, replacements, and budgets are in
   `references/ai-tells.md`, and the checklist below names them. Mechanical check for any Markdown
   file: `prose-tells --check <file>` in this skill's directory (a shim over
@@ -203,11 +197,10 @@ and Orwell's false limbs are in `references/ai-tells.md`.
 
 ## Drafting discipline
 
-Orwell's method, from _Politics and the English Language_ (adopted 2026-09-07): get the meaning
-clear before the words, then choose the phrases instead of accepting the ones that arrive, then
-read the sentence as the reader will. A ready-made phrase saves the writer the trouble of thinking
-and hides the meaning from the writer too, which is why the tell families read as they do. Ask of
-every sentence:
+Orwell's method, from _Politics and the English Language_: get the meaning clear before the words,
+then choose the phrases instead of accepting the ones that arrive, then read the sentence as the
+reader will. A ready-made phrase saves the writer the trouble of thinking and hides the meaning from
+the writer too, which is why the tell families read as they do. Ask of every sentence:
 
 1. What am I trying to say?
 2. What words express it?
@@ -277,8 +270,8 @@ Per-section digests of the guide, each condensed from the fetched pages with the
   high-frequency word list. Read it before writing or editing a document.
 - `references/word-list.md`: the guide's A–Z word list in full, plus the high-frequency subset.
 - `references/ai-tells.md`: the banned AI-tell families with replacement moves, Claude's register
-  words, the cadence budgets, what is not a tell, and the `prose-tells` check (house, calibrated
-  on the blog corpus 2026-08-14 and 2026-08-29).
+  words, the cadence budgets, what is not a tell, and the `prose-tells` check (house, calibrated on
+  the blog corpus).
 - `references/microsoft-delta.md`: what the Microsoft Writing Style Guide adds or changes, for
   questions Google doesn't answer.
 

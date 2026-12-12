@@ -3,15 +3,12 @@
 // is still open to every list until it is archived. The session-start brief (hooks/fleet-brief.sh)
 // asks it through its stdin: a JSON array of titles in, of findings out. The plugin's `/pc lint`
 // keeps its own copy, in its `scripts/lib/hygiene.mjs`.
-// Filed 2026-08-18 from the fleet audit that found ~95 stranded items across five projects;
-// calibrated 2026-09-06 on all 53 queues.
 
 // Shouted markers anywhere in the title; a plain one only next to a date, so "fixed the flaky test"
 // stays open and "fixed 2026-07-29" does not. The body is not read: house style narrates partial
-// progress there, and the 2026-09-06 fleet run found both body hits false and all six title hits
-// real. A plain marker before the word it modifies is an adjective, so "a closed enum (2026-09-29)"
+// progress there. A plain marker before the word it modifies is an adjective, so "a closed enum (2026-09-29)"
 // stays open, as do "a fixed −5" and "a fixed 30-second cap"; a connector may follow it ("published
-// to npm 2026-04-20"). Measured 2026-09-29 (vault-storage D98).
+// to npm 2026-04-20").
 const SHOUTED_RE = /\b(?:SHIPPED|DONE|COMPLETED?|CLOSED|FIXED|PUBLISHED)\b/;
 const PLAIN =
   '\\b(?:shipped|done|completed|fixed|closed|published)\\b(?![\\s-]+(?:(?!(?:on|in|to)\\b)[a-z]|[−+]\\d|\\d+-[a-z]))';

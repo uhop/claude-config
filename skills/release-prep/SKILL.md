@@ -30,10 +30,7 @@ What is **not** the ask, and must route to `/release-check` instead:
 
 The release decision *and its timing* are the user's; he may deliberately batch
 more work before cutting a version. When the ask isn't explicit, run
-`/release-check`, report, and stop. (Origin: 2026-07-08 — an agent-authored
-"housekeeping" docket label turned "deal with both housekeeping items" into an
-unrequested 1.2.0 prep. Reinforced 2026-08-18 — "are we ready to publish?" was
-read as a release ask and produced a full unrequested prep.)
+`/release-check`, report, and stop.
 
 ## Step 1 — Run `/release-check` first
 
@@ -55,19 +52,13 @@ ride-along is what causes the same-day second release.
 
 ## Step 1b — Ride-alongs first, one commit each
 
-When the user takes a ride-along, land it **before** anything below, as a
-change he can commit on its own: the code and its test, nothing from the
-steps that follow. Stop after each one with "commit this" and continue the
-prep on his go; when he is not around, leave a per-commit path plan whose
-path sets do not overlap. The version bump, release notes, docs-currency
-fixes, dependency sweep, lockfile, and wiki index then form the **last**
-commit. A bump commit that also carries a fix hides the fix in the history.
-(Ruled 2026-09-08, install-artifact-from-github 1.8.1: the rebuild-message
-ride-along, the bump, and the notes were staged as one change; Eugene split
-them himself and asked that every prep sequence them this way — *"I would
-prefer if all ride-alones were separate commits and the version bump and
-final doc updates were the last commit. This way it is easy to track
-changes."*)
+When the user takes a ride-along, land it **before** anything below, as a change
+he can commit on its own: the code and its test, nothing from the steps that
+follow. Stop after each one with "commit this" and continue the prep on his go;
+when he is not around, leave a per-commit path plan whose path sets do not
+overlap. The version bump, release notes, docs-currency fixes, dependency sweep,
+lockfile, and wiki index then form the **last** commit. A bump commit that also
+carries a fix hides the fix in the history.
 
 ## Step 2 — Version bump
 
@@ -149,7 +140,7 @@ After every wiki edit **and after the formatter has run over them**, run
 `~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir>`. Order matters —
 regenerating before `prettier --write` touches a wiki page re-stales the index
 immediately, and the digest's `wiki_search_index` check will flag it on the
-re-run. (Hit 2026-08-18.)
+re-run.
 
 ## Step 8 — Re-run the digest
 
@@ -181,9 +172,7 @@ entry in `not_green`, with its jobs. While `pending` is true, say the run is
 pending, never green. `no_runs` with a workflow a push fires means no result
 exists for that commit. `unpushed` counts the commits with no result yet. A red
 run stops the release: reproduce it on the failed configuration and fix it
-locally ([[topics/ci-scope-convention]]). (Origin: tape-six 1.18.0, 2026-10-22 —
-a prep began while the run on the commits it released was still going, and a
-side agent flagged it.)
+locally ([[topics/ci-scope-convention]]).
 
 End the report with the order after his commits, taken from `checks.ci`:
 
@@ -199,9 +188,3 @@ End the report with the order after his commits, taken from `checks.ci`:
   stand in, from `test_matrix.gates`, and give the order as push, tag, and
   publish. Offer `dispatch_commands` as a choice when it holds one.
 
-(Origin: tape-six 1.18.0, 2026-10-22 — the CI run on the release commit
-failed on Node 24 macOS after the package was published, and nothing in the
-flow waited for it. Eugene: _"of course, nobody notified me before
-publishing"_. vault-storage's 0.19.0 adapter prep, 2026-10-28 — a handed wait
-failed with `HTTP 404`, since that repository's tests run on pull requests and
-manual dispatch alone. Eugene: _"Do we even have a CI for it?"_)

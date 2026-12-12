@@ -108,7 +108,7 @@ export const attributeCommits = (commits, turns) => {
   });
 };
 
-// Releases, by the sources Eugene trusts, in his order (2026-10-08): npm's
+// Releases, by source, the most trusted first: npm's
 // publish times, the package.json version bumps, then the tag, which is checked
 // and reported missing. Commit subjects only for a repository with no
 // package.json: they missed every "New MCP version: X." release on record.
@@ -118,7 +118,7 @@ export const attributeCommits = (commits, turns) => {
 const NOT_RELEASED = /(^|\/)(node_modules|fixtures|__fixtures__|tests?)\//;
 
 // A Claude Code plugin is versioned in its manifest, never on npm, and tagged naked as
-// program-clerk does (reflect 2026-11-19, P5).
+// program-clerk does.
 const MANIFEST = /(^|\/)(package\.json|\.claude-plugin\/plugin\.json)$/;
 
 export const packagesOf = repo =>
@@ -268,8 +268,7 @@ export const releasesInWindow = (repo, sinceMs, untilMs, {npmTimes = npmPublishT
   return {releases, npm};
 };
 
-// The whole window per repository: program-clerk's 0.2.0 and 0.3.0 were made from vault-storage
-// sessions, outside its own (reflect 2026-11-19, P5).
+// The whole window per repository: a release can be made from another repository's session.
 export const repositoryReleases = (repos, sinceMs, untilMs, opts = {}) =>
   [...new Set(repos.filter(Boolean))].flatMap(repo =>
     (releasesInWindow(repo, sinceMs, untilMs, opts)?.releases ?? []).map(r => ({
@@ -279,8 +278,8 @@ export const repositoryReleases = (repos, sinceMs, untilMs, opts = {}) =>
     }))
   );
 
-// More than one release of a package inside a single session. Eugene's rule:
-// possible, but it should be an exception — a second same-session release
+// More than one release of a package inside a single session. It is possible,
+// but it should be an exception: a second same-session release
 // usually means either a critical bug surfaced or the first was cut early. The
 // known-legitimate case is debugging a dependent repo against an unpublished
 // change, which is itself a process gap (link the package locally instead).
@@ -306,9 +305,8 @@ export const multiRelease = releases => {
     }));
 };
 
-// The cadence rule counts days, not sessions: tape-six shipped 1.17.0, 1.18.0,
-// and 1.18.1 in 20 hours on 2026-10-22, one per session, and the per-session
-// count raised nothing. Each release carries `repo` and `session_id`; one seen
+// The cadence rule counts days, not sessions, since releases hours apart can
+// come one per session. Each release carries `repo` and `session_id`; one seen
 // by two overlapping sessions counts once.
 export const releaseClusters = (releases, {withinMs = 24 * 3600 * 1000} = {}) => {
   const byPackage = new Map();

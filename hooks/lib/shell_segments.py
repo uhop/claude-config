@@ -1,11 +1,11 @@
 """Shared reading of a Bash tool command for the PreToolUse gates.
 
 One parser for three gates (pc-lease-gate.sh, git-commit-gate.sh,
-destructive-op-gate.sh; D14: a shape added here is a shape all see). Heredoc bodies are data unless a shell
+destructive-op-gate.sh), so a shape added here is a shape all see. Heredoc bodies are data unless a shell
 receives them; segments split on unquoted `;`, `|`, `||`, `&&` and newlines, a `#` comment dropped;
-a substitution inside single quotes or a comment is data (8f); the quote readers walk one stepper, `_units`
-(8j, 8x, 8y), which knows `$'...'`, where a backslash escapes, and shlex gets the word it stands for (8g);
-tokens come from shlex, a word holding its unquoted substitution whole (8z), with redirections left out, wherever they sit
+a substitution inside single quotes or a comment is data; the quote readers walk one stepper, `_units`,
+which knows `$'...'`, where a backslash escapes, and shlex gets the word it stands for;
+tokens come from shlex, a word holding its unquoted substitution whole, with redirections left out, wherever they sit
 (`split_redirects`, a here-string kept for what runs its input), and the wrapper prefixes and the shell syntax heading
 a segment skipped (assignments, `command`, `env`, `timeout`, `do`, `then`, `!`,
 ...); `run_tokens` goes past `xargs`, `parallel`, `watch`, and `find -exec`;
@@ -70,19 +70,19 @@ def _bare_dollar(text, i):
 
 
 def _opens(text, i):
-    """The quote text[i] opens: `$'` after a bare `$`, a string in which a backslash escapes (8g);
+    """The quote text[i] opens: `$'` after a bare `$`, a string in which a backslash escapes;
     otherwise the character itself. Its closing quote is q[-1]."""
     return "$'" if text[i] == "'" and _bare_dollar(text, i) else text[i]
 
 
 def _units(text, start=0, backticks=False, comments=False):
-    """The one quote reader (8j): each unit of text from start as (start, end, quote before, quote
+    """The one quote reader: each unit of text from start as (start, end, quote before, quote
     after), a character, or a backslash and the character it escapes outside quotes and in `"`, `$'`,
-    or a backtick string, where bash's escapes of a backtick and a backslash decide its end (8y); an
+    or a backtick string, where bash's escapes of a backtick and a backslash decide its end; an
     escape that ends the text ends past it. A quote is what _opens names; with backticks a
     backtick is one, and with comments a comment is one, from its `#` to its line's end. A substitution
     a `"` string holds is one unit of that string, whatever it quotes, up to the first that
-    _nested_end cannot read: the text past it is read flat, since its quotes may be prose's (10f)."""
+    _nested_end cannot read: the text past it is read flat, since its quotes may be prose's."""
     q, i, n, flat = None, start, len(text), False
     while i < n:
         c = text[i]
@@ -144,7 +144,7 @@ def _heredoc_at(line):
 
 
 def parse_heredocs_at(cmd):
-    """parse_heredocs, each body with a fifth item: the offset in the text where its operator stood (8r)."""
+    """parse_heredocs, each body with a fifth item: the offset in the text where its operator stood."""
     lines, bodies, cur, pos, at = [], [], [], 0, 0
     term = prefix = rest = None
     quoted = False
@@ -198,7 +198,7 @@ def segments(text):
 
 
 def segment_spans(text):
-    """(segment, offset where it starts) per segment, as `segments` splits them (8r)."""
+    """(segment, offset where it starts) per segment, as `segments` splits them."""
     segs, cur, start, skip = [], [], 0, False
     for i, j, before, after in _units(text, comments=True):
         c = text[i]
@@ -275,7 +275,7 @@ def without_redirects(seg):
 
 def bare(seg):
     """The segment without the `(`/`{` opening it or the `)`/`}` closing it, which a segment split
-    can leave apart; a closer that pairs with an opener inside the segment, a substitution's, stays (9a)."""
+    can leave apart; a closer that pairs with an opener inside the segment, a substitution's, stays."""
     text, opened, paired = seg.strip().lstrip('({'), [], set()
     for i, _, before, _ in _units(text, backticks=True):
         if before is None and text[i] in '(){}':
@@ -309,10 +309,10 @@ def _ansi_c(body):
 
 def _split(text):
     """shlex.split, with each `$'...'` given as the single-quoted word it stands for and each `$"`
-    as `"`: shlex reads `$'it\\'s'` as an unclosed quote, and `$'commit'` as `$commit` (8g). A
-    backslash that ends the text is a character (8i), and a line continuation is nothing, as bash
-    reads them; shlex makes the continuation a newline word (8t). It walks _units (8x). An unquoted
-    substitution is part of its word, its spaces included, as bash parses it (8z); the stepper
+    as `"`: shlex reads `$'it\\'s'` as an unclosed quote, and `$'commit'` as `$commit`. A
+    backslash that ends the text is a character, and a line continuation is nothing, as bash
+    reads them; shlex makes the continuation a newline word. It walks _units. An unquoted
+    substitution is part of its word, its spaces included, as bash parses it; the stepper
     restarts past it, since a backtick body's quotes need not balance."""
     out, ansi, start = [], None, 0
     while start is not None:
@@ -368,7 +368,7 @@ def _past_wrappers(toks):
         t = toks[0]
         value = t.split('=', 1)[1] if ASSIGN.match(t) else ''
         if value.startswith('$(') and ')' not in value and value[2:]:
-            # A substitution the split cut open: `FP=$(node x` runs `node` (8t).
+            # A substitution the split cut open: `FP=$(node x` runs `node`.
             toks = [value[2:]] + toks[1:]
         elif ASSIGN.match(t) or t in PREFIX or t in KEYWORDS or t.endswith('()') or CASE_ARM.match(t):
             toks = toks[1:]
@@ -431,7 +431,7 @@ class Subshells:
 
 def unread_words(seg):
     """The words of a segment shlex cannot read, its quotes and backslashes dropped; none for one it
-    reads. A gate reads such a segment by them, so a misreading denies the verb, not passes it (8i)."""
+    reads. A gate reads such a segment by them, so a misreading denies the verb, not passes it."""
     try:
         _split(bare(split_redirects(bare(seg))[0]))
         return set()
@@ -459,24 +459,24 @@ def runs_what_it_writes(line, text):
     """Whether the rest of the command runs a file this line writes: by its name, as what a shell
     or `ssh` reads, or piped into a shell. A script written and run by one command is code, whatever
     its text looked like when it was written; a file it only reads is data, and what an interpreter
-    runs stays unread (D42)."""
+    runs stays unread."""
     return bool(runs_what_it_writes_at(line, text, text.find(line)))
 
 
 def runs_what_it_writes_at(line, text, start):
     """runs_what_it_writes as the offsets in text where each segment that runs the file starts,
-    for the line at start, so a script is read where it runs, after the cds before it (8s)."""
+    for the line at start, so a script is read where it runs, after the cds before it."""
     targets = (_written(m.group(1)) for m in REDIRECT_RE.finditer(line))
     written = [t for t in targets if not t.startswith('/dev/')]
     cut = len(line)
     rest = text[:start] + text[start + cut:]
     spans, runs = segment_spans(rest), []
     for base in filter(None, map(os.path.basename, written)):
-        # The whole name only: `bash x.sh` runs no file named `a` (8h).
+        # The whole name only: `bash x.sh` runs no file named `a`.
         named = re.compile(r'(^|[^\w.-])' + re.escape(base) + r'($|[^\w./-])')
         for (seg, here), (after, at) in zip(spans, spans[1:] + [('', 0)]):
             toks = run_tokens(seg) if named.search(seg) else []
-            # Piped means `|`: `chmod +x s.sh && bash -n s.sh` pipes nothing (8t).
+            # Piped means `|`: `chmod +x s.sh && bash -n s.sh` pipes nothing.
             piped = rest[at - 2:at] != '||' and rest[at - 1:at] == '|'
             if toks and (_runs_file(toks, base) or piped and command_name(after) in SHELLS):
                 runs.append(here if here < start else here + cut)
@@ -486,7 +486,7 @@ def runs_what_it_writes_at(line, text, start):
 def _runs_file(toks, base):
     """Whether the command runs a file named base: as itself, as what a shell reads but `-n` checks
     only, or as what `ssh` hands a remote shell. A remote command is a shell unless every segment
-    of it names another program, so `sudo bash` and `cd repo && bash` are shells (8t)."""
+    of it names another program, so `sudo bash` and `cd repo && bash` are shells."""
     name = os.path.basename(toks[0])
     if name == 'ssh':
         names = [command_name(s) for s in segments(ssh_command(toks[1:])) if s.strip()]
@@ -504,7 +504,7 @@ def heredoc_runs(prefix, rest, text):
 def heredoc_runs_at(prefix, rest, text, at):
     """heredoc_runs as the offsets in text where the body runs, for the operator at `at`: there for a
     shell that receives it, and at each segment that runs it later in its line or the file it goes to,
-    after the cds before that segment (8s)."""
+    after the cds before that segment."""
     runs = [at] if runs_its_text(segments(prefix)[-1]) else []
     runs += [at + o for s, o in segment_spans(rest)[1:] if runs_its_text(s)]
     return runs + runs_what_it_writes_at(prefix + rest, text, at - len(prefix))
@@ -529,7 +529,7 @@ def _quoted_spans(seg):
 
 def mask_values(seg):
     """The segment with each quoted string that starts with `-` as `''`: a value, never a flag.
-    Other quoted text stays, so `'create'` and `-X 'POST'` read (8k)."""
+    Other quoted text stays, so `'create'` and `-X 'POST'` read."""
     out, last = [], 0
     for s, e, q in _quoted_spans(seg):
         text = seg[s + 1:e - 1]
@@ -576,8 +576,8 @@ def _blank_single_quoted(text):
 
 def _closing_paren(scan, k, exact=False):
     """Where the `(` at k closes, quoted text counting no parenthesis; len(scan) when it never does.
-    It walks _units (8x). Exact, for where a string ends, a backtick string and a comment count none
-    either; a substitution's body stays the longer reading, since text read as code is still checked (10f)."""
+    It walks _units. Exact, for where a string ends, a backtick string and a comment count none
+    either; a substitution's body stays the longer reading, since text read as code is still checked."""
     depth = 0
     for i, _, before, _ in _units(scan, k, backticks=exact, comments=exact):
         if before is None and scan[i] in '()':
@@ -589,8 +589,8 @@ def _closing_paren(scan, k, exact=False):
 
 def substitutions(text, quotes=True):
     """The bodies of the outermost `$(...)` and backtick substitutions: executed, not data. A body
-    holds its own parentheses and substitutions, which its reader finds (8p). With `quotes`, one
-    inside single quotes is data (8f); an unquoted heredoc body passes False, since the shell
+    holds its own parentheses and substitutions, which its reader finds. With `quotes`, one
+    inside single quotes is data; an unquoted heredoc body passes False, since the shell
     expands it whatever quotes it holds."""
     return [body for body, _ in substitution_spans(text, quotes)]
 
@@ -599,9 +599,9 @@ BACKTICK_ESCAPE = re.compile(r'\\([$`\\])')
 
 
 def substitution_spans(text, quotes=True):
-    """(body, offset of its `$` or backtick) per substitution, as `substitutions` finds them (8r). A
+    """(body, offset of its `$` or backtick) per substitution, as `substitutions` finds them. A
     backtick body is the code bash runs, its escaped `$`, backtick, and backslash unescaped, so a
-    nested backtick is read (8y); within double quotes bash unescapes `\\"` too, which this leaves,
+    nested backtick is read; within double quotes bash unescapes `\\"` too, which this leaves,
     reading more as code, never less."""
     return [(text[at + 2:end] if text[at] == '$' else BACKTICK_ESCAPE.sub(r'\1', text[at + 1:end]), at)
             for at, end in substitution_extents(text, quotes)]
@@ -641,7 +641,7 @@ def expand(tok, eff, env):
 
 
 def resolve_path(tok, eff, env):
-    """tok as an absolute path, a `$(mktemp …)` in it the fresh place it makes (9a). None when a variable is
+    """tok as an absolute path, a `$(mktemp …)` in it the fresh place it makes. None when a variable is
     unknown, or tok is relative to an unknown eff."""
     tok = expand(with_mktemp(tok, eff, env), eff, env)
     if tok is None:
@@ -742,7 +742,7 @@ def checkout_of(path):
 
 MUTATING_GIT = {'add', 'am', 'apply', 'checkout', 'cherry-pick', 'clean', 'commit', 'merge', 'mv',
                 'pull', 'rebase', 'reset', 'restore', 'revert', 'rm', 'stash', 'switch'}
-# `S=$(git stash create)` is a read of the tree, now that a substitution's writes are read (8q).
+# `S=$(git stash create)` is a read of the tree, now that a substitution's writes are read.
 STASH_READS = {'list', 'show', 'create'}
 ALL_ARGS = {'rm', 'rmdir', 'mkdir', 'touch', 'unlink', 'tee'}
 SKIP_ONE = {'chmod', 'chown', 'truncate'}
@@ -758,8 +758,8 @@ def write_targets(cmd, base):
     `rm`, `mkdir`, `touch`, `chmod`, `truncate`, `prettier --write`, `npm install`, mutating `git` verbs (at their
     directory, never `worktree`, never `apply --check`), and a path-like `--store`, `--out`, `--output`, or `-o`.
     The path is None when the token holds what the command does not say. A heredoc body no shell runs is
-    data; a write inside a substitution or a shell's string (8q) is a write at the directory in force where it
-    stands, and one in a heredoc a shell runs (8t) where each segment that runs it stands (8s)."""
+    data; a write inside a substitution or a shell's string is a write at the directory in force where it
+    stands, and one in a heredoc a shell runs where each segment that runs it stands."""
     env, targets = {}, []
 
     def resolve(tok, eff):

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for ../handed-command-check.sh (Stop, claude-config D46): each case is a closing message; the
+# Tests for ../handed-command-check.sh (Stop): each case is a closing message; the
 # verdict is whether the hook sends the agent back.
 #
 # Exit non-zero on any failure. No framework: the repo has none.
@@ -95,7 +95,7 @@ passes 'a scratch path in prose' 'I kept /tmp/tmp.abc123/x for now.'
 run "$(block bash 'deploy <host> /tmp/tmp.abc123/x')"
 [[ "$out" == *'<host>'* && "$out" == *'It also names a scratch path'* ]] && ok || bad "both are named (out=$out)"
 
-# ── an instruction where a value goes, and a push behind `!` (the 2026-11-11 reflect report, P3) ──
+# ── an instruction where a value goes, and a push behind `!` ──
 blocks 'an instruction in a quoted value' "$(block bash "PULL_URL='paste the Address row from the export page here'
 git ls-remote \"\$PULL_URL\"")" 'paste the Address row'
 blocks 'a fill-in in double quotes' "$(block bash 'deploy --account "fill in your account"')" 'fill in your account'
@@ -109,7 +109,7 @@ passes 'a paste in a heredoc body' "$(block bash "cat > a.md <<'EOF'
 'paste here'
 EOF")"
 
-# ── a block that reads its value, and Markdown in a longer fence (the 2026-12-02 reflect report, P5) ──
+# ── a block that reads its value, and Markdown in a longer fence ──
 passes 'the prompt of a hidden read' "$(block bash "read -rs -p 'Paste the token it printed: ' t && echo")"
 passes 'the prompt of read -rp' "$(block bash "read -rp 'Paste the key the Keys page showed: ' k")"
 passes 'a prompt in double quotes, after a count' "$(block bash 'read -n 40 -p "Paste the id: " id')"
@@ -128,7 +128,7 @@ blocks 'a longer fence labeled as a shell' "\`\`\`\`bash
 deploy <host>
 \`\`\`\`" '<host>'
 
-# ── a block that is not a command: the message says how it passes, and the label does it (reports/2026-12-04 M2) ──
+# ── a block that is not a command: the message says how it passes, and the label does it ──
 ANSWER='200 OK
 etag: "4e3523d2…"'
 blocks 'an unlabeled HTTP answer' "$(block '' "$ANSWER")" 'A block that is not a command takes a label, such as `http` or `json`.'

@@ -5,17 +5,10 @@ agent produces — README, wiki, `dev-docs/`, release notes, GitHub issue, PR, a
 advisories, notes, chat replies, blog posts, and articles. This reference lists the families, the
 replacement move for each, the cadence budgets, and what is _not_ a tell.
 
-Provenance: four calibrations of Eugene's blog corpus — 123 pre-LLM posts (2005–2014, 60.8k prose
-words) against the 2026 posts and drafts — on 2026-08-14, 2026-08-29, 2026-09-07, and 2026-09-17
-(the last one a budget for a construction Eugene ruled out, measured the same way). Every family
-below scored zero in the pre-LLM corpus (or one hit in twenty years) and 4–100 instances in 2026
-prose, except the five Orwell families of the third pass, which are prophylactic: zero pre-LLM and a
-handful of 2026 hits each. The external lists that nominated candidates (sloptells.com, Wikipedia's
-_Signs of AI writing_, Simon Willison's cliché highlighter, the load-bearing vocabulary of Claude,
-Orwell's _Politics and the English Language_) were filtered by that measurement, and about a third
-of what they flag turned out to be ordinary human writing (§ Not tells). A list nominates; a corpus
-decides, per word. Tables and per-post inventories: Program Clerk's `projects/blog/writing-voice` §
-AI-tell calibration; the fleet rule: Program Clerk's `topics/ai-writing-tells-calibrated`.
+Every family below scored zero, or one hit in twenty years, in Eugene's pre-LLM blog posts, except
+the five Orwell families, which are preventive. A list of tells nominates candidates, and that
+corpus decides, per word. The tables are in Program Clerk's `projects/blog/writing-voice` § AI-tell
+calibration, and the fleet rule is `topics/ai-writing-tells-calibrated`.
 
 ## The families
 
@@ -91,21 +84,15 @@ feedback 4.8).
 Also not a tell: a mirrored pair that reports a finding, such as "The measurement was right and the
 explanation was wrong." That is his published wording. The mirrored antithesis as a figure ("a crash
 is the wrong answer to a wrong argument, and a `TypeError` is the right one"; he posted "an answer
-to a wrong argument should be a `TypeError` not a crash") has no mechanical check. Measured
-2026-11-04, a regular expression hits findings far more often than figures, and `bin/voicecheck`
-scored that draft below his rewrite. Catch it by reading: when symmetry is the only reason a word is
-in the sentence, write the plain claim.
+to a wrong argument should be a `TypeError` not a crash") has no mechanical check. Catch it by
+reading: when symmetry is the only reason a word is in the sentence, write the plain claim.
 
-The Orwell pass (2026-09-07) added his own words that Orwell's lists would flag: _in order to_ (32
-pre-LLM hits), _is able to_, _the fact that_, _take into account_, _in terms of_, _leverage_,
-_paradigm_, _methodology_, _per se_, _e.g._ / _i.e._ (57 hits; Google's ban stands for
-documentation, the blog voice keeps them), the praise words _simple_ (148), _flexible_, _powerful_,
-_clean_, _elegant_, _robust_, _lightweight_, _modern_, _sophisticated_, and the figures _heavy
-lifting_, _secret sauce_, _best of both worlds_, _reinvent the wheel_. None is on a list; the
-plain-word rule still prefers the short form in documentation. Long-word share is a negative result:
-Orwell's Latinity measure runs 15.8% three-syllable words pre-LLM against 12.1% in 2026, so it
-separates the two corpora the wrong way and has no budget. The 2026 drift is structural (contrast
-moves, cadence, negation), not Latinate.
+Also not tells: his own words that Orwell's lists would flag, such as _in order to_, _is able to_,
+_the fact that_, _take into account_, _in terms of_, _leverage_, _paradigm_, _methodology_, _per
+se_, _e.g._ / _i.e._ (Google's ban stands for documentation, the blog voice keeps them), the praise
+words _simple_, _flexible_, _powerful_, _clean_, _elegant_, _robust_, _lightweight_, _modern_,
+_sophisticated_, and the figures _heavy lifting_, _secret sauce_, _best of both worlds_, _reinvent
+the wheel_. The plain-word rule still prefers the short form in documentation.
 
 ## Mechanical check
 

@@ -86,7 +86,7 @@ const isHeadingAlone = ([first = '', ...rest]) =>
  * text before the first of either is unit 0. The footer a supersede adds is the server's, so no unit
  * has it. A unit's `tail` is the source citation at its end, kept so a second pass keeps the lesson's
  * provenance: a reorganization's `*(§n, date; …)*`, or the dated parenthesis of the session that
- * added it, `(2026-11-03, D568)`.
+ * added it, `(2026-11-03)`.
  */
 export const splitPiece = text => {
   const {frontmatter, body} = splitFrontmatter(text);
@@ -145,8 +145,7 @@ export const shardText = (rows, unit) =>
   rows.map(r => `=== ${unit} ${r.n} (${r.date ?? 'undated'}) ===\n${r.text}\n`).join('\n');
 
 /**
- * The units a note gained by appends alone since `plannedText`, numbered after `last` (vault-storage
- * 3e, D546): what a split planned before the appends still lacks. A RangeError when the note changed
+ * The units a note gained by appends alone since `plannedText`, numbered after `last`: what a split planned before the appends still lacks. A RangeError when the note changed
  * otherwise, or when an append continues the last section or bullet, which only a new prepare
  * re-plans.
  */

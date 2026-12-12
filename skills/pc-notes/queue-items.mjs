@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A project's queue for claude-config's scripts, served by the installed Program Clerk plugin's queue
-// module and script (vault-storage D765). The procedure is the plugin's `queue` skill.
+// module and script. The procedure is the plugin's `queue` skill.
 //
 //   queue-items.mjs list <project> [--section S] [--json]
 //   queue-items.mjs fleet [--section S] [--priority N] [--limit N] [--json]   # the plugin's `all`

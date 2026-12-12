@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 
 // make-migration — generates the fleet package-migration script from the
-// canonical template (skills-restructuring program, filed 2026-07-18);
-// replaces hand-adapting the ~130-line bash block that lived in SKILL.md.
+// canonical template.
 // The template is the sidecar migrate.sh.tmpl (__TOKEN__ placeholders —
 // kept out of JS so bash ${...} needs no escaping). Emits the native→brew
 // direction (the recorded precedents: imagemagick 293b54b, exiftool

@@ -2,8 +2,7 @@
 // reflect-context — a moment in a session transcript, rendered for a human:
 // the rows around a timestamp with ISO times and roles, the user's words and
 // the assistant's reply, tool calls one line each. A question the agent asks
-// quotes this instead of an epoch and a session prefix (agent-workflow
-// feedback § A question carries its context and can be hung, 2026-09-15).
+// quotes this instead of an epoch and a session prefix.
 //
 //   reflect-context.mjs --project=<dir substring> --session=<id prefix> --at=<epoch ms | ISO>
 //                       [--before=2] [--after=3] [--max-chars=1500] [--json]

@@ -17,7 +17,7 @@ different input and a different question:
 | Sees | what was said | what survived into history |
 
 **Report-only.** Findings are candidates for judgment, never auto-applied — see
-§ What it cannot see. Ruled 2026-08-17 (Eugene: on-demand per repo, report only).
+§ What it cannot see.
 
 ## Invocation
 
@@ -61,12 +61,11 @@ and the fifth caught a month later is *one* lag, not four rows.
 Releases of one package clustered within 3 days. A release is found from npm's
 publish times first, then the commits that change a `package.json`'s
 `"version"`, and each carries its tag or `MISSING`; commit subjects are the
-fallback for a repository with no `package.json` (Eugene, 2026-10-08: the
-subject pattern had missed every "New MCP version: X." release). The sources
-live in `git-correlate.mjs` § `releasesInWindow`, shared with `/reflect`.
-Maps to [[topics/semver-and-release-cadence]] § Release timing: two releases of
-one project in a day should signal a critical bug, not an early cut. A cluster
-of three or four is the shape that rule exists to prevent.
+fallback for a repository with no `package.json`. The sources live in
+`git-correlate.mjs` § `releasesInWindow`, shared with `/reflect`. Maps to
+[[topics/semver-and-release-cadence]] § Release timing: two releases of one
+project in a day should signal a critical bug, not an early cut. A cluster of
+three or four is the shape that rule exists to prevent.
 
 ### `burst` — many small commits where one belonged
 
@@ -139,8 +138,7 @@ the user turn that immediately preceded it — so a `release_cluster` reads:
 
 ```
 2026-07-23  5dac30bb  New version: 1.16.1.
-    driven by: `getErrorChain` is an internal function not used/visible by
-    users. It is used only buy sister projects we control. I suggest 1.16.1.
+    driven by: the helper is internal, so this is a patch: 1.16.1.
 ```
 
 That is the difference between "you released twice" and "here is the reasoning,
@@ -149,12 +147,10 @@ owns and `/reflect` imports.
 
 **Coverage is deliberately sparse and the flag is off by default.** Transcripts
 are per-machine and shallow — on this fleet they reach back about a month, while
-git reaches back years. Measured on tape-six: **5 of 57** finding-commits
-attributed over a 120-commit window, but **10 of 10** when the window is confined
-to the transcript era. So a missing annotation means "no transcript", never "no
+git reaches back years. So a missing annotation means "no transcript", never "no
 cause", and the enrichment must never be used as a filter. The correlation runs
-the other way round in `/reflect`, where transcripts are primary and git coverage
-is near-total — that is where the join earns most of its value.
+the other way round in `/reflect`, where transcripts are primary and git
+coverage is near-total — that is where the join earns most of its value.
 
 ## What it cannot see
 
@@ -175,16 +171,15 @@ Three more limits worth stating:
 - **Renames break content matching.** `git log --follow` is per-path and does not
   compose with the whole-history diff walk, so a file renamed mid-window reads as
   two files.
-- **Unwrapping a block re-indents its survivors, which reads as a `split_change`.**
-  Removing a `try`/`catch` (or an `if`) around existing lines rewrites them at a
-  shallower indent, so they appear as *additions* in the later commit and match
-  the earlier file. The churn detector filters same-commit add+remove as moves;
-  `split_change` has no equivalent across commits. **Read `shared lines` before
-  `% overlap`** — a 2-shared-line hit at 50–67% is the tiny-denominator shape and
-  is usually this artifact or boilerplate, while the real hits carry either many
-  shared lines or a recognizably class-shaped change. Measured on tape-six
-  2026-08-20: 4 of 7 `split_change` hits were rename + reindent artifacts, all
-  four at 2 shared lines.
+- **Unwrapping a block re-indents its survivors, which reads as a
+  `split_change`.** Removing a `try`/`catch` (or an `if`) around existing lines
+  rewrites them at a shallower indent, so they appear as *additions* in the
+  later commit and match the earlier file. The churn detector filters
+  same-commit add+remove as moves; `split_change` has no equivalent across
+  commits. **Read `shared lines` before `% overlap`** — a 2-shared-line hit at
+  50–67% is the tiny-denominator shape and is usually this artifact or
+  boilerplate, while the real hits carry either many shared lines or a
+  recognizably class-shaped change.
 
 ## Related
 

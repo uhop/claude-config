@@ -23,4 +23,4 @@ Write these four sections, in plain words, and nothing else:
 
 Do not judge the design, suggest alternatives, or answer the questions.
 
-<!-- Adapted from the comprehension persona of google/elephant-goldfish-model (Apache-2.0), read 2026-11-04. -->
+<!-- Adapted from the comprehension persona of google/elephant-goldfish-model (Apache-2.0). -->

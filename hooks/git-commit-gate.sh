@@ -4,36 +4,30 @@
 # Reinstates the default-deny behavior that used to live in
 # settings.json's permissions.deny — but checks a per-project opt-in marker
 # first. A `git commit`, or another verb that makes a commit (`am`, `merge`,
-# `cherry-pick`, `revert`, `rebase`, a `pull` that may merge; 8e, 2026-11-05),
+# `cherry-pick`, `revert`, `rebase`, a `pull` that may merge),
 # is allowed only when `.claude/git-commit-allowed`
 # exists at or above the directory the commit runs in — the tool call's cwd
 # after any `cd`/`pushd` in the command, or git's own `-C` — so a
 # `cd <marked repo> && git commit` from an unmarked cwd passes and a
-# `cd <unmarked> && git commit` from a marked one does not (2026-09-06; before
-# that the cwd alone decided). A variable the command assigns is followed. A
-# site that stays unknown is denied, since it could be any repository
-# (2026-11-02; before that it fell back to the session's cwd, which let
-# `cd <unmarked> && git -C "$WT" commit` land from a marked one). A commit over
-# `ssh` is one: no marker on another host can be read from here (D44).
+# `cd <unmarked> && git commit` from a marked one does not. A variable the
+# command assigns is followed. A site that stays unknown is denied, since it
+# could be any repository. A commit over
+# `ssh` is one: no marker on another host can be read from here.
 #
 # A scratch repository needs no marker: one under the temp or the cache directory
 # that this command's `git init` or `git clone` made, or that is on disk, since a
 # commit there reaches none of Eugene's repositories. A linked worktree needs
-# none either, anywhere and on any branch (2026-11-02, claude-config D43): local
+# none either, anywhere and on any branch: local
 # worktree work is unrestricted, and what stays refused is the push.
 #
 # A commit that skips the hooks (`--no-verify`, `commit -n`, `-c core.hooksPath=`)
 # is refused wherever it reaches a real repository, a linked worktree of one
-# included, since it skips the global key scan; a fixture repository may skip them
-# (reflect 2026-12-07, M3: 14 of 15 such commits since 2026-09-01 were fixtures).
+# included, since it skips the global key scan; a fixture repository may skip them.
 #
 # Background: Claude Code's permissions.deny is absolute (a more-local
-# allow rule never overrides it), so the old `Bash(git commit:*)` deny
-# couldn't be re-opened per-project. Moving the gate into a hook lets us
-# express "default deny, opt in per project" — which the docs explicitly
-# carve out: a hook can block beyond an allow rule, but it can't bypass a
-# deny rule. So the global deny entry for git commit must be removed for
-# this hook to take effect; push / tag / publish stay in deny.
+# allow rule never overrides it), where a hook can express "default deny, opt
+# in per project". So `git commit` must stay out of permissions.deny for this
+# hook to take effect; push / tag / publish stay in it.
 #
 # Hook contract (per Claude Code docs):
 #   - stdin: JSON `{tool_name, tool_input: {command, ...}, cwd, ...}`.
@@ -47,7 +41,7 @@ payload=$(cat)
 cmd=$(jq -r '.tool_input.command // ""' <<<"$payload")
 edited=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' <<<"$payload")
 # The word tests read the text without its quotes and backslashes, and a `$'...'` string
-# always goes to the parser, so `com''mit`, `c\ommit`, and `$'\x63ommit'` are read (8k).
+# always goes to the parser, so `com''mit`, `c\ommit`, and `$'\x63ommit'` are read.
 flat=${cmd//[\'\"\\]/}
 ansi_c=0
 [[ "$cmd" == *"\$'"* ]] && ansi_c=1
@@ -56,8 +50,8 @@ lib="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib"
 cwd=$(jq -r '.cwd // ""' <<<"$payload")
 [[ -z "$cwd" ]] && cwd="$PWD"
 
-# The marker is the person's to write, since it decides where an agent may commit
-# (D47). A write to it is refused unless it is a fixture under the temp or the
+# The marker is the person's to write, since it decides where an agent may commit.
+# A write to it is refused unless it is a fixture under the temp or the
 # cache directory. It fails open with no parser, and it reads what `write_targets`
 # reads, so a script already on disk or a whole `.claude` copied in passes.
 marker_writes() {
@@ -89,20 +83,19 @@ fi
 
 # Two stages. The word test is the free pre-filter: no `git` and no `commit`
 # both present as words once quotes and backslashes are dropped, and no `$'`
-# string, nothing to decide (8k). What passes it is read as a command by
+# string, nothing to decide. What passes it is read as a command by
 # the shared parser (hooks/lib/shell_segments.py, the lease gate's): the verb
 # counts when it heads a segment — after `cd foo &&`, wrappers, assignments,
 # shell keywords, `xargs`, `parallel`, `watch`, `find -exec`, git's own `-C`/`-c`
 # — or sits in an executed context: a `$(...)`, a `bash -c` string, a heredoc a
 # shell receives, an unquoted heredoc's substitution. A heredoc body `cat` receives, a quoted string, a `git log
 # --grep` argument, a substitution inside single quotes, and a `#` comment are data
-# and pass (8f, 2026-11-05; 2026-09-06: the substring alone blocked
-# two note writes whose payload mentioned the verb in prose). If the parser
+# and pass. If the parser
 # is missing, the old `git commit`-adjacent regex decides; if it fails on a
 # command, that command is treated as the verb — this gate defaults to deny. A
-# segment shlex cannot read that names the verb is a commit at its directory (8i).
+# segment shlex cannot read that names the verb is a commit at its directory.
 word='(^|[^a-zA-Z0-9_-])'
-# A verb that makes a commit is one, a pull only when it may merge (8e).
+# A verb that makes a commit is one, a pull only when it may merge.
 verbs='commit|am|merge|cherry-pick|revert|rebase|pull'
 named=0
 [[ "$flat" =~ ${word}git([^a-zA-Z0-9_-]|$) && "$flat" =~ ${word}($verbs)([^a-zA-Z0-9_-]|$) ]] && named=1
@@ -112,7 +105,7 @@ named=0
 # tab, and the directory it runs in, `?` when a variable leaves it unknown — and
 # nothing when the words are data or the site is a scratch repository or a linked
 # worktree. Parser unavailable
-# or failing: the pre-2026-09-06 regex decides, gaps and all, at the cwd.
+# or failing: a plain regex decides, gaps and all, at the cwd.
 sites=
 [[ "$flat" =~ ${word}git[[:space:]]+(commit|am|merge|cherry-pick|revert|rebase)([^a-zA-Z0-9_-]|$) ]] &&
   sites="${BASH_REMATCH[2]}"$'\t'"$cwd"
@@ -130,7 +123,7 @@ VALUE_OPTS = {'-b', '-B', '--reason', '--branch', '--initial-branch', '-o', '--o
               '--ref-format', '--shallow-since', '--shallow-exclude', '--server-option', '--bundle-uri'}
 env, made, added = {}, [], []
 
-# Every verb that makes a commit is one (8e, 2026-11-05); these forms of them make none.
+# Every verb that makes a commit is one; these forms of them make none.
 COMMIT_VERBS = {'commit', 'am', 'merge', 'cherry-pick', 'revert', 'rebase', 'pull'}
 NO_COMMIT = {'--abort', '--quit', '--show-current-patch', '--edit-todo'}
 NO_COMMIT_BY_VERB = {'merge': {'--ff-only', '--squash', '--no-commit'}, 'pull': {'--ff-only'},
@@ -201,7 +194,7 @@ def sites(cmd, eff, depth=0):
         return [('commit', None)]
     out = []
     text, bodies = parse_heredocs_at(cmd)
-    # Code inside a segment runs at the directory in force there, after the cds before it (8r).
+    # Code inside a segment runs at the directory in force there, after the cds before it.
     inner = substitution_spans(text)
     for prefix, body, quoted, rest, at in bodies:
         inner += [(body, run) for run in heredoc_runs_at(prefix, rest, text, at)]

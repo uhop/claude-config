@@ -7,11 +7,10 @@ your own scratch directory, made with `mktemp -d` (never a fixed name in a share
 ## Why
 
 `{{NOTE}}` ({{SIZE_KB}} KB, {{COUNT}} {{UNIT}}s, mode `{{MODE}}`) is being reorganized because it
-passed its size bound: no note may grow without bound (Eugene, 2026-10-27). The lessons still live
-become a small **current view**, one piece per subject, and everything else is archived whole,
-read-only and still searchable. Your shard decides what the current view keeps. A live lesson you
-miss drops out of every session's reading; a dead one you keep bloats the view. When torn, keep it
-as E.
+passed its size bound: no note may grow without bound. The lessons still live become a small
+**current view**, one piece per subject, and everything else is archived whole, read-only and still
+searchable. Your shard decides what the current view keeps. A live lesson you miss drops out of
+every session's reading; a dead one you keep bloats the view. When torn, keep it as E.
 
 ## Classes, one per bullet (a {{UNIT}}'s prose paragraphs count as bullets)
 

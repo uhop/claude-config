@@ -1,5 +1,5 @@
-// The installed Program Clerk plugin, whose modules claude-config's scripts load (vault-storage D763,
-// D765). PROGRAM_CLERK_PLUGIN_ROOT: the test seam, a plugin folder in place of the installed one.
+// The installed Program Clerk plugin, whose modules claude-config's scripts load.
+// PROGRAM_CLERK_PLUGIN_ROOT: the test seam, a plugin folder in place of the installed one.
 
 import {execFileSync} from 'node:child_process';
 import {existsSync} from 'node:fs';

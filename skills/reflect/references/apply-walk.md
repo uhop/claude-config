@@ -3,10 +3,7 @@
 What `/reflect` step 8 reads when the run has `--apply`. Step numbers are `SKILL.md`'s.
 
 Walk the high-confidence proposals **one per turn, each with its context in front of it** — never a
-run of bare "Apply P1?" questions. Eugene, 2026-09-15: _"sometimes I don't recognize the context and
-need it and more discussions/examples on it. Yet there is no way to 'hang a question' while working
-on it. I need to answer, say, 4 questions in the row with a minimal context."_
-([[projects/agent-workflow/feedback]] § A question carries its context and can be hung.) For each
+run of bare "Apply P1?" questions, and any of them can be hung while the rest are answered. For each
 proposal:
 
 a. **Put the context in chat first**, in this order: the session named by its subject and day (from
@@ -15,17 +12,16 @@ a. **Put the context in chat first**, in this order: the session named by its su
 words and the reply that followed, in human time), why it matters now, and one example of the rule
 or change applied — a before/after, or the sentence the rule would have changed.
 
-b. **A proposal that writes only to claude-config is applied and shown, with no question** (Eugene,
-2026-11-03: he reviews those files at commit anyway). `Edit` the real file under
-`~/Open/claude-config/`, put `git -C ~/Open/claude-config diff -- <file>` in chat under the context,
-and go on to the next proposal without waiting. These files are live on this host through their
-symlinks, so the edit takes effect before his review: when he objects, undo it, and when he wants to
-discuss it first, undo it and park it as "Hang it" does. A proposal with any note write, a long form
-in a feedback note included, takes the question below, since that part never reaches a diff he
-reads. So does a proposal that widens what an agent may do (a host it may use, a permission, a gate
-loosened), even when it writes only to claude-config: the edit is live before his review, as a
-handoff that loosens a gate waits for his word. (Reflect 2026-11-19: P1, applied with no question,
-let any agent run a check on his Mac; he ruled _"It is better to decide on case by case basis."_)
+b. **A proposal that writes only to claude-config is applied and shown, with no question**, since he
+reviews those files at commit. `Edit` the real file under `~/Open/claude-config/`, put
+`git -C ~/Open/claude-config diff -- <file>` in chat under the context, and go on to the next
+proposal without waiting. These files are live on this host through their symlinks, so the edit
+takes effect before his review: when he objects, undo it, and when he wants to discuss it first,
+undo it and park it as "Hang it" does. A proposal with any note write, a long form in a feedback
+note included, takes the question below, since that part never reaches a diff he reads. So does a
+proposal that widens what an agent may do (a host it may use, a permission, a gate loosened), even
+when it writes only to claude-config: the edit is live before his review, as a handoff that loosens
+a gate waits for his word.
 
 c. **Every other proposal gets the question.** Put the proposed diff or body whole in chat, directly
 above it. The dialog can cover the chat, so the question also stands alone: it names the file and
@@ -60,6 +56,4 @@ on; `/clarify` picks it up as a conversation. "Skip" → no-op.
 e. **Then offer the mediums.** After the last high-confidence proposal, ask once, multi-select,
 which medium proposals to walk, each named with its one-line proposal and a medium carried from the
 previous report listed first, plus your pick. Each chosen one is walked like a high one (a–d); an
-unchosen one stays in the report as proposed. (Origin: apodict `ecf4a29e`, 2026-10-07 — a side note:
-"This run's two medium-priority proposals won't be shown in the apply walk"; Eugene: _"walk M1 and
-M2"_. The previous run's M2 had been carried twice unwalked.)
+unchosen one stays in the report as proposed.

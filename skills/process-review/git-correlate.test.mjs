@@ -1,7 +1,7 @@
 // Release detection for /reflect's multi_release and /process-review's
 // release_cluster. Run: node --test skills/process-review/
 //
-// Sources in Eugene's order (2026-10-08): npm's publish times, then the
+// Sources, the most trusted first: npm's publish times, then the
 // package.json version bumps, then the tag, checked and reported missing;
 // commit subjects only for a repository with no package.json. The fixture
 // mirrors the miss that filed it: vault-storage `bfbfbfd8` released
@@ -193,7 +193,7 @@ test('subjects stay the fallback: a post is not a release', () => {
   assert.equal(isVersionBump('Published.'), false);
 });
 
-// tape-six's shape (2026-10-22): three releases in 20 hours, one per session,
+// Three releases in 20 hours, one per session,
 // so every session's multi_release stayed empty.
 const HOUR = 60 * MIN;
 const D0 = Date.parse('2026-10-21T22:00:00Z');
@@ -262,7 +262,7 @@ const release = (version, ts, session_id) => ({
   tag: version
 });
 
-// program-clerk's shape (2026-11-17): a Claude Code plugin versioned in its manifest, tagged naked,
+// A Claude Code plugin versioned in its manifest, tagged naked,
 // with a root package.json that carries no version.
 const PA = Date.parse('2026-11-17T07:00:00Z');
 const PB = Date.parse('2026-11-18T00:18:00Z');

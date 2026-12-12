@@ -129,11 +129,8 @@ the checklist.
 
 ## House decision history
 
-- **Dashes.** Ruled by Eugene 2026-08-19: the three-dash rule in § Punctuation and mechanics is the
-  house standard on every surface — new documents included — and it replaces the skill's first-day
-  default of closing the em dash in new documents. Existing prose already follows it, so there is
-  nothing to sweep; the docs pass's en-dash-to-hyphen range conversions in apodict were reverted the
-  same day. What still needs judgment is density, not spacing.
+- **Dashes.** The three-dash rule in § Punctuation and mechanics is the house standard on every
+  surface, new documents included. What needs judgment is density, not spacing.
 
 ## High-frequency word list
 
@@ -153,23 +150,22 @@ developer prose, preferred form first:
   _e.g._ → _for example_, _i.e._ → _that is_, _etc._ → rephrase as non-exhaustive (_such as_), _for
   instance_ → _for example_, _learnings_ → _knowledge_, _pros_ / _cons_ → _advantages_ /
   _disadvantages_.
-- **Register words to cut (Claude's own vocabulary, measured 2026-08-29; full table in
-  `references/ai-tells.md`):** _reach for_ → _use_ / _pick_; _genuinely_, _plainly_, _honestly_,
-  _outright_, _merely_, _deliberately_ → drop; _quietly_ / _silently_ → drop or say what happens;
-  _seam_ → _boundary_; _the shape of X_ → the concrete noun; _lever_ → _option_; _buys you_ / _pays
-  for itself_ / _earns its keep_ → _gets_ / _is worth it_; _the moment X_ → _when X_; _halves_ →
-  _cuts in half_; _whoever_ → _anyone who_; _load-bearing_ → _the part everything depends on_;
-  _through-line_ → _thread_; _papers over_ → _hides_.
-- **Orwell's operators and tags (measured 2026-09-07; full table in `references/ai-tells.md`):**
-  _give rise to_ → _cause_; _have the effect of_ → the verb itself; _make use of_ → _use_; _reach a
-  conclusion_ → _conclude_; _perform a check_ → _check_; _prior to_ → _before_; _subsequent to_ →
-  _after_; _with respect to_ → _about_; _in the event of_ → _if_; _going forward_ / _where
-  appropriate_ / _at this point in time_ → drop; _not un-X_ → _X_; _ad hoc_ → _one-off_ /
-  _improvised_; _a priori_ → _in advance_; _de facto_ → _in practice_; _status quo_ → _the current
-  state_; _vis-à-vis_ → _compared with_; _whilst_ / _amongst_ → _while_ / _among_; _commence_ →
-  _start_; _aforementioned_ → _the earlier_ or the noun. In the blog voice _in order to_, _the fact
-  that_, _in terms of_, _leverage_, and _paradigm_ are Eugene's own words and carry no tell;
-  documentation still takes the short form.
+- **Register words to cut (Claude's own vocabulary; full table in `references/ai-tells.md`):**
+  _reach for_ → _use_ / _pick_; _genuinely_, _plainly_, _honestly_, _outright_, _merely_,
+  _deliberately_ → drop; _quietly_ / _silently_ → drop or say what happens; _seam_ → _boundary_;
+  _the shape of X_ → the concrete noun; _lever_ → _option_; _buys you_ / _pays for itself_ / _earns
+  its keep_ → _gets_ / _is worth it_; _the moment X_ → _when X_; _halves_ → _cuts in half_;
+  _whoever_ → _anyone who_; _load-bearing_ → _the part everything depends on_; _through-line_ →
+  _thread_; _papers over_ → _hides_.
+- **Orwell's operators and tags (full table in `references/ai-tells.md`):** _give rise to_ →
+  _cause_; _have the effect of_ → the verb itself; _make use of_ → _use_; _reach a conclusion_ →
+  _conclude_; _perform a check_ → _check_; _prior to_ → _before_; _subsequent to_ → _after_; _with
+  respect to_ → _about_; _in the event of_ → _if_; _going forward_ / _where appropriate_ / _at this
+  point in time_ → drop; _not un-X_ → _X_; _ad hoc_ → _one-off_ / _improvised_; _a priori_ → _in
+  advance_; _de facto_ → _in practice_; _status quo_ → _the current state_; _vis-à-vis_ → _compared
+  with_; _whilst_ / _amongst_ → _while_ / _among_; _commence_ → _start_; _aforementioned_ → _the
+  earlier_ or the noun. In the blog voice _in order to_, _the fact that_, _in terms of_, _leverage_,
+  and _paradigm_ are Eugene's own words and carry no tell; documentation still takes the short form.
 - **Modals:** _can_ = ability or optional; _might_ = possibility; _must_ = required; _may_ only for
   permission in a policy or legal sense; avoid _should_, _could_, _would_, _will_.
 - **Time and position words:** _after_ not _once_; _because_ not _since_ / _as_; _although_ not
@@ -189,9 +185,9 @@ developer prose, preferred form first:
   only to disambiguate (say _list_ / _menu_), _ID_, _internet_, _web_, _Markdown_, _curl_ (not
   _cURL_), _a SQL_, _I/O_, _UTF-8_, _RFC 2318_, _US_; _repository_ not _repo_ in running prose
   (`repo` stays inside code spans and identifiers — `repo:github.com/…`, `gh repo` — and in table
-  cells where width matters; ruled 2026-08-19), _regular expression_ not _regex_, _configuration_
-  not _config_ (except the code name), _extract_ not _untar_ / _unzip_, _tar file_ not _tarball_,
-  _Kubernetes_ not _k8s_, "use SSH" / "the `ssh` command" never "ssh into".
+  cells where width matters), _regular expression_ not _regex_, _configuration_ not _config_ (except
+  the code name), _extract_ not _untar_ / _unzip_, _tar file_ not _tarball_, _Kubernetes_ not _k8s_,
+  "use SSH" / "the `ssh` command" never "ssh into".
 - **Grammar notes:** _data is_ (mass noun); _indexes_ (plural, except math), _appendixes_; _listen
   on_ a port; _directory_ in command-line contexts, _folder_ in GUIs; _app_ for end-user programs;
   _media type_ not _MIME type_; _status code_ not _error code_; _this document_ not _this article_;

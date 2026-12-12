@@ -166,7 +166,7 @@ stop 'Started.'; quiet 'first turn, for the stopped case'
 user 'next'; stopped bshell12; say 'Stopped it.'
 stop 'Stopped it.'; quiet 'a stopped shell is not raised'
 
-# ── a background agent with no timer is raised once, by its description (reflect 2026-11-11, M1) ──
+# ── a background agent with no timer is raised once, by its description ──
 # agent <id> [description] [subagent_type]: an async Agent launch and its result; the id is never
 # quoted to him.
 agent() {
@@ -186,7 +186,7 @@ fresh; user 'go'; agent a7b8c9; notify a7b8c9; say 'The reader finished.'
 stop 'The reader finished.'; quiet 'a finished agent is not raised'
 fresh; user 'go'; agent a7b8d0; stopped a7b8d0; say 'Stopped the reader.'
 stop 'Stopped the reader.'; quiet 'a stopped agent is not raised'
-# The two kinds that report within a minute are not raised (reflect 2026-11-29, P4).
+# The two kinds that report within a minute are not raised.
 fresh; user 'go'; agent a9c1d2 'Fresh read of question 30' design-reader; say 'A fresh reader is checking them.'
 stop 'A fresh reader is checking them.'; quiet 'a design-reader agent is not raised'
 fresh; user 'go'; agent a9c1d3 'Regroup a learnings piece' program-clerk:sweep; say 'The sweep runs.'

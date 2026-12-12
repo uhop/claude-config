@@ -1,10 +1,10 @@
-"""The code rules a program can check (claude-config 9f): `code-rules-gate.sh` refuses an Edit or a
+"""The code rules a program can check: `code-rules-gate.sh` refuses an Edit or a
 Write that introduces one, with the rule and its reason. A new checkable rule joins RULES, never
 the global CLAUDE.md, so a session pays for its wording only when it breaks it.
 
-An allow comment is an exception Eugene approves: one the edit adds makes the gate answer `ask`,
-which Claude Code turns into his permission prompt (in auto mode too, and a refusal under
-`claude -p`), and one already in the file stays approved (question 10, his apodict ruling's shape)."""
+An allow comment is an exception a person approves: one the edit adds makes the gate answer `ask`,
+which Claude Code turns into a permission prompt (in auto mode too, and a refusal under
+`claude -p`), and one already in the file stays approved."""
 
 import json
 import os
@@ -33,8 +33,7 @@ RULES = [
                 "str.splitlines() also splits at a lone \\r, a form feed, and U+2028 and U+2029, "
                 "so it cuts a JSONL record whose string holds one",
         'why': "a file written or checked out on Windows ends its lines in CRLF, and a split on "
-               "'\\n' leaves a \\r on each line, so a test such as line === '---' fails. Eugene, "
-               "2026-11-06: \"Always split on /\\r?\\n/ or use system utilities that do that.\" "
+               "'\\n' leaves a \\r on each line, so a test such as line === '---' fails. "
                "A lone \\r was classic Mac OS's separator and is no longer written. Text that is a "
                "bash command or a bash script's output may keep '\\n', since bash runs on "
                "Unix-like systems only",
@@ -46,10 +45,7 @@ RULES = [
         'rule': 'no regex lookbehind, (?<= or (?<!: state the condition another way, with the u '
                 'flag (a surrogate pair is one code point there), a consuming match the '
                 'replacement puts back, or a check in code',
-        'why': 'Eugene, 2026-10-28: "Personally I don\'t like lookbehinds. They may make the regex '
-               'slower and frequently suseptible to ReDoS attacks. Yes, users should control their '
-               'data, but it can happen accidentally in a good input and I prefer not to open a '
-               'door for any exploits if I can help it without major sacrifices." A lookbehind '
+        'why': 'a lookbehind can make a regex slower and open it to ReDoS on ordinary input. It '
                'also fails older engines: Safari before 16.4 cannot parse one, so the whole module '
                'fails to load',
     },

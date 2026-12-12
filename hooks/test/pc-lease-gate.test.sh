@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for ../pc-lease-gate.sh (PreToolUse, Bash): it reads a repository's lease and blocks a
 # write-shaped command into a checkout another holder leases; it never claims, renews, or releases,
-# since the Program Clerk plugin owns those (vault-storage D761). A local server stands in for the
+# since the Program Clerk plugin owns those. A local server stands in for the
 # API, answering every lease lookup with the holder the case names; nothing here reaches Program Clerk.
 #
 # Exit non-zero on any failure. No framework: the repo has none.
@@ -153,7 +153,7 @@ bashrun "ps -o pid,args" "$W" "$S2"
 [[ $rc -eq 0 ]] && ok || bad "bash: a non-path -o value must pass (rc=$rc)"
 bashrun "command sed -i 's/a/b/' $W/a.txt" /tmp "$S1"
 [[ $rc -eq 0 ]] && ok || bad "bash: the holder's own write must pass (rc=$rc)"
-# 13b. a variable the command assigns is followed; a directory that stays unknown is allowed (2026-11-02)
+# 13b. a variable the command assigns is followed; a directory that stays unknown is allowed
 bashrun "WT=/tmp/xyz-wt && cd \"\$WT\" && prettier --write a.txt" "$W" "$S2"
 [[ $rc -eq 0 ]] && ok || bad "bash: cd into an assigned scratch path must not read as the cwd (rc=$rc)"
 bashrun "D=\$(mktemp -d) && cd \"\$D\" && prettier --write a.txt" "$W" "$S2"
@@ -168,7 +168,7 @@ bashrun "R=$W; cd \"\$R\" && command sed -i 's/a/b/' a.txt" /tmp "$S2"
 [[ $rc -eq 2 ]] && ok || bad "bash: cd into held through a variable must block (rc=$rc)"
 bashrun "R=$W; command sed -i 's/a/b/' \"\$R/a.txt\"" /tmp "$S2"
 [[ $rc -eq 2 ]] && ok || bad "bash: a write into held through a variable must block (rc=$rc)"
-# 13c. a write behind shell syntax or `xargs` is a write; a subshell's cd ends with it (2026-11-02)
+# 13c. a write behind shell syntax or `xargs` is a write; a subshell's cd ends with it
 bashrun "for f in a; do command sed -i 's/a/b/' a.txt; done" "$W" "$S2"
 [[ $rc -eq 2 ]] && ok || bad "bash: sed -i in a loop must block (rc=$rc)"
 bashrun "if true; then command sed -i 's/a/b/' a.txt; fi" "$W" "$S2"

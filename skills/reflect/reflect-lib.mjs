@@ -7,17 +7,12 @@
 
 // --- Pattern library ----------------------------------------------------
 
-// The don't/stop/never patterns deliberately carry no action-verb list: three
-// runs (2026-08-02 ×2, 2026-08-03) showed corrections about state, perception,
-// or prior discussion ("I don't mind…", "I don't see hA5-grid", "I don't like
-// it") falling through closed verb lists. Recall-over-precision, same tradeoff
-// as OBSERVATIONAL below; measured 2026-08-09 over 30 days: 63 → 163 correction
-// firings, 51 of the 100 new ones real — including previously invisible sharp
-// corrections ("stop creating excuses", "Never print it again", "don't import
-// random files"). Noise is epistemic prose ("I don't know/think") the dedupe
-// step drops; verb exclusions tested lossy (real corrections fire only via
-// "don't think" turns), and a prev-assistant-tool_use gate doesn't
-// discriminate (82/100 new firings, real ones included, follow text turns).
+// The don't/stop/never patterns carry no action-verb list, since corrections
+// about state, perception, or prior discussion ("I don't mind…", "I don't see
+// hA5-grid") fall through a closed one. Recall over precision: the dedupe step
+// drops epistemic prose ("I don't know/think"). Excluding verbs loses real
+// corrections, and gating on a tool call in the previous turn doesn't
+// discriminate.
 export const NEGATION_PATTERNS = [
   /\bno+,?\s+(don'?t|stop|not)\b/i,
   /\bdon'?t\s+\w+/i,
@@ -39,13 +34,11 @@ export const OBSERVATIONAL_CORRECTION_PATTERNS = [
   /\bthere(?:'s| is)\s+(?:a|an)\s+(better|doc|convention|skill|way|tool|helper|rule|pattern)\b/i,
   /\binstead of\b/i,
   /\brather than\b/i,
-  // The negated-auxiliary forms were missing until 2026-09-05: "Why didn't we
-  // test PostGres?" (apodict 53989575, 2026-08-25) fell through a list that had
-  // `don't` and `did we` but not `didn't` (reports/2026-08-25).
+  // The negated auxiliaries count too: "Why didn't we test PostGres?"
   /\bwhy\s+(?:don'?t|didn'?t|doesn'?t|wasn'?t|weren'?t|not|are you|did you|would you|are we|did we)\b/i,
   // Sentence-final bare "Why?" — the form actually used to open a challenge
   // ("…yet we never talked about it. Why?"); the pattern above requires an
-  // interrogative immediately after "why", so it never matched (2026-08-02).
+  // interrogative immediately after "why".
   /(?:^|[.!?\n])\s*why\s*\?/im
 ];
 
@@ -55,11 +48,7 @@ export const OBSERVATIONAL_CORRECTION_PATTERNS = [
 // both families above: no negation cue, no closed verb list. Anchored on second
 // person, an interrogative, a negation, or a quoted artifact so ordinary
 // concessive "still" stays out; "we still" alone is deliberately NOT a cue
-// ("we still need a list", "do we still need overrides" are planning talk, and
-// were most of the false positives when it was included). Measured over 30 days
-// of transcripts: 59 turns contain "still", these fire on 10, of which 9 are
-// real (the survivor is a "why we still" buried in a long anecdote) — acceptable
-// under the same recall-over-precision tradeoff as OBSERVATIONAL above.
+// ("we still need a list", "do we still need overrides" are planning talk).
 export const UNLANDED_CORRECTION_PATTERNS = [
   /\byou\b(?:'re|'ve|\s+(?:are|were|have|had|do|did|keep))?\s+still\b/i,
   /\bwhy\s+(?:\w+\s+){0,3}still\b/i,
@@ -71,23 +60,16 @@ export const UNLANDED_CORRECTION_PATTERNS = [
   /\bI\s+(?:see|notice|find)\b[^.!?\n]{0,40}\bstill\b/i,
   // Quoted follow-up: `did you <verb>` + a quoted span is the user replaying a
   // commitment ("did you do \"Next leg: …\"?"). The quotes carry the
-  // specificity — bare "did you push?" chatter stays out. Measured 2026-08-09
-  // over 30 days: 16 `did you` user turns, fires on 2, both real (the third
-  // hit was a continuation-summary turn, now stripped as synthetic).
+  // specificity — bare "did you push?" chatter stays out.
   /\bdid\s+you\s+(?:do|check|handle|finish|address)\b[^"'`\n]{0,40}["'`][^"'`\n]{3,}["'`]/i
 ];
 
 // Scope extensions: a short user turn that appends a sibling target to a fix
 // just reported done — "fix the trailer too", "do the other two drafts' dashes
 // too", "do the rest", "finish wiki-search, then do double-meh", "Did you fix
-// the bail-out bug in browser?". No corrective vocabulary at all, which is why
-// the two richest transcripts of the 2026-08-16 run scored zero while carrying
-// the whole "fix the class" finding, and why the same shape scored zero again
-// on 2026-08-18. Gated on turn length (SCOPE_EXTENSION_MAX_CHARS) so content
-// turns that merely end in "too" stay out. Measured 2026-08-18 over 30 days on
-// one host: 1,780 user turns, the tail-"too" cue fires on 36 (~28 real; the misses
-// are planning talk — "Node started to work on it too"), the three companions
-// on 4 more, all real. Recall-over-precision, same footing as OBSERVATIONAL.
+// the bail-out bug in browser?". No corrective vocabulary at all. Gated on turn
+// length (SCOPE_EXTENSION_MAX_CHARS) so content turns that merely end in "too"
+// stay out. Recall over precision, as OBSERVATIONAL.
 // A cluster of these in one session is direct evidence for CLAUDE.md § Fix the
 // class — the flag rides along so step 4 can count it.
 export const SCOPE_EXTENSION_MAX_CHARS = 160;
@@ -113,8 +95,8 @@ export const SURPRISE_PATTERNS = [
 ];
 
 // An ask for what the report should have held: a name, a commit subject, a pick, a step's detail. A
-// marker on the user-turn listing, read and judged by the reader. Wording alone: over 60 days a
-// quoted span in the prior turn and a tool-free reply did not separate these (claude-config D66).
+// marker on the user-turn listing, read and judged by the reader. Wording alone: a quoted span in the
+// prior turn and a tool-free reply did not separate these when measured.
 export const WITHHELD_PATTERNS = [
   /\bcommit\s+(?:message|msg|subject)s?\b/i,
   /\bwhat\s+do\s+you\s+(?:recommend|suggest)\b/i,
@@ -126,8 +108,7 @@ export const WITHHELD_PATTERNS = [
 
 // One user-authored turn → which families fire. Pass 1 of the scanner reads
 // these flags; the test reads them for the fixtures, so both see one function.
-// The short-turn gates read the FIRST LINE: a 34-character ask over a two-line
-// paste was missed while the whole turn was measured (2026-09-11). The
+// The short-turn gates read the FIRST LINE, so a short ask over a paste counts. The
 // scope-extension patterns still run over the whole text when it is short,
 // since "…too" may close a second line.
 export const classifyUserTurn = text => {
@@ -159,8 +140,7 @@ export const classifyUserTurn = text => {
 // the harness writes `<command-name>/vault</command-name><command-args>wrap
 // </command-args>` and then appends the whole SKILL.md after a "Base directory
 // for this skill:" line. That prose is not the user's — it is full of the
-// "never"/"don't" the classifier hunts for, and it reached the user-turn
-// listing as a 74 KB line (2026-09-05) — so the turn collapses to its command
+// "never"/"don't" the classifier hunts for — so the turn collapses to its command
 // line, `/vault wrap`, which is what the user typed.
 export const stripSyntheticBlocks = s => {
   const command = s.match(/<command-name>([\s\S]*?)<\/command-name>/)?.[1].trim();
@@ -185,8 +165,7 @@ const stripMachineText = s =>
     // turn goes. Requires the envelope to follow the preamble, so a user
     // quoting the phrase keeps their text.
     // A background sub-agent's hand-back arrives the same way in an
-    // `<agent-message>` envelope (2026-09-15, reports/2026-09-15 P2);
-    // the row loop drops it on `origin.kind`, and this is the fallback for a
+    // `<agent-message>` envelope; the row loop drops it on `origin.kind`, and this is the fallback for a
     // transcript without `origin`.
     .replace(
       /Another Claude session sent a message:\s*<(?:cross-session-message|agent-message)[\s\S]*/g,
@@ -196,8 +175,7 @@ const stripMachineText = s =>
     // assistant's own recap of the prior session arriving in a user-role row —
     // correction-dense by construction, since they replay the very language
     // the classifier hunts for. Anchored at turn start so a user merely
-    // quoting the phrase keeps their text. (Found 2026-08-09: a summary
-    // quoting a `did you check "…"` fixture re-fired it as a fresh signal.)
+    // quoting the phrase keeps their text.
     .replace(/^\s*This session is being continued from a previous conversation[\s\S]*/, '')
     // The skill expansion that follows a slash command (see stripSyntheticBlocks).
     .replace(/^\s*Base directory for this skill:[\s\S]*/m, '')
@@ -206,20 +184,14 @@ const stripMachineText = s =>
 // Error signature: the tool's own error line, with the per-run noise removed,
 // whitespace-collapsed, capped and lowercased — the shape Pass 3 buckets on,
 // shared so Pass 2's stuck-loop key uses the same notion of "the same error".
-// Until 2026-09-15 it was the first 120 characters of the whole text, which
-// put the agent's own `echo` lines and a `mktemp` path in front of the error:
-// five identical jq failures signed five ways and reported `repeated_failures:
-// 0` (reports/2026-09-13 P1). Now: strip ANSI, normalize `/tmp/tmp.*` and
+// Strip ANSI, normalize `/tmp/tmp.*` and
 // the session scratchpad, drop the harness's `Exit code N` line and stack
 // frames, then take the first line that reads as an error. With no such line
 // a short text (one or two lines left) signs as its last line — a tool's
 // one-line refusal — and a long one signs as '' and is not counted: a
 // by-design non-zero exit (check-drift's report, a prettier summary over
-// stats) has no error line and different content each run, and a last-line
-// fallback over it bucketed six drift reports as one "repeated failure" on
-// the first validation scan. A text that is only `Exit code N` signs as ''
-// too: the harness line is identical across unrelated failures, and nine such
-// results in one session bucketed as one "repeated failure" on 2026-09-12.
+// stats) has no error line and different content each run. A text that is only `Exit code N` signs as ''
+// too: the harness line is identical across unrelated failures.
 const ERROR_LINE =
   /(?:error|exception|cannot|can't|could ?not|couldn't|denied|not found|no such|not permitted|refused|failed|failure|blocked|invalid|unknown command|enoent|eisdir|eacces|eexist|etimedout|econnrefused)\b/i;
 const NOISE_LINE = [
@@ -245,7 +217,7 @@ export const errorSignature = text => {
 };
 
 // A Bash command that waits at a prompt runs into its timeout, and the harness moves it to the
-// background with no error mark (reports/2026-12-04 M3). Its last line before the timeout is the
+// background with no error mark. Its last line before the timeout is the
 // prompt; names and counts are dropped, so one kind of prompt signs one way.
 const TIMEOUT_LINE = /^Command did not complete within its \d+s timeout/m;
 export const promptOf = text => {
@@ -264,20 +236,14 @@ export const promptOf = text => {
 // (lowercased, whitespace-collapsed, first-120-char) error signature.
 //
 // Don't grow this list lightly — every entry hides real-looking signal. Each
-// addition should reference a clarify-queue archive entry, and add its
-// spellings to reflect.test.mjs — three windows in a row patched one entry's
-// spelling (2026-08-29, 08-30, 09-03) before the fixture existed.
+// addition adds its spellings to reflect.test.mjs.
 export const SUPPRESSED_FAILURE_PATTERNS = [
-  // Q-2026-05-17-001 — accepted as noise. Tool description already says
-  // "must Read before Edit/Write"; recovery is one Read call.
+  // The tool description already says "must Read before Edit/Write"; recovery is
+  // one Read call.
   'file has not been read yet',
-  // 2026-08-29 (reports/2026-08-29 P3) — the CLAUDE.md § Background shells
-  // registry probe: the error text is the enumeration, not a failure. The id is
-  // whatever the agent types (probe-no-such-task, probe-none, nonexistent-probe,
-  // …), so match `probe` anywhere in it (prefix 2026-08-30, reports/2026-08-30
-  // P2; regex 2026-09-03, reports/2026-09-03 P2), or the bare `x` the
-  // rule's own example shows, which the rule now prescribes (2026-09-15,
-  // reports/2026-09-15 P1).
+  // The CLAUDE.md § Background shells registry probe: the error text is the
+  // enumeration, not a failure. The rule prescribes the bare `x`; `probe`
+  // anywhere in the id covers the ids an agent makes up.
   /no task found with id: (x\b|\S*probe)/
 ];
 export const isSuppressed = text =>
@@ -286,12 +252,9 @@ export const isSuppressed = text =>
 // --- Session populations ------------------------------------------------
 
 // A headless `claude -p` run writes a transcript like any other, but its
-// "user" turns are a launcher's prompt: apodict's model-sensitivity arms and
-// its one-turn probes counted as 14 of a window's 16 sessions on 2026-08-30
-// (reports/2026-08-30 P4). The discriminator is structural, not textual:
-// every row of such a transcript carries `entrypoint: "sdk-cli"`, where an
-// interactive session carries `"cli"` (measured 2026-09-05 over 140 transcripts
-// from 30 days: 13 sdk-cli, 127 cli, no third value). An absent entrypoint is
+// "user" turns are a launcher's prompt. The discriminator is structural, not
+// textual: every row of such a transcript carries `entrypoint: "sdk-cli"`, where
+// an interactive session carries `"cli"`. An absent entrypoint is
 // treated as human — the fail-open direction, since a missed automated run
 // costs a noisier count while a missed human session costs a signal.
 export const AUTOMATED_ENTRYPOINTS = new Set(['sdk-cli']);
@@ -301,11 +264,9 @@ export const isAutomatedEntrypoint = entrypoint =>
 // --- User-turn listing --------------------------------------------------
 
 // The listing shows every human-authored turn by its first line so the agent's
-// reading pass is one Read, not a jq script (the manual pass beat the
-// classifier in five consecutive windows, 2026-08-25 → 09-01). Cap the FIRST
+// reading pass is one Read, not a jq script. Cap the FIRST
 // LINE, never the turn: a short ask over a long paste is the shape most worth
-// reading (2026-08-30), and a one-paragraph ruling on a single 326-character
-// line must be truncated, not hidden (2026-09-04).
+// reading, and a long one-line turn must be truncated, not hidden.
 // Whole days the window asked for and no row reached: under a day is an idle night.
 export const windowShortfallDays = (startMs, earliestMs) =>
   earliestMs === null ? 0 : Math.floor((earliestMs - startMs) / (24 * 60 * 60 * 1000));
@@ -317,10 +278,9 @@ export const firstLine = (text, cap = USER_TURN_LINE_MAX) => {
 };
 
 // A note from the side agent (the built-in `cc-plugin-you-should-know` plugin,
-// claude-config 70bb29c) that Eugene relayed: a prefix line, a quoted heads-up
-// with a bold title, then any words of his own. It reports on the main agent,
-// so it is not his correction; 10 of 22 scored as corrections on 2026-10-06
-// (reports/2026-10-06 P1). Anchored at turn start, so a user quoting the
+// see `settings.json`) that the user relayed: a prefix line, a quoted heads-up
+// with a bold title, then any words of their own. It reports on the main agent,
+// so it is not the user's correction. Anchored at turn start, so a user quoting the
 // phrase keeps the turn. Returns null for any other turn.
 const SIDE_NOTE_PREFIX = /^\s*Here is a note offered by a side agent:[ \t]*\n/;
 export const parseSideNote = text => {
@@ -342,8 +302,7 @@ export const parseSideNote = text => {
 // A moment in a transcript rendered for a human: the rows around a timestamp
 // with ISO times and roles, the text the user typed and the assistant wrote,
 // each tool call as one line. This is what a question or a report quotes
-// (projects/agent-workflow/feedback § A question carries its context and can
-// be hung, 2026-09-15); `reflect-context.mjs` is the CLI over it. A user row
+// and `reflect-context.mjs` is the CLI over it. A user row
 // that is not the human's (`origin.kind` peer or task-notification) is left
 // out, the same rule the scanner applies.
 const rowTime = row => (row.timestamp ?? '').replace(/\.\d+Z$/, 'Z');
@@ -358,9 +317,9 @@ const resultBody = block =>
 export const isHumanUserRow = row =>
   row?.type === 'user' && !(typeof row.origin?.kind === 'string' && row.origin.kind !== 'human');
 
-// His answer to AskUserQuestion is a tool result carrying `toolUseResult.answers`
-// (reports/2026-11-11 P4). An offered label he picked is the agent's text, so it
-// is a pick; free text and an option's notes are his words.
+// His answer to AskUserQuestion is a tool result carrying `toolUseResult.answers`.
+// An offered label he picked is the agent's text, so it is a pick; free text and
+// an option's notes are his words.
 export const answerOf = row => {
   const r = row?.type === 'user' ? row.toolUseResult : null;
   if (!r || typeof r.answers !== 'object' || r.answers === null) return null;
@@ -370,7 +329,7 @@ export const answerOf = row => {
     const q = Array.isArray(r.questions) ? r.questions.find(x => x?.question === question) : null;
     const labels = new Set((q?.options ?? []).map(o => o?.label));
     if (typeof given === 'string' && given) {
-      // apodict c30f564c stored a pick in quotes: "None, cut now (Recommended)"
+      // A pick can be stored in quotes: "None, cut now (Recommended)"
       const bare = given.replace(/^"([^"]*)"$/, '$1');
       const parts = labels.has(bare) ? [bare] : given.split(', ');
       if (parts.every(p => labels.has(p))) picks.push(...parts);
@@ -383,8 +342,7 @@ export const answerOf = row => {
 };
 
 // A message typed while the agent works is stored as an attachment, not a user
-// row (first seen 2026-08-18; reports/2026-09-17 P2). Hand-backs can ride
-// the same mode, so their envelopes stay out.
+// row. Hand-backs can ride the same mode, so their envelopes stay out.
 export const asHumanRow = row => {
   const a = row?.type === 'attachment' ? row.attachment : null;
   if (a?.type !== 'queued_command' || a.commandMode !== 'prompt' || typeof a.prompt !== 'string')

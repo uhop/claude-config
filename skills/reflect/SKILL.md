@@ -66,7 +66,7 @@ Read all three to dedupe; write only to Program Clerk + claude-config.
      "sessions_scanned": N,
      "automated": {"count": N, "included": false, "sessions": [{project, session_id, entrypoint, rows, first_turn}]},
      "transcripts_seen": N,
-     "prior_report": "[[projects/agent-workflow/reports/<name>]] — this host's previous report, null on a first run or a pre-2026-08-09 cache",
+     "prior_report": "[[projects/agent-workflow/reports/<name>]] — this host's previous report, null on a first run",
      "live_sessions": [{project, session_id, path, mtime_iso, age_seconds, first_row_iso}],
      "state_watermark_iso": "...",
      "session_git": [{project, session_id, start_iso, end_iso, first_turn, repo, commits, correction_driven_commits, shas, releases: [{package, version, ts_iso, sha, tag}], npm: {<package>: "ok" | "unpublished" | "not checked"}}],
@@ -94,23 +94,20 @@ Read all three to dedupe; write only to Program Clerk + claude-config.
    - `~/.claude/projects/<hash>/memory/*.md` for the relevant project hash
    - The relevant project's `feedback.md`, `learnings.md`, `decisions.md` (if any)
    - `projects/agent-workflow/queue.md` (already-queued improvements)
-   - **Recent other-host reports** — list `projects/agent-workflow/reports/` and read those from the last ~60 days written on another machine: the title's `(<host>)` and the frontmatter's `host:` say which, or, for a report named before 2026-10-14, its `-<host>` filename suffix. This is the **cross-machine recurrence input** for step 4: transcripts are local-only, so another host's report is the only fleet-visible evidence that the same signal also fired there. (Dedupe / `already_covered` still comes from the rules stores above — a report only *proposes*; the rule isn't "covered" until it lands in `CLAUDE.md` / `feedback.md` / `decisions.md` / `queue.md`.)
-   - **This host's previous report** — `prior_report` from scan.json (null on a first run or a pre-carry cache: fall back to this machine's newest report in the listing, found by its title, or an older one's `-<host>` suffix). Read its `## Carried forward` section **and any ad-hoc deferral prose** (older reports used trailing "## Note — current session out of scope" paragraphs). Every item found there MUST be resolved in this run's report under `## Carried forward` (step 6): **covered** (the rule landed — cite where), **re-proposed** (as one of this run's P-entries), or **dropped** (with the reason stated). A deferral that is neither resolved nor re-carried is the write-only-report defect this step exists to close (2026-08-09: one deferral silently dropped, one accidentally re-derived seven weeks late).
+   - **Recent other-host reports** — list `projects/agent-workflow/reports/` and read those from the last ~60 days written on another machine: the title's `(<host>)` and the frontmatter's `host:` say which, or, for an older report, its `-<host>` filename suffix. This is the **cross-machine recurrence input** for step 4: transcripts are local-only, so another host's report is the only fleet-visible evidence that the same signal also fired there. (Dedupe / `already_covered` still comes from the rules stores above — a report only *proposes*; the rule isn't "covered" until it lands in `CLAUDE.md` / `feedback.md` / `decisions.md` / `queue.md`.)
+   - **This host's previous report** — `prior_report` from scan.json (null on a first run or a pre-carry cache: fall back to this machine's newest report in the listing, found by its title, or an older one's `-<host>` suffix). Read its `## Carried forward` section **and any ad-hoc deferral prose** (older reports used trailing "## Note — current session out of scope" paragraphs). Every item found there MUST be resolved in this run's report under `## Carried forward` (step 6): **covered** (the rule landed — cite where), **re-proposed** (as one of this run's P-entries), or **dropped** (with the reason stated). Never leave a deferral neither resolved nor re-carried.
 
    If the candidate's rule overlaps an existing entry, mark it `already_covered` — it goes in the report's "Already covered" section, not the proposals.
 
 4. **Classify by confidence.** For each non-covered candidate:
-   - **high** — recurrence, OR singular but with decisive language ("never", "always", "we don't do that"). Per [[projects/agent-workflow/decisions]] D2 + D3. Recurrence is met when **either** (a) the signal fired in ≥ 2 sessions in *this* scan, **or** (b) it fired once here and a matching signal appears in another host's recent report from step 3 — that cross-machine hit counts as the second occurrence. Without (b) a once-per-machine signal never crosses the bar on either host, since each run sees only local transcripts. Matching is semantic (same underlying rule / behaviour), not string-identical; when the match is uncertain, treat it as medium, not high. **(c) `unlanded: true` on the signal counts as recurrence by itself** — the scanner sets it when the user's own words say the correction has not landed ("you still…", "why do you still…", "I still see…"), which makes that turn the second occurrence whether or not the first one was captured. Verify the antecedent before promoting: read back far enough to confirm what was corrected earlier, since a "still" turn is unintelligible on its own. **(d) A cluster of `scope_extension: true` turns — ≥ 2 in one session on one defect class — is recurrence** for the fix-the-class family (each turn is the user re-asking for a sibling the agent left out); a single one is not, and the cluster still wants the transcript read to name the class. **(e) A side note that shows a rule on record broken is an occurrence of that rule**, after the transcript confirms it; two such notes in different sessions, or one plus a correction elsewhere, meet (a).
-   - **`multi_release` is always high.** Ruled 2026-08-17: more than one release
-     of a project in a single session is a signal that something went wrong, and
-     it needs no recurrence to qualify. Eugene: *"it is possible to have more
-     than 1 release per day, but it should be an exception, not a rule. I don't
-     want to churn versions needlessly and bother users."* The known-legitimate
+   - **high** — recurrence, OR singular but with decisive language ("never", "always", "we don't do that"). Recurrence is met when **either** (a) the signal fired in ≥ 2 sessions in *this* scan, **or** (b) it fired once here and a matching signal appears in another host's recent report from step 3 — that cross-machine hit counts as the second occurrence. Without (b) a once-per-machine signal never crosses the bar on either host, since each run sees only local transcripts. Matching is semantic (same underlying rule / behaviour), not string-identical; when the match is uncertain, treat it as medium, not high. **(c) `unlanded: true` on the signal counts as recurrence by itself** — the scanner sets it when the user's own words say the correction has not landed ("you still…", "why do you still…", "I still see…"), which makes that turn the second occurrence whether or not the first one was captured. Verify the antecedent before promoting: read back far enough to confirm what was corrected earlier, since a "still" turn is unintelligible on its own. **(d) A cluster of `scope_extension: true` turns — ≥ 2 in one session on one defect class — is recurrence** for the fix-the-class family (each turn is the user re-asking for a sibling the agent left out); a single one is not, and the cluster still wants the transcript read to name the class. **(e) A side note that shows a rule on record broken is an occurrence of that rule**, after the transcript confirms it; two such notes in different sessions, or one plus a correction elsewhere, meet (a).
+   - **`multi_release` is always high.** More than one release of a project in a
+     single session is a signal that something went wrong, and it needs no
+     recurrence to qualify. The known-legitimate
      case — publishing to debug a dependent repo (`tape-six` → `tape-six-*`) —
      is itself a process gap, so the proposal there is **not** "stop releasing"
      but "link the package locally (`npm link` or a file: install) and debug
-     without publishing". A second known-legitimate case (the 2026-09-04
-     report, P1): a repository whose contract pins recorded answers to the
+     without publishing". A second known-legitimate case: a repository whose contract pins recorded answers to the
      version, where each release is an explicit ask closing an
      answer-changing arc — the report names the case, cites the project's
      `feedback.md`, and proposes nothing. Read the `driver` on each release
@@ -123,7 +120,7 @@ Read all three to dedupe; write only to Program Clerk + claude-config.
    | Signal shape | Destination |
    | --- | --- |
    | Single-project correction (recurring or decisive) about a fact of that repository | a proposal for Program Clerk's `projects/<name>/feedback.md` (`propose_rule`), which Eugene accepts on `/ui/proposals` |
-   | Cross-project correction, or a coding or process practice stated in one project — fleet-wide by default unless he scoped it (CLAUDE.md § Ambiguity, 2026-09-22) | claude-config `~/Open/claude-config/CLAUDE.md` (append section) |
+   | Cross-project correction, or a coding or process practice stated in one project — fleet-wide by default unless he scoped it (CLAUDE.md § Ambiguity) | claude-config `~/Open/claude-config/CLAUDE.md` (append section) |
    | Repeated tool failure → fixable in a real codebase | that project's queue, Backlog (`queue-items.mjs file <name>`) |
    | Repeated tool failure → fixable via skill / hook / settings | claude-config (`skills/`, `hooks/`, `settings.json` — delegate to `update-config` if a settings change; delegate to `fewer-permission-prompts` if it's permission noise) |
    | A rule already on record, broken again | a gate when a decidable predicate, its operand at the point of action, and a place to run it (a hook, a CI step, a server refusal) all exist: a hook in claude-config `hooks/`, or a check filed on that project's `queue.md`. Otherwise the rule's own destination above, checking first that the actor holds its operand ([[topics/gates-not-promises]]) |
@@ -135,13 +132,13 @@ Read all three to dedupe; write only to Program Clerk + claude-config.
 
    A rule for a project's `feedback.md` is proposed, never written: only a person writes a project's rules note, and the server refuses an agent's write there with 403 `personOnly`. The proposal follows [[topics/project-feedback-md-convention]] § When to create or extend: a new rule is a proposal under a heading of its own, and a change to a rule sends its section's `hash` from `read_section` as `baseHash` and goes in its heading or first sentence, the parts the session-start digest shows, checked against the digest's `omitted` count.
 
-6. **Write the report.** Path: `projects/agent-workflow/reports/YYYY-MM-DD.md`. If that exact path already exists (another machine's run, or a re-run, on the same day), append `-HHMM` → `YYYY-MM-DD-HHMM.md` rather than clobbering the earlier run: transcripts are local-only, so each host's run is distinct content, not a redundant overwrite. The machine, the short hostname (`hostname -s`), goes in the title and in the frontmatter as `host:`, never in the path, since report names reach public code as citations (Eugene, 2026-10-14). Reports named before that day keep their `-<host>` names. Write it with `mcp__plugin_program-clerk_program-clerk__write_file{path, frontmatter, body}` — it takes frontmatter as a JSON object and serializes the YAML server-side, which is what keeps the date fields from shadowing (fallback: the `pc-curl` JSON-PUT path, same reason). Body shape:
+6. **Write the report.** Path: `projects/agent-workflow/reports/YYYY-MM-DD.md`. If that exact path already exists (another machine's run, or a re-run, on the same day), append `-HHMM` → `YYYY-MM-DD-HHMM.md` rather than clobbering the earlier run: transcripts are local-only, so each host's run is distinct content, not a redundant overwrite. The machine, the short hostname (`hostname -s`), goes in the title and in the frontmatter as `host:`, never in the path, since a report's name can reach public text. Older reports keep their `-<host>` names. Write it with `mcp__plugin_program-clerk_program-clerk__write_file{path, frontmatter, body}` — it takes frontmatter as a JSON object and serializes the YAML server-side, which is what keeps the date fields from shadowing (fallback: the `pc-curl` JSON-PUT path, same reason). Body shape:
 
    ```markdown
    # Reflect — {date} · {host} (since {window_start_iso})
 
    ## Stats
-   - Sessions scanned: N — name each by its subject and day, e.g. "apodict, arc 3 (2026-09-15)";
+   - Sessions scanned: N — name each by its subject and day, such as "apodict, the loop reader (2026-09-15)";
      `session_git[].first_turn` is the starting point. Those names are the ones every
      Evidence line below uses.
    - Signals: C corrections, F confirmations, L stuck loops, R repeated failures, S surprises
@@ -190,7 +187,7 @@ Read all three to dedupe; write only to Program Clerk + claude-config.
    ---
    ```
 
-7. **File ambiguous items to clarify-queue.** For each low/ambiguous candidate, file it with the clarify helper, which allocates the next `Q-YYYY-MM-DD-NNN`, validates the five lines the walk reads, and appends the block under `## Pending` with `If-Match` (2026-09-15):
+7. **File ambiguous items to clarify-queue.** For each low/ambiguous candidate, file it with the clarify helper, which allocates the next `Q-YYYY-MM-DD-NNN`, validates the five lines the walk reads, and appends the block under `## Pending` with `If-Match`:
 
    ```bash
    ~/.claude/skills/clarify/clarify-queue.mjs file \
@@ -199,7 +196,7 @@ Read all three to dedupe; write only to Program Clerk + claude-config.
      --source="project \`<dir>\`, session \`<id>\`, ts <epoch_ms>; report [[projects/agent-workflow/reports/<name>]]"
    ```
 
-   `@path` reads a value from a file, so the context and the candidates need no shell quoting; one candidate per line, numbered by the helper; `--dry-run` prints the block without writing. Never hand-roll the block: the heading shape below is what the parser reads, and a title on the id line unlisted an item on 2026-07-20.
+   `@path` reads a value from a file, so the context and the candidates need no shell quoting; one candidate per line, numbered by the helper; `--dry-run` prints the block without writing. Never hand-roll the block: the heading shape below is what the parser reads, and a title on the id line unlists the item.
 
    Before filing, read `references/clarify-filing.md`: read the source exchange and every store a candidate routes to first, then give two or three distinct candidates, "no rule / one-off" among them whenever it is live, in the block's exact shape.
 
@@ -211,7 +208,7 @@ Read all three to dedupe; write only to Program Clerk + claude-config.
    ~/.claude/skills/reflect/reflect-state.mjs --sessions=N --signals="<one line>" --report="[[projects/agent-workflow/reports/<name>]]" --watermark="<state_watermark_iso from scan.json>"
    ```
 
-   **Always pass `--watermark` from `scan.json`, never let it default to wall-clock.** The scanner filters rows by timestamp against the window start, so a watermark set past a session it skipped as live puts that session's already-written rows *before* the next window and drops them — the live-session warning gets emitted and then immediately invalidated by the state write. `state_watermark_iso` is already clamped to the earliest row of any skipped session, so passing it is the whole fix. (Filed 2026-07-28 from one host's run: advancing on wall-clock would have discarded 680 rows of a substantive session; four prior runs on this host had skipped live sessions and advanced past them regardless.) **Take it from the scan the report was written from**, not from a later validation re-run in the same session: a session that was live at the first scan can close before the second, and the second scan will then include it — but the report never reviewed it, so its rows must stay inside the next window. (2026-08-18: node-re2 `b1624cc4` was live at scan 1, closed by the P2 validation re-scan; the correct watermark was scan 1's clamp.)
+   **Always pass `--watermark` from `scan.json`, never let it default to wall-clock.** The scanner filters rows by timestamp against the window start, so a watermark set past a session it skipped as live puts that session's already-written rows *before* the next window and drops them — the live-session warning gets emitted and then immediately invalidated by the state write. `state_watermark_iso` is already clamped to the earliest row of any skipped session, so passing it is the whole fix. **Take it from the scan the report was written from**, not from a later validation re-run in the same session: a session that was live at the first scan can close before the second, and the second scan will then include it — but the report never reviewed it, so its rows must stay inside the next window.
 
    One in-process run writes both stores: the local cache
    `~/.cache/reflect/last-run.json` (the functional authority

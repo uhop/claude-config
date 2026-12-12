@@ -2,12 +2,12 @@
 # pc-lease-gate.sh — PreToolUse for Bash: block a write-shaped command into a checkout whose
 # lease another holder has, and point at the worktree and the handoff instead.
 #
-# The Program Clerk plugin owns the leases since vault-storage 7as-4a (D761): it claims the
+# The Program Clerk plugin owns the leases: it claims the
 # session's checkout at start, renews it after each tool call, releases it at the end, and gates
 # the edit tools. This hook is the fleet's one addition, kept until the question of gating shell
-# writes at all is settled (vault-storage D759): it reads the lease and never claims, renews, or
+# writes at all is settled: it reads the lease and never claims, renews, or
 # releases one, so the plugin's claim tokens stay the only ones. It keys a lease by the remote
-# alone, the repository mode, which is the setting of Eugene's account (D760); an account in
+# alone, the repository mode, which is the setting of Eugene's account; an account in
 # checkout mode would need the checkout's key here.
 #
 # FAILS OPEN, always: no settings, no curl or jq or python3, an unreachable or refusing server, a
@@ -46,7 +46,7 @@ here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 [[ $(jq -r '.tool_name // ""' <<<"$payload" 2>/dev/null) == Bash ]] || exit 0
 # Before anything else runs: a command with no write indicator costs one jq and exits. It reads
 # the text without quotes and backslashes, and a `$'...'` string always passes, so `c''p` and
-# `$'\x63p'` are read (8n).
+# `$'\x63p'` are read.
 cmd=$(jq -r '.tool_input.command // ""' <<<"$payload" 2>/dev/null)
 [[ -n "$cmd" ]] || exit 0
 [[ "$cmd" == *"\$'"* || "${cmd//[\'\"\\]/}" =~ (sed[[:space:]]+-|>|tee|cp[[:space:]]|mv[[:space:]]|rm[[:space:]]|rmdir|mkdir|touch|chmod|chown|truncate|ln[[:space:]]|rsync|install|prettier|npm[[:space:]]|pnpm[[:space:]]|yarn[[:space:]]|git[[:space:]]|--store|--out|[[:space:]]-o[[:space:]=]) ]] || exit 0

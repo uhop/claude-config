@@ -32,9 +32,9 @@ _e.g._ / _etc._, no _new_ / _currently_ in capability descriptions.
    reference changed.
 8. If the retired mirror files (`.windsurfrules` / `.cursorrules` /
    `.clinerules`) are present, **remove them** — do NOT sync or recreate them.
-   `AGENTS.md` is the single cross-tool source (mirrors retired fleet-wide
-   2026-07-04). Same for an uppercase `.github/COPILOT-INSTRUCTIONS.md`:
-   replace with a lowercase `copilot-instructions.md` pointer.
+   `AGENTS.md` is the single cross-tool source. Same for an uppercase
+   `.github/COPILOT-INSTRUCTIONS.md`: replace with a lowercase
+   `copilot-instructions.md` pointer.
 9. Update `wiki/Home.md` if the overview or structure changed (only if a wiki
    exists).
 10. Show the shortest correct import forms in any examples you touch — default

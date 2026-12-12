@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Tests for ../unchecked-claim-check.sh (Stop): each case is a closing message; the verdict is
-# whether the hook sends the agent back. The blocking cases are sentences from the 2026-11-11
-# reflect report's P1 evidence.
+# whether the hook sends the agent back. The blocking cases are sentences from real closing messages.
 #
 # Exit non-zero on any failure. No framework: the repo has none.
 
