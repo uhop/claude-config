@@ -11,6 +11,7 @@ import {
   checkResult,
   mergeResults,
   buildPieces,
+  byDate,
   homeOf,
   settleOf,
   archivePathOf,
@@ -270,5 +271,18 @@ test('shardText: each unit under its number and date, as prepare and rebase writ
       'SECTION'
     ),
     '=== SECTION 4 (2026-10-29) ===\n## X\nx\n\n=== SECTION 5 (undated) ===\n## Y\ny\n'
+  );
+});
+
+test('byDate: the undated first, then the oldest, and units in order within a day', () => {
+  const items = [
+    {n: 7, date: '2026-09-02'},
+    {n: 12, date: '2026-09-01'},
+    {n: 3, date: '2026-09-02'},
+    {n: 9, date: null}
+  ];
+  assert.deepEqual(
+    items.toSorted(byDate).map(item => item.n),
+    [9, 12, 3, 7]
   );
 });

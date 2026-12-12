@@ -39,6 +39,7 @@ import {
   CLASSES,
   archivePathOf,
   buildPieces,
+  byDate,
   mergeResults,
   shardRows,
   shardText,
@@ -318,9 +319,7 @@ const merge = () => {
   const lines = [];
   for (const [subject, items] of [...bySubject].sort((a, b) => b[1].length - a[1].length)) {
     lines.push(`\n##### ${subject} (${items.length})`);
-    for (const k of items.toSorted(
-      (a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.n - b.n
-    )) {
+    for (const k of items.toSorted(byDate)) {
       const ev =
         k.class === 'D' ? '' : ` || ${(k.evidence ?? '').replace(/\s+/g, ' ').slice(0, 160)}`;
       lines.push(`[${k.id}] §${k.n} ${k.date} ${k.class}: ${k.text}${ev}`);

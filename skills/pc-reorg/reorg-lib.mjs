@@ -210,6 +210,9 @@ export const settleOf = evidence => {
   return clip(first(ev.replace(/^Unsure (?:whether|if)\s*/, '')), 200);
 };
 
+/** The order lessons are read and written in: the oldest first, then by unit. */
+export const byDate = (a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.n - b.n;
+
 /** The source part of a kept unit's tail: `§n, date`, or a piece bullet's own citation. */
 const sourceOf = (item, sources) => {
   const original = sources?.[item.n]?.tail;
@@ -252,9 +255,7 @@ export const buildPieces = (keep, plan, {sources = null, intro = ''} = {}) => {
   if (missing.length) throw new RangeError(`items placed nowhere: ${missing.join(', ')}`);
   const texts = plan.texts ?? {};
   return plan.pieces.map(piece => {
-    const items = piece.items
-      .map(id => byId.get(id))
-      .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.n - b.n);
+    const items = piece.items.map(id => byId.get(id)).sort(byDate);
     const lines = items.map(item => {
       const parts = [sourceOf(item, sources), ...(extra.get(item.id) ?? [])];
       let tail = parts.join('; ');
