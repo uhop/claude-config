@@ -106,13 +106,20 @@ export const WITHHELD_PATTERNS = [
   /\bwhat\s+(?:is|was|are|were)\b[^?]{0,90}\?|---\s*what\b/i
 ];
 
-// One user-authored turn → which families fire. Pass 1 of the scanner reads
+// Pasted text may hold its own closing tag, so a paste ends at the one with its id.
+const PASTE = /<pasted_content id="([^"]*)">([\s\S]*?)<\/pasted_content id="\1">/g;
+
+/** What the user typed in a turn, without what they pasted into it. */
+export const ownWords = text => (text ?? '').replace(PASTE, '').trim();
+
+// One user-authored turn → which families fire, in the user's own words. Pass 1 of the scanner reads
 // these flags; the test reads them for the fixtures, so both see one function.
 // The short-turn gates read the FIRST LINE, so a short ask over a paste counts. The
 // scope-extension patterns still run over the whole text when it is short,
 // since "…too" may close a second line.
-export const classifyUserTurn = text => {
-  const head = (text ?? '').split('\n', 1)[0].trim();
+export const classifyUserTurn = turn => {
+  const text = ownWords(turn);
+  const head = text.split('\n', 1)[0].trim();
   const unlanded = UNLANDED_CORRECTION_PATTERNS.some(re => re.test(text));
   return {
     negation: NEGATION_PATTERNS.some(re => re.test(text)),
@@ -276,6 +283,10 @@ export const firstLine = (text, cap = USER_TURN_LINE_MAX) => {
   const line = (text ?? '').split('\n', 1)[0].trim();
   return line.length > cap ? line.slice(0, cap - 1) + '…' : line;
 };
+
+/** The line a turn is listed by: its own first, or the first pasted when a paste is all of it. */
+export const openingLine = (text, cap) =>
+  firstLine(ownWords(text) || (text ?? '').replace(PASTE, '$2').trim(), cap);
 
 // A note from the side agent (the built-in `cc-plugin-you-should-know` plugin,
 // see `settings.json`) that the user relayed: a prefix line, a quoted heads-up

@@ -55,21 +55,24 @@ and a short ask over a long paste keeps its line), with `correction: true` where
 fired and `adjacent: true` where the turn came one assistant reply after the previous human turn.
 Read every unmarked turn, since this pass carries proposals the regexes miss. A run of `adjacent`
 turns is the fix-the-class cluster shape; a short `first_line` over a large `chars` is a short ask
-carrying a paste, the shape most worth opening. Two more markers: `withheld: true` is an ask for
-what the report should have held: a name, a commit subject, a pick, a step's detail, or "What is
-4f?" after a bare locator. A domain question or a fresh request reads the same, so say which rule
-each one broke. A bare "Did you …?" carries no mark: it is a request to confirm, never a correction;
-`after_api_error: true` means the reply before the turn was the harness's `API Error:` row, so a run
-of such turns is an outage, not a cluster. `queued: true` marks a message typed while the agent was
-working: Claude Code stores it as an `attachment` row of type `queued_command`, not a `user` row.
-These are the turns typed while watching the work, so they carry the densest steering; read them
-first. `answer: true` is his answer to `AskUserQuestion`, which arrives as a tool result: his own
-words, free text or an option's notes, are a turn like any other, and a pick of an offered label
-lists as `[picked] <label>` with `picked: true`, unclassified, since the label is the agent's text.
-A meta row (`isMeta`: hook feedback, an image note, `/context`) is never his turn. A Stop hook's
-feedback is counted apart, in `hook_firings` (its `hook` is the bracketed tag, `bg-shells`,
-`unchecked`, `handed-command`): that list is how a gate's week is judged, so the report gives each
-gate its count and reads the firings when a decision says to.
+carrying a paste, the shape most worth opening. The cues read only the words he typed, never a
+pasted block's, so no signal comes from a paste. `pasted: true` marks a turn that is a paste and
+nothing else, listed by the first line pasted: most are logs and emails, and now and then one is his
+own text written elsewhere, so read it as his when it reads as his. Two more markers:
+`withheld: true` is an ask for what the report should have held: a name, a commit subject, a pick, a
+step's detail, or "What is 4f?" after a bare locator. A domain question or a fresh request reads the
+same, so say which rule each one broke. A bare "Did you …?" carries no mark: it is a request to
+confirm, never a correction; `after_api_error: true` means the reply before the turn was the
+harness's `API Error:` row, so a run of such turns is an outage, not a cluster. `queued: true` marks
+a message typed while the agent was working: Claude Code stores it as an `attachment` row of type
+`queued_command`, not a `user` row. These are the turns typed while watching the work, so they carry
+the densest steering; read them first. `answer: true` is his answer to `AskUserQuestion`, which
+arrives as a tool result: his own words, free text or an option's notes, are a turn like any other,
+and a pick of an offered label lists as `[picked] <label>` with `picked: true`, unclassified, since
+the label is the agent's text. A meta row (`isMeta`: hook feedback, an image note, `/context`) is
+never his turn. A Stop hook's feedback is counted apart, in `hook_firings` (its `hook` is the
+bracketed tag, `bg-shells`, `unchecked`, `handed-command`): that list is how a gate's week is
+judged, so the report gives each gate its count and reads the firings when a decision says to.
 
 **`side_notes` are the side agent's findings, relayed by Eugene.** The built-in
 `cc-plugin-you-should-know` plugin watches a session and writes a heads-up; a turn that opens "Here

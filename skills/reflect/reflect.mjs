@@ -43,6 +43,8 @@ import {
   asHumanRow,
   classifyUserTurn,
   stripSyntheticBlocks,
+  openingLine,
+  ownWords,
   errorSignature,
   promptOf,
   isSuppressed,
@@ -505,7 +507,7 @@ for (const t of transcripts) {
       session_id: t.session_id,
       entrypoint,
       rows: events.length,
-      first_turn: firstLine(first?.userText ?? '', 80)
+      first_turn: firstLine(first?.userText, 80)
     });
     continue;
   }
@@ -744,10 +746,11 @@ for (const t of transcripts) {
       session_id: t.session_id,
       ts: e.ts,
       ts_iso: iso(e.ts),
-      first_line: firstLine(
+      first_line: openingLine(
         picked ? `[picked] ${e.picks.join('; ')}` : side ? side.title : e.userText
       ),
       chars: e.userText.length,
+      ...(e.userText && !ownWords(e.userText) && {pasted: true}),
       ...(e.answer && {answer: true}),
       ...(picked && {picked: true}),
       ...(side && {side_note: true}),
@@ -787,7 +790,7 @@ for (const t of transcripts) {
     session_id: t.session_id,
     start_iso: new Date(sessionStartMs).toISOString(),
     end_iso: new Date(sessionEndMs).toISOString(),
-    first_turn: firstLine(firstHuman?.userText ?? '', 80),
+    first_turn: openingLine(firstHuman?.userText, 80),
     repo: git.repo,
     commits: git.commits.length,
     correction_driven_commits: git.correction_driven ?? 0,

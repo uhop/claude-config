@@ -13,7 +13,7 @@
 import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
-import {firstLine, isHumanUserRow, renderExchange, stripSyntheticBlocks} from './reflect-lib.mjs';
+import {isHumanUserRow, openingLine, renderExchange, stripSyntheticBlocks} from './reflect-lib.mjs';
 
 if (!import.meta.main)
   throw new Error(
@@ -99,7 +99,7 @@ const header = {
   project: dir.replace(/^-home-[^-]+-(?:Open-)?/, ''),
   session: entry.replace(/\.jsonl$/, '').slice(0, 8),
   started: started.replace(/\.\d+Z$/, 'Z'),
-  first_turn: firstLine(firstText, 120),
+  first_turn: openingLine(firstText, 120),
   at: new Date(atMs).toISOString().replace(/\.\d+Z$/, 'Z')
 };
 

@@ -21,6 +21,8 @@ import {
   isSuppressed,
   isAutomatedEntrypoint,
   firstLine,
+  openingLine,
+  ownWords,
   stripSyntheticBlocks,
   renderExchange,
   isHumanUserRow,
@@ -821,6 +823,7 @@ test('an AskUserQuestion answer in his words is his turn, a pick is listed uncla
     {line: '[picked] Release 0.20.0 now', answer: true, picked: true},
     {line: 'but tag it first', answer: true, picked: false}
   ]);
+  assert.ok(!scan.user_turns.some(u => u.pasted), 'a picked label is no paste');
 });
 
 test('an answer that names offered labels is a pick, in quotes or several at once', () => {
@@ -901,6 +904,82 @@ test('the gate-gap watcher leaves ordinary commands alone', () => {
     'AWS_REGION=x node -e "import(\'@aws-sdk/client-ssm\')"'
   ];
   assert.deepEqual(gateGaps(quiet), []);
+});
+
+const paste = (text, id = '5ef3') =>
+  `<pasted_content id="${id}">\n${text}\n</pasted_content id="${id}">`;
+
+test('a cue counts in the words the user typed, never in what they pasted', () => {
+  const page = paste("You're still signed in. Don't close this page. Why not?");
+  for (const turn of [`After entering the code I got a web page:\n${page}`, page])
+    for (const family of ['negation', 'observational', 'unlanded', 'scope_extension', 'withheld'])
+      assert.equal(fires(turn, family), false, `${family}: ${turn.slice(0, 30)}`);
+  assert.equal(fires(`You still show the old page:\n${page}`, 'unlanded'), true);
+  assert.equal(fires(`Fix the trailer too\n${paste('x'.repeat(300))}`, 'scope_extension'), true);
+  assert.equal(fires(`${page}\nDon't do that.`, 'negation'), true);
+});
+
+test('a paste ends at the tag that carries its own id', () => {
+  const nested = paste(`never mind\n${paste('never', 'aefe')}\n</pasted_content>\nnever again`);
+  assert.equal(ownWords(`What is this?\n${nested}`), 'What is this?');
+  for (const id of ['5ef3', 'c695'])
+    assert.equal(ownWords(`${paste('a')}\nand\n${paste('b', id)}`), 'and', id);
+  assert.equal(
+    ownWords('no paste, "<pasted_content" named alone'),
+    'no paste, "<pasted_content" named alone'
+  );
+});
+
+test('a turn is listed by its own first line, and a bare paste by the first line pasted', () => {
+  assert.equal(openingLine(`29 results:\n${paste('APODACA')}`), '29 results:');
+  assert.equal(
+    openingLine(paste('\nHow would the product behave?\nMore.')),
+    'How would the product behave?'
+  );
+  assert.equal(openingLine('One.\nTwo.'), 'One.');
+  assert.equal(openingLine('a'.repeat(100), 80).length, 80);
+  assert.equal(openingLine(undefined), '');
+});
+
+test('a scan lists a bare paste by its text, marked, and takes no correction from it', t => {
+  const home = mkdtempSync(path.join(tmpdir(), 'reflect-paste-'));
+  t.after(() => rmSync(home, {recursive: true, force: true}));
+  const dir = path.join(home, '.claude/projects/-x');
+  mkdirSync(dir, {recursive: true});
+  const base = Date.now() - 3600e3;
+  const log = paste("$ npm test\nyou still don't have a key");
+  const rows = [
+    ['user', log],
+    ['assistant', 'Looking.'],
+    ['user', `What is this?\n${log}`],
+    ['assistant', 'A missing key.'],
+    ['user', `You still don't see it:\n${log}`]
+  ].map(([type, text], i) => ({
+    type,
+    timestamp: new Date(base + i * 1000).toISOString(),
+    sessionId: 's',
+    cwd: home,
+    entrypoint: 'cli',
+    message: {role: type, content: [{type: 'text', text}]}
+  }));
+  const file = path.join(dir, 's.jsonl');
+  writeFileSync(file, rows.map(r => `${JSON.stringify(r)}\n`).join(''));
+  utimesSync(file, new Date(base), new Date(base));
+  const r = spawnSync('node', [new URL('reflect.mjs', import.meta.url).pathname, '--since=1d'], {
+    encoding: 'utf8',
+    env: {...process.env, HOME: home}
+  });
+  const scan = JSON.parse(r.stdout);
+  assert.deepEqual(
+    scan.user_turns.map(u => [u.first_line, u.pasted === true, u.correction === true]),
+    [
+      ['$ npm test', true, false],
+      ['What is this?', false, false],
+      ["You still don't see it:", false, true]
+    ]
+  );
+  assert.equal(scan.totals.corrections, 1);
+  assert.equal(scan.session_git[0].first_turn, '$ npm test');
 });
 
 test('a scan reports a waiting gate spelling a session wrote, and how many commands it read', t => {
