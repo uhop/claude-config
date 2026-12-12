@@ -214,8 +214,12 @@ verdict, and `/release-prep` fixes it.
   never learns about the guarantee they would most want to rely on. The tell is
   an *enumeration* standing next to a behaviour this release extended, so grep
   for the list rather than for an absolute, and ask of each: is this set still
-  complete? Run this again after the last commit: a clean first run proves
-  nothing about the docs after it.
+  complete? Such a list may never name the feature. Write down what the extended
+  behaviour now emits, counts, or stores, such as event names, counters, and
+  cache entries, and grep for those beside the feature's name: a page that says
+  which events a cache hit fires is incomplete once another path fires them.
+  Run this again after the last commit: a clean first run proves nothing about
+  the docs after it.
 - **Read every runnable snippet as someone pasting it, not as someone
   proofreading it.** Ask what the reader gets if they copy it verbatim: does it
   mount where they expect, is every identifier either defined or obviously a

@@ -60,6 +60,16 @@ overlap. The version bump, release notes, docs-currency fixes, dependency sweep,
 lockfile, and wiki index then form the **last** commit. A bump commit that also
 carries a fix hides the fix in the history.
 
+**A wiki ride-along shares `search-index.json` with the release notes**, so when
+he is not around, stage it instead of planning its paths. Before you edit the
+notes or the README, format the ride-along's page, run
+`~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir>`, and stage the page and
+the index in the wiki. Its commit is then what is staged. If the release edits
+are already in the tree, copy them out, restore those files to `HEAD`, take the
+same steps, and copy them back. Do the same for any other generated file that
+two commits share. Only one ride-along can wait staged: a second one that
+touches the same file waits for his commit.
+
 ## Step 2 — Version bump
 
 Bump `version` in `package.json` per the tier the check picked. A plugin
@@ -88,11 +98,13 @@ different audiences ([[topics/two-tier-release-notes]]):
   releases" (don't backfill detail you don't have), then trim the README entry
   to cliff-notes density. Never update only the README.
 
-Write the notes with the digest's `type_surface` and `test_assertions` open. Each
-name in `added` or `changed` goes in the wiki entry, or under a theme the entry
-states, and each entry in `test_assertions.removed` is either a behavior change
-the notes call breaking or one you can say pinned no behavior. A prep that drops
-one says so in its report, with the reason.
+Write the notes with the digest's `type_surface`, `test_assertions`, and
+`test_setup` open. Each name in `added` or `changed` goes in the wiki entry, or
+under a theme the entry states, and each entry in `test_assertions.removed` is
+either a behavior change the notes call breaking or one you can say pinned no
+behavior. Each default the check found changed is a behavior change too: the
+notes say what a caller who sets nothing gets now. A prep that drops one says so
+in its report, with the reason.
 
 Fix the docs-currency findings the check reported here too — the falsified
 absolutes and the under-reporting enumerations. They are release-blocking in
@@ -140,7 +152,8 @@ After every wiki edit **and after the formatter has run over them**, run
 `~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir>`. Order matters —
 regenerating before `prettier --write` touches a wiki page re-stales the index
 immediately, and the digest's `wiki_search_index` check will flag it on the
-re-run.
+re-run. Leave this rebuild unstaged when step 1b staged a ride-along: the staged
+index belongs to that commit, and this one to the last.
 
 ## Step 8 — Re-run the digest
 
@@ -162,10 +175,11 @@ native-addon project verifying its tag-triggered CI binary build.
 Report the digest summary, gates run, notes written, and the full list of
 uncommitted paths in every repo touched (parent + wiki submodule, wiki commit
 before the parent pointer bump), grouped in commit order: each ride-along
-(already committed under step 1b, or its own path set), then the wiki
-commit, then the parent commit that carries the bump, notes, lockfile, and
-pointer. Do **not** commit, tag, or publish — the user commits, tags, and
-publishes after their own review.
+(already committed under step 1b, its own path set, or what is staged), then
+the wiki commit, then the parent commit that carries the bump, notes, lockfile,
+and pointer. For a staged ride-along, say that its commit takes no `git add`,
+since an `add` first merges it with the release commit. Do **not** commit, tag,
+or publish — the user commits, tags, and publishes after their own review.
 
 Report CI on what is already pushed, from step 8's `checks.ci.head`. Name every
 entry in `not_green`, with its jobs. While `pending` is true, say the run is
