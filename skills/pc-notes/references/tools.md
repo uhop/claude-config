@@ -24,9 +24,6 @@ the tool's rules and the shape of its answer, so follow it and don't probe.
 | Reserve a repository or notes, or hand work over | the `lease_*` and `handoff_*` tools (`coordination.md`) |
 | Read or change a queue, or see where a project's work is tracked | the plugin's `queue` skill; `queue-items.mjs trackers <project>` |
 
-`check_edges` and `incremental_reindex` answer 404 here: this account's server is on Postgres, which
-has neither.
-
 ## What the descriptions leave out
 
 - **The next decision's number**, once `decisions.md` is a folder: `query({folder:
