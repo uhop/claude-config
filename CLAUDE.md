@@ -461,12 +461,12 @@ today's before wording its recency at resume.
   don't re-survey. DynamoDB is a welcome candidate for KV, append-only, and serverless shapes.
 - **No micro-packages for small utilities.** A helper too small for its own project goes into an
   existing library of his (`waitFor` → time-queues, `withTempDir` → dollar-shell).
-- **Dependency updates: all of them, to absolute latest, majors included.** A "bump dep X" or
-  "update the lockfile" task bumps every `dependencies` and `devDependencies` range to the latest
-  published, across majors. Then regenerate fully with
-  **`rm -rf node_modules package-lock.json && npm install`, both, always**, and run the test, lint,
-  and type-check matrix; report breakage from a major bump instead of avoiding it. Full:
-  [[topics/dep-version-freshness]].
+- **Dependency updates: all of them, majors included, to the latest version at least three days
+  old.** Our own packages and a security fix don't wait. A "bump dep X" or "update the lockfile"
+  task bumps every `dependencies` and `devDependencies` range to that version, across majors. Then
+  regenerate fully with **`rm -rf node_modules package-lock.json && npm install`, both, always**,
+  and run the test, lint, and type-check matrix; report breakage from a major bump instead of
+  avoiding it. Full: [[topics/dep-version-freshness]].
 - **Experiments, tests, and benchmarks belong to phases:** experiments while finding a shape, tests
   once it exists, benchmarks when the shape is right and the speed is not. Match the proposal to the
   phase.
