@@ -519,6 +519,31 @@ check ALLOW 'xargs echo git push'
 check ALLOW "xargs grep -l 'git push'"
 check ALLOW 'find . -name git -exec echo push \\;'
 check ALLOW "find . -name 'git push'"
+# ── a substitution inside a double-quoted string has quotes of its own (10f, 2026-12-11) ──
+check ALLOW 'echo "$(echo "|#")"; git stash push -q -- a'
+check ALLOW 'echo "$(echo "|#")"; git commit -m push'
+check ALLOW 'echo "$(echo "a # b")"; git status; echo push'
+check ALLOW 'echo "`echo "a # b"`"; git stash push -q -- a'
+check ALLOW $'x="$(cat <<\'EOF\'\nsay "a # b; git push"\nEOF\n)"; git status'
+check DENY  'echo "$(echo "|#")"; git push'
+check DENY  'echo "$(echo "a # b")" && npm publish'
+check DENY  'git -C "$(dirname "a b")" push'
+check DENY  'git -C "`dirname "a b"`" push'
+check DENY  'echo "$(git -C "a b" push)"'
+check DENY  'echo "$(echo "$(echo "a # b")")"; git push'
+check DENY  'echo "$(case "$x" in a) echo "b";; esac)"; git push'
+check DENY  'echo "$$(a "; git push; echo ")"'
+check DENY  'echo "`a`"; git push; echo "`b`"'
+# where it ends: past a comment and a backtick string, whatever they hold
+check DENY  $'git -C "$(echo # "\n)" push'
+check DENY  'git -C "$(echo `)"`)" push'
+# a heredoc in it is prose, so the rest of the command is read flat: nothing there can hide a command
+check DENY  $'x="$(cat <<\'EOF\'\nsay "a # b"\nEOF\n)" && git push'
+check DENY  $'x="$(cat <<\'EOF\'\ndon\'t\nEOF\n)" && git push && echo \'a)\''
+check DENY  $'x="$(cat <<\'EOF\'\n(\nEOF\n)" && git push && echo ")"'
+check DENY  $'x="$(cat <<\'EOF\'\n$(\'\nEOF\n)" && git push && echo " # \'a)\'"'
+# what it runs is read to the longer end, so a command its misread quotes hide is still found
+check DENY  $'echo "$(`<<\'EOF\'\n ))`echo "a # b")"; git push'
 # ── the push refusal names the local equivalent (2026-11-02, D43) ──
 jq -nc --arg c 'git -C /tmp/x push /tmp/y main' '{tool_name:"Bash", tool_input:{command:$c}}' | bash "$HOOK" 2>&1 >/dev/null | grep -q 'fetch <src> <ref>:<ref>'
 [ "${PIPESTATUS[2]}" -eq 0 ] && ((++pass)) || { ((++fail)); echo "FAIL  the push refusal must name the fetch"; }

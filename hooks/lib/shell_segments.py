@@ -18,6 +18,7 @@ default: the lease gate fails open, the commit gate denies an unknown site and
 keeps its regex verdict with the parser absent, the destructive-op gate falls
 back to its segment regex and settings.json's prefix deny.
 """
+import functools
 import itertools
 import os
 import re
@@ -79,8 +80,10 @@ def _units(text, start=0, backticks=False, comments=False):
     after), a character, or a backslash and the character it escapes outside quotes and in `"`, `$'`,
     or a backtick string, where bash's escapes of a backtick and a backslash decide its end (8y); an
     escape that ends the text ends past it. A quote is what _opens names; with backticks a
-    backtick is one, and with comments a comment is one, from its `#` to its line's end."""
-    q, i, n = None, start, len(text)
+    backtick is one, and with comments a comment is one, from its `#` to its line's end. A substitution
+    a `"` string holds is one unit of that string, whatever it quotes, up to the first that
+    _nested_end cannot read: the text past it is read flat, since its quotes may be prose's (10f)."""
+    q, i, n, flat = None, start, len(text), False
     while i < n:
         c = text[i]
         if q == '#':
@@ -93,6 +96,13 @@ def _units(text, start=0, backticks=False, comments=False):
             yield i, i + 2, q, q
             i += 2
             continue
+        if q == '"' and not flat and (c == '`' or text.startswith('$(', i) and _bare_dollar(text, i + 1)):
+            end = _nested_end(text, i)
+            if end:
+                yield i, end, q, q
+                i = end
+                continue
+            flat = True
         before = q
         if q:
             if c == q[-1]:
@@ -103,6 +113,14 @@ def _units(text, start=0, backticks=False, comments=False):
             q = _opens(text, i)
         yield i, i + 1, before, q
         i += 1
+
+
+@functools.lru_cache(maxsize=None)
+def _nested_end(text, i):
+    """Past the end of the substitution at i, whose quotes are its own; 0 when it never closes or holds a
+    heredoc, whose body is prose: an apostrophe there would carry the end past the commands after it."""
+    end = _backtick_close(text, i) if text[i] == '`' else _closing_paren(text, i + 1, exact=True)
+    return 0 if end == len(text) or '<<' in text[i:end] else end + 1
 
 
 def _outside_quotes(line, pos):
@@ -314,6 +332,9 @@ def _split(text):
                 start = (_closing_paren(text, i + 1) if unit == '$' else _backtick_close(text, i)) + 1
                 out.append(shlex.quote(text[i:start]))
                 break
+            elif before == after == '"' and j - i > 2:
+                # shlex knows no quotes within quotes: the substitution goes in escaped.
+                out.append(re.sub(r'(["\\])', r'\\\1', unit))
             elif unit != '\\\n':
                 if before is None and after == '"' and _bare_dollar(text, i):
                     out[-1:] = []
@@ -553,11 +574,12 @@ def _blank_single_quoted(text):
     return ''.join(out)
 
 
-def _closing_paren(scan, k):
+def _closing_paren(scan, k, exact=False):
     """Where the `(` at k closes, quoted text counting no parenthesis; len(scan) when it never does.
-    It walks _units (8x)."""
+    It walks _units (8x). Exact, for where a string ends, a backtick string and a comment count none
+    either; a substitution's body stays the longer reading, since text read as code is still checked (10f)."""
     depth = 0
-    for i, _, before, _ in _units(scan, k):
+    for i, _, before, _ in _units(scan, k, backticks=exact, comments=exact):
         if before is None and scan[i] in '()':
             depth += 1 if scan[i] == '(' else -1
             if not depth:

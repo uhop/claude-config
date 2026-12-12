@@ -182,6 +182,15 @@ check ALLOW "x=\$(echo hi) $V -m x" "$MARKED"
 check ALLOW "cd \$(mktemp -d) && git init -q && $V -m x"
 check DENY  "cd \$(mktemp -d) && git init -q && cd $PLAIN && $V -m x" "$MARKED"
 check DENY  "cd \$(mktemp -d) && $V -m x"
+# a substitution inside a double-quoted string has quotes of its own (10f, 2026-12-11)
+check ALLOW 'echo "$(echo "|#")"; git log --grep commit'
+check DENY  "echo \"\$(echo \"a # b\")\"; $V -m x"
+check ALLOW "echo \"\$(echo \"a # b\")\"; $V -m x" "$MARKED"
+check DENY  "git -C \"\$(dirname \"a b\")\" commit -m x" "$MARKED"
+check DENY  "echo \"\$(echo \"a # b\")\"; cd $PLAIN && $V -m x" "$MARKED"
+check DENY  "echo \"\$(echo \${x#(} )\"; cd $PLAIN && $V -m x" "$MARKED"                # one that seems never to close is read flat
+check ALLOW $'git commit -m "$(cat <<\'EOF\'\nsay "a # b", don\'t\nEOF\n)"' "$MARKED"
+check DENY  $'echo "$(cat <<\'EOF\'\ndon\'t\nEOF\n)" && cd '"$PLAIN"$' && '"$V"$' -m x && echo \'a)\'' "$MARKED"
 # ── the opt-in marker ──
 check ALLOW "$V -m x" "$MARKED"
 check ALLOW "cd sub && $V -m x" "$MARKED"

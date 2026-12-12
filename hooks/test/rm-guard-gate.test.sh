@@ -38,6 +38,12 @@ check DENY $'bash <<\'EOF\'\nrm -rf $W/x\nEOF'
 check DENY 'printf "%s\n" a | xargs rm -f $W/z'
 check DENY 'sudo rm -rf $TMPDIR/x'
 
+# a substitution inside a double-quoted string has quotes of its own, so it hides nothing after it (10f)
+check DENY 'echo "$(echo "a # b")"; rm -rf "$W"/x'
+check DENY 'echo "`echo "a # b"`"; rm -rf "$W"/x'
+check DENY 'echo "$(echo "a # b"; rm -rf "$W"/x)"'
+check ALLOW 'echo "$(echo "a # b; rm -rf $W/x")"'
+
 check ALLOW 'rm -f "${L:?}"/*.log'
 check ALLOW 'rm -rf "${W:?}/$d/node_modules"'
 check ALLOW 'rm -rf "$WORK"'
