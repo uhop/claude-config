@@ -871,8 +871,8 @@ whether those reasons still hold; mark each historical claim checked or recalled
   [[topics/prettier-rewrites-fenced-code-examples]].
 - **A wiki page edit rebuilds the wiki's search index, like a code edit runs the tests.** When a
   wiki carries `search-index.json`, after the last page edit of a burst and after any formatter, run
-  `npx -y wiki-search-index@latest --wiki . --repo OWNER/REPO` from the wiki directory and leave the
-  rebuilt index for his commit. Always `@latest`, never a bare `npx wiki-search-index`.
+  `~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir>` and leave the rebuilt index for his commit.
+  Never run the builder directly for a rebuild: it drops the project files the index includes.
 - **Read-the-tool before Edit.** `Edit` and `Write` require a Read by the Read tool in this
   conversation; a Bash view does not count. Read the file (a narrow range suffices) before editing
   it.
