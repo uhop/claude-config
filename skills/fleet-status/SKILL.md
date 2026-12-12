@@ -262,11 +262,10 @@ you write the body:
   `GitHub: <repo> — code scanning alerts open`, and `GitHub: <repo> — CI <workflow> failing`; the
   collected snapshot carries counts only, so the manifest directory comes from the alert list you
   read for the pre-review. Keep every title stable across runs.
-- **Which events earn an item:** a new issue, PR, or discussion by a person; a comment by someone
-  other than Eugene; reactions on an open item; any advisory event; a CI run that stopped
-  succeeding; an alert count that rose. Counters (stars, forks, watchers, dependents) and bot
-  traffic go to the digest and the resume output only — that boundary is a proposal, trim it with
-  Eugene.
+- **Which events earn an item:** the ones that may need an action: a new issue, PR, or discussion by
+  a person; a comment by someone other than Eugene; reactions on an open item; any advisory event; a
+  CI run that stopped succeeding; an alert count that rose. Counters (stars, forks, watchers,
+  dependents) and bot traffic are informational, and go to the digest and the resume output only.
 - **A resume files one line, never a pre-review**: the event line, its URL, and `Last seen:`, for a
   thread no open item mirrors; a thread an item already mirrors is listed and the item left alone,
   since `file` replaces the item's prose. Reading the thread and writing the pre-review belong to
