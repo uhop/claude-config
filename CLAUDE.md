@@ -917,8 +917,9 @@ whether those reasons still hold; mark each historical claim checked or recalled
   Full: [[topics/cpu-load-on-a-shared-fleet-machine]].
 - **The advisor is consulted once in a session, before building something hard to undo.** Each
   consult reads the whole conversation again at full price, so ask while it's short. Consult again
-  only when two attempts at a failure didn't fix it. Never consult it for a sweep, a wrap, a traffic
-  read, a queue or `/clarify` pass, or a question.
+  only when two attempts at a failure didn't fix it. A sub-agent never consults it: the session that
+  started it checks its report. Never consult it for a sweep, a wrap, a traffic read, a queue or
+  `/clarify` pass, or a question.
 - **Classifier outage ≠ command failure.** "_\<model\> is temporarily unavailable, so auto mode
   cannot determine the safety of …_" means the safety classifier is down. After ~2 spaced retries,
   switch to work that doesn't need it (reads, searches, analysis), batch the blocked mutations, tell
