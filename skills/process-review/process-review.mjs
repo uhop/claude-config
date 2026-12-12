@@ -3,11 +3,12 @@
 // process signals: work that landed in a shape suggesting the process, not the
 // code, was the problem.
 //
-// Three detectors, all structural:
-//   split_change   same change landing in sibling files far apart in time
-//   churn          a line added, removed, and re-added across separate commits
-//   burst          many small commits to one file in a short window
-//                  (+ a release-cadence sub-signal for clustered version bumps)
+// The detectors, all structural:
+//   splitChange     same change landing in sibling files far apart in time
+//   releaseCluster  releases of one package close together
+//   burst           many small commits to one file in a short window
+//   churn           a line added, removed, and re-added across separate commits
+//   assertionEdit   an existing assertion removed or rewritten
 //
 // Report-only by design: git shows what landed, never what was discussed, so a
 // finding is a candidate for judgment — the agent dedupes and routes downstream
@@ -189,8 +190,8 @@ const detectSplitChange = commits => {
     let g = groups.get(gk);
     if (!g) {
       g = {
-        gap_days: days(gap),
-        shared_lines: shared,
+        gapDays: days(gap),
+        sharedLines: shared,
         overlap: Math.round(jaccard * 100),
         earlier: {sha: first.sha, date: iso(first.ts), subject: first.subj, paths: new Set()},
         later: {sha: second.sha, date: iso(second.ts), subject: second.subj, paths: new Set()},
@@ -200,7 +201,7 @@ const detectSplitChange = commits => {
     }
     g.earlier.paths.add(first.path);
     g.later.paths.add(second.path);
-    if (shared > g.shared_lines) g.shared_lines = shared;
+    if (shared > g.sharedLines) g.sharedLines = shared;
     const pct = Math.round(jaccard * 100);
     if (pct > g.overlap) g.overlap = pct;
   }
@@ -210,7 +211,7 @@ const detectSplitChange = commits => {
     earlier: {...g.earlier, paths: [...g.earlier.paths]},
     later: {...g.later, paths: [...g.later.paths]}
   }));
-  return out.sort((x, y) => y.gap_days - x.gap_days || y.shared_lines - x.shared_lines);
+  return out.sort((x, y) => y.gapDays - x.gapDays || y.sharedLines - x.sharedLines);
 };
 
 // A line added, later removed, later re-added — in *separate* commits.
@@ -247,11 +248,11 @@ const detectChurn = commits => {
       path,
       line: line.slice(0, 160),
       flips: evs.length,
-      span_days: days(evs[evs.length - 1].ts - evs[0].ts),
+      spanDays: days(evs[evs.length - 1].ts - evs[0].ts),
       events: evs.map(e => ({date: iso(e.ts), op: e.op, sha: e.sha, subject: e.subj}))
     });
   }
-  return out.sort((a, b) => b.flips - a.flips || b.span_days - a.span_days);
+  return out.sort((a, b) => b.flips - a.flips || b.spanDays - a.spanDays);
 };
 
 // Many small touches of one file inside a short window.
@@ -291,8 +292,8 @@ const detectBursts = (commits, windowDays = 3, minTouches = 4, maxAvgChurn = 40)
       out.push({
         path,
         touches: n,
-        span_days: days(evs[j].ts - evs[i].ts),
-        total_lines: churn,
+        spanDays: days(evs[j].ts - evs[i].ts),
+        totalLines: churn,
         commits: evs.slice(i, j + 1).map(e => ({date: iso(e.ts), sha: e.sha, subject: e.subj}))
       });
       break;
@@ -302,7 +303,7 @@ const detectBursts = (commits, windowDays = 3, minTouches = 4, maxAvgChurn = 40)
 };
 
 // Releases of one package clustered in time — the release-cadence smell. The
-// releases come from git-correlate.mjs, the same sources as /reflect's.
+// releases come from git-correlate.mjs.
 const detectReleaseClusters = (commits, windowDays = 3) => {
   const stamps = commits.map(c => c.ts);
   const found = releasesInWindow(repo, Math.min(...stamps) * 1000, Math.max(...stamps) * 1000);
@@ -328,7 +329,7 @@ const detectReleaseClusters = (commits, windowDays = 3) => {
       if (j === i) continue;
       out.push({
         count: j - i + 1,
-        span_days: days(group[j].ts - group[i].ts),
+        spanDays: days(group[j].ts - group[i].ts),
         releases: group.slice(i, j + 1).map(r => ({
           date: iso(r.ts),
           package: r.package,
@@ -346,7 +347,7 @@ const detectReleaseClusters = (commits, windowDays = 3) => {
 
 // -------------------------------------------------------------------- main
 
-// `assertion_edit`: an existing assertion removed or rewritten, the shape of a test weakened to pass.
+// `assertionEdit`: an existing assertion removed or rewritten, the shape of a test weakened to pass.
 const detectAssertionEdits = commits => {
   const out = [];
   for (const c of commits) {
@@ -354,15 +355,15 @@ const detectAssertionEdits = commits => {
     if (rewritten.length === 0) continue;
     const sourceFiles = [...c.files.keys()].filter(isSource);
     out.push({
-      with_source: sourceFiles.length > 0,
-      removed_count: rewritten.length,
-      added_count: added,
+      withSource: sourceFiles.length > 0,
+      removedCount: rewritten.length,
+      addedCount: added,
       removed: rewritten.slice(0, 20),
-      source_files: sourceFiles.slice(0, 20),
+      sourceFiles: sourceFiles.slice(0, 20),
       commits: [{sha: c.short, date: iso(c.ts), subject: c.subj}]
     });
   }
-  return out.sort((a, b) => b.with_source - a.with_source || b.removed_count - a.removed_count);
+  return out.sort((a, b) => b.withSource - a.withSource || b.removedCount - a.removedCount);
 };
 
 const commits = parseLog();
@@ -372,11 +373,11 @@ if (!commits.length) {
 }
 
 const findings = {
-  split_change: detectSplitChange(commits),
+  splitChange: detectSplitChange(commits),
   churn: detectChurn(commits),
   burst: detectBursts(commits),
-  release_cluster: detectReleaseClusters(commits),
-  assertion_edit: detectAssertionEdits(commits)
+  releaseCluster: detectReleaseClusters(commits),
+  assertionEdit: detectAssertionEdits(commits)
 };
 
 // Optional transcript enrichment: name the session and the turn that drove each
@@ -406,7 +407,7 @@ if (withTranscripts) {
         })
     );
   Object.values(findings).forEach(annotate);
-  transcriptCoverage = {sessions: sessions.length, commits_seen: seen, commits_matched: hit};
+  transcriptCoverage = {sessions: sessions.length, commitsSeen: seen, commitsMatched: hit};
 }
 
 const report = {
@@ -424,7 +425,7 @@ const report = {
   truncated: Object.fromEntries(
     Object.entries(findings).map(([k, v]) => [k, Math.max(0, v.length - top)])
   ),
-  transcript_coverage: transcriptCoverage
+  transcriptCoverage
 };
 
 const json = JSON.stringify(report, null, 2);
@@ -444,17 +445,17 @@ const w = console.log;
 w(`process-review — ${report.name} @ ${report.head}`);
 w(`  window: ${report.window.commits} commits, ${report.window.from} .. ${report.window.to}`);
 w(
-  `  findings: ${report.totals.split_change} split-change, ${report.totals.churn} churn, ${report.totals.burst} burst, ${report.totals.release_cluster} release-cluster, ${report.totals.assertion_edit} assertion-edit`
+  `  findings: ${report.totals.splitChange} split-change, ${report.totals.churn} churn, ${report.totals.burst} burst, ${report.totals.releaseCluster} release-cluster, ${report.totals.assertionEdit} assertion-edit`
 );
 if (transcriptCoverage)
   w(
-    `  transcripts: ${transcriptCoverage.sessions} sessions, ${transcriptCoverage.commits_matched}/${transcriptCoverage.commits_seen} finding-commits attributed`
+    `  transcripts: ${transcriptCoverage.sessions} sessions, ${transcriptCoverage.commitsMatched}/${transcriptCoverage.commitsSeen} finding-commits attributed`
   );
 
-if (report.findings.split_change.length) {
+if (report.findings.splitChange.length) {
   w('\n=== SPLIT CHANGE — same change reached sibling files late ===');
-  for (const f of report.findings.split_change) {
-    w(`\n  gap ${f.gap_days}d · ${f.overlap}% overlap · ${f.shared_lines} shared lines`);
+  for (const f of report.findings.splitChange) {
+    w(`\n  gap ${f.gapDays}d · ${f.overlap}% overlap · ${f.sharedLines} shared lines`);
     w(`    ${f.earlier.date}  ${f.earlier.sha}  "${f.earlier.subject}"`);
     for (const p of f.earlier.paths) w(`        ${p}`);
     w(`    ${f.later.date}  ${f.later.sha}  "${f.later.subject}"`);
@@ -463,11 +464,11 @@ if (report.findings.split_change.length) {
   }
 }
 
-if (report.findings.release_cluster.length) {
+if (report.findings.releaseCluster.length) {
   w('\n=== RELEASE CLUSTER — releases of one package close together ===');
-  for (const f of report.findings.release_cluster) {
+  for (const f of report.findings.releaseCluster) {
     w(
-      `\n  ${f.count} releases${f.releases[0].package ? ` of ${f.releases[0].package}` : ''} in ${f.span_days}d`
+      `\n  ${f.count} releases${f.releases[0].package ? ` of ${f.releases[0].package}` : ''} in ${f.spanDays}d`
     );
     for (const r of f.releases) {
       const what = r.version ? `${r.version}  tag ${r.tag ?? 'MISSING'}` : r.subject;
@@ -480,7 +481,7 @@ if (report.findings.release_cluster.length) {
 if (report.findings.burst.length) {
   w('\n=== BURST — many small commits to one file ===');
   for (const f of report.findings.burst) {
-    w(`\n  ${f.touches} touches / ${f.span_days}d · ${f.total_lines} lines · ${f.path}`);
+    w(`\n  ${f.touches} touches / ${f.spanDays}d · ${f.totalLines} lines · ${f.path}`);
     for (const c of f.commits.slice(0, 5)) w(`    ${c.date}  ${c.sha}  ${c.subject.slice(0, 60)}`);
   }
 }
@@ -488,20 +489,20 @@ if (report.findings.burst.length) {
 if (report.findings.churn.length) {
   w('\n=== CHURN — line added, removed, re-added ===');
   for (const f of report.findings.churn) {
-    w(`\n  ${f.flips} events / ${f.span_days}d · ${f.path}`);
+    w(`\n  ${f.flips} events / ${f.spanDays}d · ${f.path}`);
     w(`    | ${f.line.slice(0, 96)}`);
     for (const e of f.events.slice(0, 5))
       w(`    ${e.date} ${e.op} ${e.sha}  ${e.subject.slice(0, 52)}`);
   }
 }
 
-if (report.findings.assertion_edit.length) {
+if (report.findings.assertionEdit.length) {
   w('\n=== ASSERTION EDIT — an existing assertion removed or rewritten ===');
-  for (const f of report.findings.assertion_edit) {
+  for (const f of report.findings.assertionEdit) {
     const c = f.commits[0];
     w(`\n  ${c.date}  ${c.sha}  "${c.subject.slice(0, 70)}"`);
     w(
-      `    ${f.removed_count} removed or rewritten, ${f.added_count} added, ${f.with_source ? `${f.source_files.length} source file(s) beside them` : 'no source changed'}`
+      `    ${f.removedCount} removed or rewritten, ${f.addedCount} added, ${f.withSource ? `${f.sourceFiles.length} source file(s) beside them` : 'no source changed'}`
     );
     if (c.driver) w(`    driven by: ${c.driver}  (session ${c.session})`);
     for (const line of f.removed.slice(0, 5)) w(`    | ${line.file}: ${line.text.slice(0, 80)}`);

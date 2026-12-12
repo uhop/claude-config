@@ -1,6 +1,8 @@
 ---
 name: transcript-profile
 description: Profile agent tool-call patterns by parsing Claude Code session transcripts under `~/.claude/projects/`. Reports per-tool call counts, total wall-time, p50/p95/avg latencies from issue, each call's own cost (the gap from the previous result in its message), and result bytes (what each tool puts into context). Also splits each session into the agent working and the session waiting on the user, with each wait labeled by the kind of stop, and with `--sequences` finds repeated tool-call sequences and the values one call passes to the next. Use when the user asks "what are we doing most often", "what's the slowest tool", "which tool fills the context", "where should we optimize", or invokes /transcript-profile. Source data is the JSONL session logs Claude Code writes locally; no external service.
+license: BSD-3-Clause
+compatibility: Node.js 22 or later, and Claude Code's transcripts under ~/.claude/projects.
 user_invocable: true
 ---
 
@@ -18,21 +20,21 @@ Walks every `~/.claude/projects/*/*.jsonl` session transcript, pairs each `tool_
 /transcript-profile --include-sidechain  # include sub-agent (Task) transcripts
 /transcript-profile --json            # JSON output instead of markdown
 /transcript-profile --sequences       # repeated call sequences, and values passed between calls
-/transcript-profile --sequences --tools mcp__plugin_program-clerk_program-clerk__   # one tool family, by name prefix
+/transcript-profile --sequences --tools mcp__github__   # one tool family, by name prefix
 /transcript-profile --root DIR        # transcripts root (default ~/.claude/projects)
 ```
 
-Combinable. `--days 7 --project vault-storage --top 10` is a common shape for "what did vault-storage work look like this week."
+Combinable. `--days 7 --project my-app --top 10` answers "what did work on my-app look like this week."
 
 ## Procedure
 
 1. **Run the script** verbatim with the user's args:
 
    ```bash
-   node ~/.claude/skills/transcript-profile/profile.mjs $ARGUMENTS
+   node "${CLAUDE_SKILL_DIR}/profile.mjs" $ARGUMENTS
    ```
 
-   Output is markdown by default. The script handles arg parsing internally; pass `$ARGUMENTS` through.
+   Where `${CLAUDE_SKILL_DIR}` or `$ARGUMENTS` still shows as written, put the folder that holds this file and the user's arguments in its place. Output is markdown by default, and the script parses the arguments itself.
 
 2. **Highlight what stands out** in 2–4 bullets after the table:
 
@@ -75,7 +77,7 @@ The labels read the wording, so a question asked earlier in a stop reads as `rep
 - **Sequences:** runs of 2, 3, and 4 consecutive calls in the family, a repeat of one call collapsed.
 - **Values:** a string of 8 or more characters in a call's input, found in one of the previous 12 results and absent from that call's own input. A step outside the family gets `Through`, the family's call before it, so a `sed` over a downloaded note is credited to the read. A string match bounds causation from above, so read the calls before believing a row.
 
-`--tools` matches a name prefix, so a call that reaches the family through `Bash` counts only as `Bash` and appears only under `From`. For Program Clerk work that is a real share: count `pc-curl` commands with the scripts in the note `queries/2026-10-25-vault-operation-sequences`.
+`--tools` matches a name prefix, so a call that reaches the family through `Bash` counts only as `Bash` and appears only under `From`.
 
 ## When the report is useful
 
@@ -87,7 +89,7 @@ The labels read the wording, so a question asked earlier in a stop reads as `rep
 
 ## Tests
 
-`node --test ~/Open/claude-config/skills/transcript-profile/` runs `profile.test.mjs`: it builds a transcript tree in a temp dir and drives the script through `--root`, pinning the byte and latency arithmetic, the own cost and batched count on a three-call message, the sub-agent walk, the `--days` / `--project` filters, and the markdown table.
+`node --test *.test.mjs` in this folder builds a transcript tree in a temp dir and drives the script through `--root`, pinning the byte and latency arithmetic, the own cost and batched count on a three-call message, the sub-agent walk, the `--days` / `--project` filters, and the markdown table.
 
 ## When it's NOT the right tool
 

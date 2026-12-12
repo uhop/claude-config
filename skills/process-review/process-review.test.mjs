@@ -29,7 +29,7 @@ const edits = () => {
     encoding: 'utf8',
     maxBuffer: 2 ** 28
   });
-  return JSON.parse(run.stdout).findings.assertion_edit;
+  return JSON.parse(run.stdout).findings.assertionEdit;
 };
 const edit = subject => edits().find(f => f.commits[0].subject === subject);
 
@@ -79,17 +79,17 @@ after(() => rmSync(repo, {recursive: true, force: true}));
 
 test('an assertion rewritten beside a source change is an edit, with its counts', () => {
   const found = edit('Weakened with the source.');
-  assert.equal(found.with_source, true);
-  assert.equal(found.removed_count, 1);
-  assert.equal(found.added_count, 1);
+  assert.equal(found.withSource, true);
+  assert.equal(found.removedCount, 1);
+  assert.equal(found.addedCount, 1);
   assert.deepEqual(found.removed, [{file: 'tests/a.test.js', text: 't.equal(run(), 1);'}]);
-  assert.deepEqual(found.source_files, ['src/a.js']);
+  assert.deepEqual(found.sourceFiles, ['src/a.js']);
 });
 
 test('an assertion rewritten alone is an edit, marked as having no source', () => {
   const found = edit('Rewrote with no source.');
-  assert.equal(found.with_source, false);
-  assert.deepEqual(found.source_files, []);
+  assert.equal(found.withSource, false);
+  assert.deepEqual(found.sourceFiles, []);
 });
 
 test('a commit that changes no existing assertion is no edit', () => {
@@ -103,9 +103,9 @@ test('an assertion that only moved or was reindented is no edit', () => {
 
 test('a deleted test file counts against that file', () => {
   const found = edit('Removed the test file.');
-  assert.equal(found.with_source, true);
-  assert.equal(found.removed_count, 2);
-  assert.equal(found.added_count, 0);
+  assert.equal(found.withSource, true);
+  assert.equal(found.removedCount, 2);
+  assert.equal(found.addedCount, 0);
   assert.ok(found.removed.every(line => line.file === 'tests/a.test.js'));
 });
 
@@ -114,13 +114,26 @@ test('a report past a pipe’s buffer arrives whole', () => {
   commit('Added another test.');
   write('tests/b.test.js', SUITE.replace('t.equal(run(), 1);', 't.ok(run());'));
   commit('x'.repeat(70_000));
-  assert.equal(edits().find(f => f.commits[0].subject.startsWith('xxx')).removed_count, 1);
+  assert.equal(edits().find(f => f.commits[0].subject.startsWith('xxx')).removedCount, 1);
 });
 
 test('a commit with a source change sorts ahead of one with none', () => {
-  const sources = edits().map(f => f.with_source);
+  const sources = edits().map(f => f.withSource);
   assert.deepEqual(
     sources,
     [...sources].sort((a, b) => b - a)
   );
+});
+
+const snakeKeys = value =>
+  value && typeof value === 'object'
+    ? Object.entries(value).flatMap(([key, inner]) => [
+        ...(/^[a-z]+_/.test(key) ? [key] : []),
+        ...snakeKeys(inner)
+      ])
+    : [];
+
+test('the JSON names its keys and its finding kinds in camelCase', () => {
+  const run = spawnSync('node', [SCRIPT, repo, '--json', '--with-transcripts'], {encoding: 'utf8'});
+  assert.deepEqual(snakeKeys(JSON.parse(run.stdout)), []);
 });

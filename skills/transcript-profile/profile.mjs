@@ -88,7 +88,7 @@ for (const projectDir of projectDirs) {
 
 // Pair tool_use → tool_result by id. tool_use timestamps come from the
 // assistant message line; tool_result timestamps from the user message line.
-const stats = new Map(); // tool_name → {count, latencies[], owns[], batched, sizes[], bytes, unmatched}
+const stats = new Map(); // toolName → {count, latencies[], owns[], batched, sizes[], bytes, unmatched}
 const ensure = name => {
   let s = stats.get(name);
   if (!s) {
@@ -121,7 +121,7 @@ const sequences = newSequences(TOOLS);
 for (const {path: fp, project, sidechain} of transcriptFiles) {
   const content = readFileSync(fp, 'utf8');
   const parsed = [];
-  // toolUseId → {name, t_start, msg}
+  // toolUseId → {name, tStart, msg}
   const pending = new Map();
   // One assistant message can issue several tool calls, which run in turn: a
   // call's own cost is the gap from the previous result in its message.
@@ -149,7 +149,7 @@ for (const {path: fp, project, sidechain} of transcriptFiles) {
       for (const block of row.message.content) {
         if (block.type === 'tool_use' && block.id && block.name) {
           const msg = row.message.id ?? row.requestId ?? row.uuid ?? block.id;
-          pending.set(block.id, {name: block.name, t_start: ts, msg});
+          pending.set(block.id, {name: block.name, tStart: ts, msg});
           callsInMsg.set(msg, (callsInMsg.get(msg) ?? 0) + 1);
           totalUseEvents++;
           sessionTouched = true;
@@ -165,10 +165,10 @@ for (const {path: fp, project, sidechain} of transcriptFiles) {
           if (entry) {
             const s = ensure(entry.name);
             s.count++;
-            if (entry.t_start != null && ts != null) {
-              s.latencies.push(ts - entry.t_start);
+            if (entry.tStart != null && ts != null) {
+              s.latencies.push(ts - entry.tStart);
               const prev = lastResult.get(entry.msg);
-              s.owns.push(ts - (prev == null ? entry.t_start : Math.max(prev, entry.t_start)));
+              s.owns.push(ts - (prev == null ? entry.tStart : Math.max(prev, entry.tStart)));
               lastResult.set(entry.msg, ts);
             }
             matched.push({name: entry.name, msg: entry.msg});
@@ -200,7 +200,7 @@ for (const {path: fp, project, sidechain} of transcriptFiles) {
     addFile(sequences, fp, callsOf(parsed, {includeSidechain: INCLUDE_SIDECHAIN}));
   }
   const split = sidechain ? null : waitsOf(parsed);
-  if (split?.span_ms) {
+  if (split?.spanMs) {
     sessionWaits.push({project, session: basename(fp, '.jsonl').slice(0, 8), ...split});
   }
 }
@@ -235,37 +235,37 @@ for (const [name, s] of stats) {
     name,
     count: s.count,
     unmatched: s.unmatched,
-    total_ms: total,
-    p50_ms: pct(sorted, 50),
-    p95_ms: pct(sorted, 95),
-    avg_ms: s.latencies.length === 0 ? null : Math.round(total / s.latencies.length),
-    own_p50_ms: pct(owns, 50),
-    own_p95_ms: pct(owns, 95),
-    own_avg_ms:
+    totalMs: total,
+    p50Ms: pct(sorted, 50),
+    p95Ms: pct(sorted, 95),
+    avgMs: s.latencies.length === 0 ? null : Math.round(total / s.latencies.length),
+    ownP50Ms: pct(owns, 50),
+    ownP95Ms: pct(owns, 95),
+    ownAvgMs:
       owns.length === 0 ? null : Math.round(owns.reduce((sum, x) => sum + x, 0) / owns.length),
     batched: s.batched,
     bytes: s.bytes,
-    p50_bytes: pct(sizes, 50),
-    p95_bytes: pct(sizes, 95),
-    avg_bytes: s.count === 0 ? null : Math.round(s.bytes / s.count)
+    p50Bytes: pct(sizes, 50),
+    p95Bytes: pct(sizes, 95),
+    avgBytes: s.count === 0 ? null : Math.round(s.bytes / s.count)
   });
 }
 
 const waits = summarize(sessionWaits);
-const grandTotal = rows.reduce((sum, r) => sum + r.total_ms, 0);
+const grandTotal = rows.reduce((sum, r) => sum + r.totalMs, 0);
 const grandCount = rows.reduce((sum, r) => sum + r.count, 0);
 
 if (AS_JSON) {
   console.log(
     JSON.stringify(
       {
-        sessions_analyzed: sessionsAnalyzed,
-        subagent_transcripts: subagentsAnalyzed,
-        total_use_events: totalUseEvents,
-        total_result_events: totalResultEvents,
-        total_calls: grandCount,
-        total_wall_time_ms: grandTotal,
-        total_result_bytes: totalResultBytes,
+        sessionsAnalyzed: sessionsAnalyzed,
+        subagentTranscripts: subagentsAnalyzed,
+        totalUseEvents: totalUseEvents,
+        totalResultEvents: totalResultEvents,
+        totalCalls: grandCount,
+        totalWallTimeMs: grandTotal,
+        totalResultBytes: totalResultBytes,
         rows,
         waits,
         ...(SEQUENCES && {sequences: reportOf(sequences, TOP)})
@@ -305,7 +305,7 @@ if (AS_JSON) {
     );
   }
 } else {
-  const sortedByTotal = [...rows].sort((a, b) => b.total_ms - a.total_ms);
+  const sortedByTotal = [...rows].sort((a, b) => b.totalMs - a.totalMs);
   const sortedByCount = [...rows].sort((a, b) => b.count - a.count);
   const sortedByBytes = [...rows].sort((a, b) => b.bytes - a.bytes);
 
@@ -332,7 +332,7 @@ if (AS_JSON) {
     for (const r of list.slice(0, TOP)) {
       const batched = r.count === 0 ? '—' : `${Math.round((100 * r.batched) / r.count)}%`;
       console.log(
-        `| ${r.name} | ${r.count}${r.unmatched > 0 ? ` (+${r.unmatched} pending)` : ''} | ${batched} | ${fmt(r.total_ms)} | ${fmt(r.p50_ms)} | ${fmt(r.p95_ms)} | ${fmt(r.avg_ms)} | ${fmt(r.own_p50_ms)} | ${fmt(r.own_p95_ms)} |`
+        `| ${r.name} | ${r.count}${r.unmatched > 0 ? ` (+${r.unmatched} pending)` : ''} | ${batched} | ${fmt(r.totalMs)} | ${fmt(r.p50Ms)} | ${fmt(r.p95Ms)} | ${fmt(r.avgMs)} | ${fmt(r.ownP50Ms)} | ${fmt(r.ownP95Ms)} |`
       );
     }
   };
@@ -353,19 +353,18 @@ if (AS_JSON) {
     const share =
       totalResultBytes === 0 ? '—' : `${((100 * r.bytes) / totalResultBytes).toFixed(1)}%`;
     console.log(
-      `| ${r.name} | ${r.count} | ${fmtBytes(r.bytes)} | ${share} | ${fmtBytes(r.avg_bytes)} | ${fmtBytes(r.p50_bytes)} | ${fmtBytes(r.p95_bytes)} |`
+      `| ${r.name} | ${r.count} | ${fmtBytes(r.bytes)} | ${share} | ${fmtBytes(r.avgBytes)} | ${fmtBytes(r.p50Bytes)} | ${fmtBytes(r.p95Bytes)} |`
     );
   }
 
   const hours = ms => (ms >= 3_600_000 ? `${(ms / 3_600_000).toFixed(1)}h` : fmt(ms));
-  const share =
-    waits.span_ms === 0 ? '—' : `${Math.round((100 * waits.waiting_ms) / waits.span_ms)}%`;
+  const share = waits.spanMs === 0 ? '—' : `${Math.round((100 * waits.waitingMs) / waits.spanMs)}%`;
   const threshold = `${SHORT_WAIT_MS / 60_000} min`;
   console.log();
   console.log('## Working and waiting');
   console.log();
   console.log(
-    `${waits.sessions} sessions over ${hours(waits.span_ms)}: ${hours(waits.working_ms)} working, ${hours(waits.waiting_ms)} waiting on the user (${share}).`
+    `${waits.sessions} sessions over ${hours(waits.spanMs)}: ${hours(waits.workingMs)} working, ${hours(waits.waitingMs)} waiting on the user (${share}).`
   );
   console.log(
     `${waits.short.count} waits under ${threshold}, ${hours(waits.short.ms)}; ${waits.long.count} longer, ${hours(waits.long.ms)}, often work in another session.`
@@ -376,7 +375,7 @@ if (AS_JSON) {
   const byTime = Object.entries(waits.labels).sort((a, b) => b[1].ms - a[1].ms);
   for (const [label, l] of byTime) {
     console.log(
-      `| ${label} | ${l.count} | ${hours(l.ms)} | ${hours(l.median_ms)} | ${l.short_count} | ${hours(l.short_ms)} |`
+      `| ${label} | ${l.count} | ${hours(l.ms)} | ${hours(l.medianMs)} | ${l.shortCount} | ${hours(l.shortMs)} |`
     );
   }
   console.log();
@@ -384,10 +383,10 @@ if (AS_JSON) {
   console.log();
   console.log('| Session | Project | Span | Working | Waiting | Waits |');
   console.log('| ------- | ------- | ---- | ------- | ------- | ----- |');
-  const byWaiting = [...waits.by_session].sort((a, b) => b.waiting_ms - a.waiting_ms);
+  const byWaiting = [...waits.bySession].sort((a, b) => b.waitingMs - a.waitingMs);
   for (const s of byWaiting.slice(0, TOP)) {
     console.log(
-      `| ${s.session} | ${s.project} | ${hours(s.span_ms)} | ${hours(s.working_ms)} | ${hours(s.waiting_ms)} | ${s.waits} |`
+      `| ${s.session} | ${s.project} | ${hours(s.spanMs)} | ${hours(s.workingMs)} | ${hours(s.waitingMs)} | ${s.waits} |`
     );
   }
 }

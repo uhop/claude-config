@@ -82,7 +82,7 @@ export const waitsOf = rows => {
   }
   const spanMs = first === null ? 0 : last - first;
   const waitingMs = waits.reduce((sum, wait) => sum + wait.ms, 0);
-  return {span_ms: spanMs, working_ms: spanMs - waitingMs, waiting_ms: waitingMs, waits};
+  return {spanMs: spanMs, workingMs: spanMs - waitingMs, waitingMs: waitingMs, waits};
 };
 
 const median = sorted => sorted[Math.floor((sorted.length - 1) / 2)] ?? 0;
@@ -99,26 +99,26 @@ export const summarize = sessions => {
     const shortOnes = sumOf(of.filter(isShort));
     labels[label] = {
       ...sumOf(of),
-      median_ms: median(of.map(wait => wait.ms).sort((a, b) => a - b)),
-      short_count: shortOnes.count,
-      short_ms: shortOnes.ms
+      medianMs: median(of.map(wait => wait.ms).sort((a, b) => a - b)),
+      shortCount: shortOnes.count,
+      shortMs: shortOnes.ms
     };
   }
   const total = field => sessions.reduce((sum, session) => sum + session[field], 0);
   return {
     sessions: sessions.length,
-    span_ms: total('span_ms'),
-    working_ms: total('working_ms'),
-    waiting_ms: total('waiting_ms'),
+    spanMs: total('spanMs'),
+    workingMs: total('workingMs'),
+    waitingMs: total('waitingMs'),
     short: sumOf(waits.filter(isShort)),
     long: sumOf(waits.filter(wait => !isShort(wait))),
     labels,
-    by_session: sessions.map(({project, session, span_ms, working_ms, waiting_ms, waits: own}) => ({
+    bySession: sessions.map(({project, session, spanMs, workingMs, waitingMs, waits: own}) => ({
       project,
       session,
-      span_ms,
-      working_ms,
-      waiting_ms,
+      spanMs,
+      workingMs,
+      waitingMs,
       waits: own.length
     }))
   };

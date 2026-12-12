@@ -43,6 +43,25 @@ and a script's local state. The installer removes a link into the checkout whose
 ignored. Anything else in `~/.claude/` (per-host `settings.local.json`, runtime caches, `plugins/`,
 `projects/`, `sessions/`, etc.) is left untouched.
 
+### Two skills on their own
+
+`process-review` and `transcript-profile` need nothing else from this repository, so you can install
+either one into any agent that Vercel's [`skills` CLI](https://github.com/vercel-labs/skills)
+supports:
+
+```bash
+export DISABLE_TELEMETRY=1 # the CLI collects anonymous usage data unless this is set
+npx skills add uhop/claude-config --skill process-review
+npx skills add uhop/claude-config --skill transcript-profile
+```
+
+- `process-review` reads a repository's `git log` for signs of how its work landed, such as the same
+  fix reaching a sibling file weeks later, or releases cut too close together.
+- `transcript-profile` reads Claude Code's session transcripts on your machine and reports where the
+  time and the context went, per tool. It sends nothing anywhere.
+
+Both need Node.js 22 or later.
+
 ### `agents/`
 
 - `design-reader.md` — reads one design note with no session context, before the note's questions go

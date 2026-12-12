@@ -65,7 +65,9 @@ a compact digest. The larger families:
 - **Fleet checks:** `fleet-fix`, `fleet-status`, `release-check`, `release-prep`, and
   `ai-docs-update` read and audit the other repositories.
 - **Retrospectives:** `reflect`, `clarify`, `process-review`, and `transcript-profile` read session
-  transcripts and git history.
+  transcripts and git history. `process-review` and `transcript-profile` are also installed one
+  folder at a time (`README.md` § Two skills on their own), so each holds all it runs, and
+  `self-contained-skills.test.mjs` keeps it so.
 - **Prose:** `writing-style` holds the house style; `docs-review`, `document-wiki-page`,
   `wiki-conventions`, `wiki-index`, and `wiki-organize` apply it to documentation and wikis.
 

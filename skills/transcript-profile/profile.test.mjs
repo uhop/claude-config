@@ -101,26 +101,26 @@ after(() => rmSync(root, {recursive: true, force: true}));
 
 test('bytes, latency, and pending per tool', () => {
   const r = runJson(['--root', root, '--project', 'alpha']);
-  assert.equal(r.sessions_analyzed, 1);
-  assert.equal(r.subagent_transcripts, 0);
-  assert.equal(r.total_result_bytes, 1300);
+  assert.equal(r.sessionsAnalyzed, 1);
+  assert.equal(r.subagentTranscripts, 0);
+  assert.equal(r.totalResultBytes, 1300);
 
   const read = row(r, 'Read');
   assert.equal(read.count, 2);
   assert.equal(read.bytes, 1200);
-  assert.equal(read.avg_bytes, 600);
-  assert.equal(read.p50_bytes, 1000);
-  assert.equal(read.p95_bytes, 1000);
-  assert.equal(read.total_ms, 400);
-  assert.equal(read.p50_ms, 300);
-  assert.equal(read.avg_ms, 200);
+  assert.equal(read.avgBytes, 600);
+  assert.equal(read.p50Bytes, 1000);
+  assert.equal(read.p95Bytes, 1000);
+  assert.equal(read.totalMs, 400);
+  assert.equal(read.p50Ms, 300);
+  assert.equal(read.avgMs, 200);
 
   const bash = row(r, 'Bash');
   assert.equal(bash.count, 1);
   assert.equal(bash.unmatched, 1);
   assert.equal(bash.bytes, 100);
   assert.equal(read.batched, 0);
-  assert.equal(read.own_p50_ms, read.p50_ms);
+  assert.equal(read.ownP50Ms, read.p50Ms);
 
   assert.equal(row(r, 'Grep'), undefined);
 });
@@ -130,9 +130,9 @@ test('own cost is the gap from the previous result in the same message', () => {
   const edit = row(r, 'Edit');
   assert.equal(edit.count, 4);
   assert.equal(edit.batched, 3);
-  assert.equal(edit.p50_ms, 3190);
-  assert.equal(edit.own_p50_ms, 200);
-  assert.equal(edit.own_p95_ms, 3000);
+  assert.equal(edit.p50Ms, 3190);
+  assert.equal(edit.ownP50Ms, 200);
+  assert.equal(edit.ownP95Ms, 3000);
   const out = run(['--root', root, '--project', 'gamma', '--top', '3']);
   assert.match(
     out,
@@ -142,19 +142,19 @@ test('own cost is the gap from the previous result in the same message', () => {
 
 test('--include-sidechain reads <session>/subagents/ and isSidechain rows', () => {
   const r = runJson(['--root', root, '--project', 'alpha', '--include-sidechain']);
-  assert.equal(r.sessions_analyzed, 1);
-  assert.equal(r.subagent_transcripts, 1);
-  assert.equal(r.total_result_bytes, 1300 + 3000 + 10);
+  assert.equal(r.sessionsAnalyzed, 1);
+  assert.equal(r.subagentTranscripts, 1);
+  assert.equal(r.totalResultBytes, 1300 + 3000 + 10);
   assert.equal(row(r, 'Read').count, 3);
   assert.equal(row(r, 'Grep').bytes, 10);
 });
 
 test('--days drops old transcripts; --project selects a project directory', () => {
-  assert.equal(runJson(['--root', root]).total_result_bytes, 1808);
-  assert.equal(runJson(['--root', root, '--days', '30']).total_result_bytes, 1308);
+  assert.equal(runJson(['--root', root]).totalResultBytes, 1808);
+  assert.equal(runJson(['--root', root, '--days', '30']).totalResultBytes, 1308);
   const beta = runJson(['--root', root, '--project', 'beta']);
-  assert.equal(beta.total_result_bytes, 500);
-  assert.equal(beta.sessions_analyzed, 1);
+  assert.equal(beta.totalResultBytes, 500);
+  assert.equal(beta.sessionsAnalyzed, 1);
 });
 
 test('the markdown report carries the bytes table', () => {
@@ -169,4 +169,16 @@ test('an unreadable --root fails with the path in the message', () => {
     () => run(['--root', join(root, 'missing')]),
     e => e.status === 2 && /missing/.test(e.stderr)
   );
+});
+
+const snakeKeys = value =>
+  value && typeof value === 'object'
+    ? Object.entries(value).flatMap(([key, inner]) => [
+        ...(/^[a-z]+_/.test(key) ? [key] : []),
+        ...snakeKeys(inner)
+      ])
+    : [];
+
+test('the JSON names its keys in camelCase, the tools keep their own names', () => {
+  assert.deepEqual(snakeKeys(runJson(['--root', root, '--include-sidechain', '--sequences'])), []);
 });

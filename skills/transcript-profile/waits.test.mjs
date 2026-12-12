@@ -67,9 +67,9 @@ test('a session splits into working and waiting, each wait with its stop', () =>
     you(100, 'next'),
     agent(101, 'Bye.')
   ]);
-  assert.equal(s.span_ms, 101 * MIN);
-  assert.equal(s.waiting_ms, 94 * MIN);
-  assert.equal(s.working_ms, 7 * MIN);
+  assert.equal(s.spanMs, 101 * MIN);
+  assert.equal(s.waitingMs, 94 * MIN);
+  assert.equal(s.workingMs, 7 * MIN);
   assert.deepEqual(s.waits, [
     {ms: 6 * MIN, label: 'question'},
     {ms: 88 * MIN, label: 'report'}
@@ -127,9 +127,9 @@ test('totals divide at the threshold, and each label carries its count, time, an
     {
       project: 'a',
       session: 's1',
-      span_ms: 200 * MIN,
-      working_ms: 100 * MIN,
-      waiting_ms: 100 * MIN,
+      spanMs: 200 * MIN,
+      workingMs: 100 * MIN,
+      waitingMs: 100 * MIN,
       waits: [
         {ms: 10 * MIN, label: 'question'},
         {ms: 20 * MIN, label: 'question'},
@@ -139,15 +139,15 @@ test('totals divide at the threshold, and each label carries its count, time, an
     }
   ]);
   assert.equal(s.sessions, 1);
-  assert.equal(s.waiting_ms, 100 * MIN);
+  assert.equal(s.waitingMs, 100 * MIN);
   assert.deepEqual(s.short, {count: 2, ms: 30 * MIN});
   assert.deepEqual(s.long, {count: 2, ms: 70 * MIN});
   assert.deepEqual(s.labels.question, {
     count: 3,
     ms: 60 * MIN,
-    median_ms: 20 * MIN,
-    short_count: 2,
-    short_ms: 30 * MIN
+    medianMs: 20 * MIN,
+    shortCount: 2,
+    shortMs: 30 * MIN
   });
 });
 
@@ -164,10 +164,10 @@ test('the profiler reports the split, per session and in total', t => {
   const run = args =>
     execFileSync(process.execPath, [script, '--root', root, ...args], {encoding: 'utf8'});
   const json = JSON.parse(run(['--json']));
-  assert.equal(json.waits.waiting_ms, 10 * MIN);
+  assert.equal(json.waits.waitingMs, 10 * MIN);
   assert.equal(json.waits.labels.question.count, 1);
   assert.deepEqual(
-    json.waits.by_session.map(s => [s.project, s.session, s.waiting_ms]),
+    json.waits.bySession.map(s => [s.project, s.session, s.waitingMs]),
     [['proj', 'abcdef12', 10 * MIN]]
   );
   const text = run([]);

@@ -1,24 +1,23 @@
-// Release detection for /reflect's multi_release and /process-review's
-// release_cluster. Run: node --test skills/process-review/
+// Release detection. Run: node --test skills/process-review/
 //
 // Sources, the most trusted first: npm's publish times, then the
 // package.json version bumps, then the tag, checked and reported missing;
-// commit subjects only for a repository with no package.json. The fixture
-// mirrors the miss that filed it: vault-storage `bfbfbfd8` released
-// @uhop/vault-storage-mcp twice under "New MCP version: X." subjects.
+// commit subjects only for a repository with no package.json, since a subject
+// such as "New MCP version: X." matches no pattern.
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
 
 import {
   correlateSession,
   projectDirForRepo,
   isVersionBump,
   releaseClusters,
+  releasesInWindow,
   repositoryReleases
 } from './git-correlate.mjs';
 
@@ -69,7 +68,7 @@ const withRepo = (build, run) => {
   }
 };
 
-// vault-storage's shape: a private root package and a published one in mcp/.
+// A private root package and a published one in mcp/.
 const monorepo = repo => {
   mkdirSync(join(repo, 'mcp'));
   writeJson(join(repo, 'package.json'), {name: 'fixture-root', private: true, version: '0.0.1'});
@@ -191,6 +190,32 @@ test('a repository with no package.json falls back to commit subjects', () =>
 test('subjects stay the fallback: a post is not a release', () => {
   assert.equal(isVersionBump('New version: 1.2.0.'), true);
   assert.equal(isVersionBump('Published.'), false);
+});
+
+test("a tag is found in each form projects use, and another package's is not", () => {
+  const tagOf = (file, name, ...tags) => {
+    let found;
+    withRepo(
+      repo => {
+        mkdirSync(join(repo, dirname(file)), {recursive: true});
+        writeJson(join(repo, file), {name, version: '1.0.0', private: true});
+        git(repo, RA, 'add', '.');
+        git(repo, RA, 'commit', '-q', '-m', 'Started.');
+        writeJson(join(repo, file), {name, version: '1.1.0', private: true});
+        git(repo, RA + MIN, 'commit', '-q', '-am', 'Released.');
+        for (const tag of tags) git(repo, RA + MIN, 'tag', tag);
+      },
+      repo => (found = releasesInWindow(repo, RA, RA + HOUR).releases[0].tag)
+    );
+    return found;
+  };
+  for (const tag of ['1.1.0', 'v1.1.0', '@scope/lib@1.1.0'])
+    assert.equal(tagOf('package.json', '@scope/lib', tag), tag);
+  assert.equal(tagOf('package.json', 'lib', 'v1.1.0', '1.1.0'), '1.1.0');
+  const inner = 'packages/core/package.json';
+  for (const tag of ['core-1.1.0', 'lib-1.1.0', 'lib-v1.1.0', '@scope/lib@1.1.0'])
+    assert.equal(tagOf(inner, '@scope/lib', tag), tag);
+  assert.equal(tagOf(inner, '@scope/lib', '1.1.0', 'v1.1.0', '@other/lib@1.1.0'), null);
 });
 
 // Three releases in 20 hours, one per session,

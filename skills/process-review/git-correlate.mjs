@@ -1,12 +1,4 @@
-// Shared correlator between Claude Code transcripts and git history.
-//
-// Owned by /process-review, imported by /reflect.
-//
-// DELIBERATELY carries no `import.meta.main` guard. That guard exists to stop a
-// CLI from performing its whole job when someone imports it to inspect it; this
-// module is a library with no top-level side effects, so importing it does
-// nothing but define functions. Keep it that way — if a CLI is ever added here,
-// put it behind a guard in a separate file.
+// Correlates Claude Code transcripts with git history. A library: importing it runs nothing.
 
 import {execFileSync} from 'node:child_process';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
@@ -111,14 +103,13 @@ export const attributeCommits = (commits, turns) => {
 // Releases, by source, the most trusted first: npm's
 // publish times, the package.json version bumps, then the tag, which is checked
 // and reported missing. Commit subjects only for a repository with no
-// package.json: they missed every "New MCP version: X." release on record.
+// package.json, since a subject such as "New MCP version: X." matches no pattern.
 // npm comes first because it survives what git does not: a publish from
 // changes never pushed, made on another machine, leaves no commit here.
 
 const NOT_RELEASED = /(^|\/)(node_modules|fixtures|__fixtures__|tests?)\//;
 
-// A Claude Code plugin is versioned in its manifest, never on npm, and tagged naked as
-// program-clerk does.
+// A Claude Code plugin is versioned in its manifest, never on npm, and tagged as a root package is.
 const MANIFEST = /(^|\/)(package\.json|\.claude-plugin\/plugin\.json)$/;
 
 export const packagesOf = repo =>
@@ -204,14 +195,17 @@ export const versionBumps = (repo, paths, sinceMs, untilMs) => {
   return bumps;
 };
 
-// Fleet convention: a naked X.Y.Z for the root package, <pkg>-X.Y.Z for one in
-// a subfolder (mcp-0.15.0).
-const expectedTags = (pkg, version) =>
-  pkg.dir
-    ? [...new Set([basename(pkg.dir), pkg.name.replace(/^@[^/]+\//, '')])].map(
-        prefix => `${prefix}-${version}`
-      )
-    : [version];
+// The root package's tag is the version, naked or after a `v`; a subfolder's names its folder or its
+// package first, as `mcp-0.15.0`. Either may be `<package>@<version>`.
+const expectedTags = ({dir, name}, version) => {
+  const own = `${name}@${version}`;
+  if (!dir) return [version, `v${version}`, own];
+  const prefixes = new Set([basename(dir), name.replace(/^@[^/]+\//, '')]);
+  return [
+    ...[...prefixes].flatMap(prefix => [`${prefix}-${version}`, `${prefix}-v${version}`]),
+    own
+  ];
+};
 
 // npm's staged publishing lists this placeholder beside a first publish; it is no release.
 const STAGE_PLACEHOLDER = '0.0.0-stage';
