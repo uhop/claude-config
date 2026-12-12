@@ -1163,17 +1163,20 @@ test('a package npm publishes is still asked for all of it', t => {
   for (const name of NPM_CHECKS) assert.equal(checks[name].status, 'action', name);
 });
 
-test('a plugin marketplace needs AGENTS.md alone of the AI docs', t => {
-  const r = shipRepo(t, {plugins: ONE});
-  assert.equal(r.digest().checks.ai_docs.status, 'action');
-  r.write('AGENTS.md');
-  const {ai_docs} = r.digest().checks;
-  assert.equal(ai_docs.status, 'ok');
-  assert.deepEqual(ai_docs.required, ['AGENTS.md']);
+test('a private project needs AGENTS.md alone of the AI docs, a plugin marketplace or not', t => {
+  for (const options of [{}, {plugins: ONE}]) {
+    const r = shipRepo(t, options);
+    assert.equal(r.digest().checks.ai_docs.status, 'action');
+    r.write('AGENTS.md');
+    const {ai_docs} = r.digest().checks;
+    assert.equal(ai_docs.status, 'ok');
+    assert.deepEqual(ai_docs.required, ['AGENTS.md']);
+  }
 });
 
-test('a private project with no marketplace, and a marketplace npm publishes too, need them all', t => {
-  for (const options of [{}, {pkg: {name: 'a', version: '1.0.0'}, plugins: ONE}]) {
+test('a package npm publishes needs them all, a plugin marketplace or not', t => {
+  const pkg = {name: 'a', version: '1.0.0'};
+  for (const options of [{pkg}, {pkg, plugins: ONE}]) {
     const r = shipRepo(t, options);
     r.write('AGENTS.md');
     assert.equal(r.digest().checks.ai_docs.status, 'action');
@@ -1269,6 +1272,20 @@ test("a license with no copyright line of its own is skipped, its template's bla
   const apache = '"Licensor" shall mean the copyright owner.\n  copyright license to reproduce\n';
   for (const text of [apache, `${apache}   Copyright [yyyy] [name of copyright owner]\n`])
     assert.equal(licenseOf(t, text).status, 'skip');
+});
+
+test('only a private project marked UNLICENSED needs no LICENSE file', t => {
+  const status = pkg => shipRepo(t, {pkg: {name: 'a', ...pkg}}).digest().checks.license_year.status;
+  assert.equal(status({private: true, license: 'UNLICENSED'}), 'skip');
+  assert.equal(status({private: true}), 'action');
+  assert.equal(status({private: true, license: 'ISC'}), 'action');
+  assert.equal(status({version: '1.0.0', license: 'UNLICENSED'}), 'action');
+});
+
+test('a LICENSE file an UNLICENSED project does have is still read', t => {
+  const r = shipRepo(t, {pkg: {name: 'a', private: true, license: 'UNLICENSED'}});
+  r.write('LICENSE', `Copyright (c) ${YEAR - 1} A B\n`);
+  assert.equal(r.digest().checks.license_year.status, 'action');
 });
 
 test('a copyright line is read for its year, wherever it stands', t => {

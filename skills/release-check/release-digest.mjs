@@ -201,9 +201,8 @@ const check = (name, value) => (digest.checks[name] = value);
 
 // --- ai-docs presence (currency stays judgment — see /ai-docs-update) -------
 {
-  // llms.txt is an API reference for a downstream project, and a plugin has no API to import.
-  const required =
-    isMarketplace && pkg.private ? ['AGENTS.md'] : ['llms.txt', 'llms-full.txt', 'AGENTS.md'];
+  // llms.txt is an API reference for a downstream project, and a private one has none.
+  const required = pkg.private ? ['AGENTS.md'] : ['llms.txt', 'llms-full.txt', 'AGENTS.md'];
   const docs = ['llms.txt', 'llms-full.txt', 'AGENTS.md', 'ARCHITECTURE.md', 'CLAUDE.md'];
   check('ai_docs', {
     status: required.every(exists) ? 'ok' : 'action',
@@ -342,7 +341,13 @@ else {
 
 // --- LICENSE copyright year covers the current year -------------------------
 {
-  if (!exists('LICENSE')) check('license_year', {status: 'action', reason: 'no LICENSE file'});
+  if (!exists('LICENSE'))
+    check(
+      'license_year',
+      pkg.private && pkg.license === 'UNLICENSED'
+        ? {status: 'skip', reason: 'private and UNLICENSED: no LICENSE to ask for'}
+        : {status: 'action', reason: 'no LICENSE file'}
+    );
   else {
     const text = readFileSync(path.join(root, 'LICENSE'), 'utf8');
     const spdx = pkg.license ?? null;

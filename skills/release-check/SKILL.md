@@ -118,12 +118,13 @@ files absent — see [[topics/tarball-ai-docs-convention]] and
 `pkg_files` / `pkg_exports` checks encode).
 
 What the repository is decides what applies. A `private` package skips
-`pkg_files`, `pkg_meta`, and `tarball`, since npm never publishes it. A
+`pkg_files`, `pkg_meta`, and `tarball`, since npm never publishes it; `AGENTS.md`
+is the only AI doc it needs, and when it is also `UNLICENSED`, it needs no
+`LICENSE` file. A
 repository with a Claude Code marketplace (`.claude-plugin/marketplace.json`)
 gets `plugin_manifests`: `claude plugin validate` on the marketplace's manifest
 and on each plugin kept in the repository. When its package has no version, a
-lone plugin's is the release's; when its package is private, `AGENTS.md` is the
-only AI doc it needs.
+lone plugin's is the release's.
 
 The digest is itself read-only — it probes and reports, so running it costs
 nothing but time.
