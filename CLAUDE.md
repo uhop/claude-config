@@ -241,9 +241,9 @@ the open notes that cite it.
   the unsupported case fail.
 - **We answer for our own project only.** A defect in a dependency (RE2, V8, any other) is that
   project's: never work around it through the dependency's undocumented, non-public internals.
-- **Mechanical work goes to scripts and servers; agents do only the judgment.** Build the steps a
-  utility can compute, such as counting, matching, and moving, as a script or a server route that
-  hands the agent only the items to judge.
+- **Mechanical work goes to scripts and servers; agents do only the judgment.** Where a utility is
+  faster or lighter than the agent's own reads and writes, bundle the steps around the judgment: one
+  call collects what it needs, the agent judges, and one call carries out the decisions.
 - **Build the basics first; never invent work the goal does not need.** Before adding a field, a
   check, a parse, an option, or a dependency, name the reader or writer that needs it today; with
   none, cut it. Data the system does not need to understand is an opaque text snippet. Function
@@ -288,10 +288,11 @@ the open notes that cite it.
   wait for a real input to be slow. Measure growth on generated inputs at doubling sizes, and keep
   the generator as the fix's measure.
 - **No comments that narrate the code.** Allowed, each as the shortest possible marker: JSDoc when
-  requested or required; a reference for a non-trivial algorithm; a non-trivial decision or
-  constraint, the _why_ (`// must precede flush(): drains the queue`). Anything longer goes to
-  `dev-docs/`, the wiki, or a decision note. Strip narrating comments in files you already touch; no
-  standalone cleanups. Full: [[topics/no-narrating-comments]].
+  requested or required; a reference for a non-trivial algorithm; a non-trivial constraint, the
+  _why_ (`// must precede flush(): drains the queue`). Anything longer, and every decision, goes to
+  `dev-docs/`, the wiki, or a decision note. Skills and tests are code too: no quotes of his, no
+  decision numbers, and no prose the reader doesn't act on. Strip narrating comments in files you
+  already touch; no standalone cleanups. Full: [[topics/no-narrating-comments]].
 - **Gate condition and guard edits with apodict before shipping.** For any condition, guard ladder,
   or value selection you write or change: harvest the touched files, abstract the multi-atom
   fragments, and query liveness, minimality, and, for a value-position `&&`/`??` whose result meets
@@ -420,9 +421,9 @@ Full word list: `skills/writing-style/references/word-list.md`; grep it before g
 
 **An instruction file holds instructions.** In a file an agent loads to act on (`CLAUDE.md`,
 `AGENTS.md`, `SKILL.md`, a rule `/reflect` or `/clarify` adds), write what to do. Keep a reason only
-when it changes what the agent does: an environment fact the instruction depends on, or his own
-reason that a document must quote. Who said it, when, the incident, the evidence, and persuasion go
-to Program Clerk: the section's origins note, or the project's feedback or decisions.
+when it changes what the agent does: an environment fact the instruction depends on. Who said it,
+when, the incident, the evidence, and persuasion go to Program Clerk: the section's origins note, or
+the project's feedback or decisions.
 
 **A polite decline gives his circumstances and encourages the other person.** When he asks for a
 polite answer declining an offer, his blunt reasons are the brief: state them as his present

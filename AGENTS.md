@@ -74,8 +74,8 @@ both in a new test.
 
 ## Code style
 
-- **No comments that narrate the code.** A comment is a short _why_ marker: a decision or
-  constraint, an algorithm reference, or requested JSDoc. It says why, and leaves what to the code.
+- **No comments that narrate the code.** A comment is a short _why_ marker: a constraint, an
+  algorithm reference, or requested JSDoc. It says why, and leaves what to the code.
 - ESM `.mjs` and Bash, without a build step or npm dependencies. Node's built-ins, `jq`, `gh`,
   `curl`, and `python3` are what the scripts call.
 - Formatting comes from `.editorconfig` and `.prettierrc`. An override there keeps
