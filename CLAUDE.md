@@ -212,6 +212,11 @@ the open notes that cite it.
   addresses that one server answers are still two: read each from the setting that names it, never
   build one from the other. Before an address stops answering, move every link to it, release that,
   and install it.
+- **A design rests on what stays true, never on how a machine is set up today.** An address from
+  DHCP, an alias's target, an installed tool, and the list of hosts are today's values, and he
+  changes them. Build on the interface he keeps (`sudo`, never the `doas` behind it; a name or a
+  protocol). A proposal that breaks when such a value changes is dropped before it is offered; a
+  caveat beside it repairs nothing.
 - **A host refuses what it doesn't serve; it never redirects a bad request to where it might
   belong.** A path or a caller outside a host's job gets the answer any unknown path gets: a
   redirect hides the bad link that sent it, and is hard to debug.
