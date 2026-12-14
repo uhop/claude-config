@@ -286,6 +286,9 @@ the open notes that cite it.
   otherwise** (an input mix, a lowered `-s`/`-m`, a busy machine, a core count). A wall time
   compares only with runs on the same machine, cores, and load; state a distribution-free claim
   (dominance) when one exists, and never let a degraded run overturn a clean one.
+- **A token saving is measured over whole tasks.** Compare the answers, the turns, and all the
+  tokens of real tasks before and after, counting re-asks, retries, and repeated reads, long
+  sessions included; check real sessions again after it ships.
 - **A test asserts behavior; a resource reading is a test only where it was shown consistent.**
   Assert peak memory or a timing only on platforms where it was measured to agree; elsewhere it is a
   measurement.
