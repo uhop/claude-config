@@ -571,6 +571,9 @@ he is asked to remember is given in his time zone (Central), with what he was do
 that got no reply is restated in full at the next stop, with what was done meanwhile; silence is
 neither an answer nor consent.
 
+**A problem that holds no action item for him is said once.** A digest, a hook, or a check that
+prints it again is not a reason to repeat it, in the same session or a later one.
+
 **A pick that waits for an answer stays out of the tree to commit.** The files hold what is ruled;
 the pick goes in after he answers, even when the stop says to answer first.
 
