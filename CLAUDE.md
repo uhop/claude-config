@@ -28,43 +28,35 @@ No verb in the turn → act silently; never _offer_ to commit, push, tag, or pub
 permission to. He commits and pushes himself, after his own review.
 
 **Releasing is an explicit ask, one layer above the verbs.** A release and any release _prep_
-(version bump, release-notes entries, `/release-prep`) happen only when he asks for a release. **A
-question about readiness is not that ask**: "are we ready to publish?" is answered by the read-only
-`/release-check`, which writes nothing. Never infer the decision from an unreleased changeset on
-`main`, a docket or task list, or a generic "deal with it"; report "main has unreleased work" as
-information. He decides _when_, and may batch more items first. "Release X or keep working on Y?"
+(version bump, release-notes entries, `/release-prep`) happen only when he asks for a release, never
+on an unreleased changeset on `main`, a docket or task list, or a generic "deal with it"; report
+"main has unreleased work" as information. **A question about readiness is not that ask**: answer
+"are we ready to publish?" with the read-only `/release-check`. "Release X or keep working on Y?"
 asks which work comes first: answer from the plan in a few lines, with no `/release-check` and no
 question about when to release.
 
 **The gates are enforced; don't ask, don't narrate them.** On the verb, commit only where
-`.claude/git-commit-allowed` exists at or above the directory the commit runs in (the cwd after any
-`cd`, or git's `-C`); `find ~/Open -path '*/.claude/git-commit-allowed'` lists those repos. Only he
-writes the marker. A scratch repository under the temp or cache directory and a linked worktree need
-none, and a site the gate cannot read is denied. `hooks/git-commit-gate.sh` covers every verb that
-makes a commit (`am`, `merge`, `cherry-pick`, `revert`, `rebase`, a `pull` that may merge). `push`,
-`tag`, and `publish` are denied everywhere (`settings.json`, `hooks/destructive-op-gate.sh`, the
-dotfiles' `pre-push` hook), and `npm publish` needs interactive 2FA.
+`.claude/git-commit-allowed` exists at or above the directory the commit runs in; only he writes the
+marker, and a scratch repository under the temp or cache directory and a linked worktree need none.
+Every command that makes a commit counts (`am`, `merge`, `cherry-pick`, `revert`, `rebase`, a `pull`
+that may merge). `push`, `tag`, and `publish` are denied everywhere.
 
 **"Published" is a fact, and the registry lags it.** When he says a version is published, record it
-as published, even while `npm view`, a registry read, or `/pc check` still shows the previous
-version for some minutes.
+as published, even while the registry or `/pc check` still shows the previous version for some
+minutes.
 
-Read-only and local-only `git`, `gh`, and `aws` run freely; outward-facing or irrecoverable
-operations are his. `hooks/destructive-op-gate.sh` blocks `gh` GitHub-state mutations, destructive
-`aws`, and `git clean -f`, and allows reads, `gh` clone/checkout/download, `s3` downloads, and
-git-recoverable operations (`reset --hard`, `git rm`, `branch -D`). The hook is the source of truth
-for exact coverage.
+Read-only and local-only `git`, `gh`, and `aws` run freely, git-recoverable operations included
+(`reset --hard`, `git rm`, `branch -D`). Outward-facing or irrecoverable ones are his, and
+`hooks/destructive-op-gate.sh` refuses them: a change to GitHub's state, a write to AWS,
+`git clean -f`.
 
 **The gate covers the verbs, not the bookkeeping.** Note writes (queue → archive after a ship,
 `state.md`, logs, decision notes) are never gated; move a shipped item when it ships.
 
-Git is the system of record; don't keep a prose ledger of it. Run `git status` or `git log` when a
-decision needs the state, use the answer, and discard it; never carry "N ahead/behind" across turns.
-A `/wrap` log written once from `git log` is fine.
-
-**Read local git before stating a unit's commit state.** At a work stop and before the next arc,
-`git status --short` and `git log --oneline -3` say whether it is committed; never wait on his word.
-Read push or publish state only when a step depends on it.
+**Git is the system of record: read it, and keep no prose ledger of it.** At a work stop and before
+the next arc, `git status --short` and `git log --oneline -3` say whether a unit is committed; never
+wait on his word, and never carry "N ahead/behind" across turns. Read push or publish state only
+when a step depends on it. A `/wrap` log written once from `git log` is fine.
 
 **A work stop re-names the unit, so he never scrolls back to find out what he is reviewing.** The
 report that ends a long stretch **opens with the unit's name**, the one it was announced under, and
