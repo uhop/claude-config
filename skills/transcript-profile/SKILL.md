@@ -95,7 +95,7 @@ Read them so:
 - **A refusal by a hook or a permission check** counts as an error of the tool it stopped, and may be the check at work.
 - **`Last`** tells an error that a change already fixed from one that still happens.
 
-The next try is the next message that calls the same tool, whatever its input, so for `Bash` it is often another command. A call counts once, though a resumed session repeats its history in a second file. A server added both by hand and by a plugin is one server, under the name `mcp__<server>__`. A command that fails without the harness marking its result as an error isn't counted.
+The next try is the next message that calls the same tool, whatever its input, so for `Bash` it is often another command. A call counts once, though a second transcript can hold a copy of it, such as a sub-agent's. A server added both by hand and by a plugin is one server, under the name `mcp__<server>__`. A command that fails without the harness marking its result as an error isn't counted.
 
 ## When the report is useful
 

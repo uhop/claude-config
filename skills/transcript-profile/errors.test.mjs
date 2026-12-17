@@ -110,7 +110,7 @@ test('the next try is the next message that calls the tool', () => {
   );
 });
 
-test('a call that a resumed session repeats counts once', () => {
+test('a call that a second transcript repeats counts once', () => {
   const history = [call('a', 'T'), answer('a', 'bad', true)];
   const r = reportOf([history, [...history, call('b', 'T'), answer('b')]]);
   assert.deepEqual([r.calls, r.errors, r.transcripts], [2, 1, 2]);
