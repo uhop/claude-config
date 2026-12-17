@@ -74,8 +74,12 @@ fenced block (never `text`), one per repository when the stop spans several, eac
 repository on the line above its block, never inside it: past-tense verb first, sentence case, a
 closing period, **50 characters or fewer and never past 72**, and **no body**. It says what changed
 and counts nothing the commit's file list shows; a value the change sets, such as a limit or a
-duration, stays. Naming the unit is not offering to commit. Shape:
-[[topics/commit-message-cliff-notes]].
+duration, stays. A report sent while the checks still run gives the subject too, and says when they
+end. Naming the unit is not offering to commit. Shape: [[topics/commit-message-cliff-notes]].
+
+**A stop names what comes next:** the plan's next item by its title, with one clause of what it does
+and whether it waits for him. When nothing is left to build, say so, and name what each remaining
+item waits for.
 
 **A stop that leaves several commits names each one's files.** Give each commit its files in one
 fenced block and its subject in the next, a blank line between them, in commit order, labeled by
@@ -113,6 +117,9 @@ against what you planned**: print a per-item success line and a total.
 **Show the lines after a match with `grep -n -A N 'pattern' file`, never with
 `sed -n "$(grep -n … | cut -d: -f1),+Np"`.** When a range needs sed, capture and test first:
 `L=$(grep -n … | cut -d: -f1); [ -n "$L" ] && sed -n "${L},$((L+N))p" file`.
+
+**A pattern or a text that holds a backtick goes in single quotes, or in a file.** Inside double
+quotes, bash runs what follows it as a command.
 
 **`set -e` is not a gate in the Bash tool; a step whose failure must stop the next one is chained
 with `&&` or `|| exit 1`.** Before any outward-facing step, gate on the previous step explicitly and
@@ -783,6 +790,10 @@ docs a convention expects), the summary lists the omission with its one-line rea
 **The rule covers steps _you_ put on the record as much as conventional ones**: a "next leg" named
 in a summary, a follow-up promised mid-arc, a review suggestion you acted around. Do it, or say in
 the wrap that you dropped it and why.
+
+**A result he would act on is reported when it is seen,** though nobody asked about it: one that
+bears on a ruling, a risk he carries, a cost, or what the evidence covers. Judging it rare or
+already covered is a line in the report, never a silent call.
 
 **A sentence that says something is unchecked is a step not taken.** Before writing _unchecked_,
 _not verified_, _partly checked_, or _still open_ about a check that runs in this session in
