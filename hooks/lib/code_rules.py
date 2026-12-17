@@ -42,19 +42,23 @@ RULES = [
         'id': 'lookbehind',
         'applies': lambda ext: ext in JS | PY,
         'pattern': re.compile(r'\(\?<[=!]'),
-        'rule': 'no regex lookbehind, (?<= or (?<!: state the condition another way, with the u '
-                'flag (a surrogate pair is one code point there), a consuming match the '
-                'replacement puts back, or a check in code',
-        'why': 'a lookbehind can make a regex slower and open it to ReDoS on ordinary input. It '
-               'also fails older engines: Safari before 16.4 cannot parse one, so the whole module '
-               'fails to load',
+        'rule': 'no regex lookbehind, (?<= or (?<!, except on input we control, where its time is '
+                'known to be bounded: state the condition another way, with the u flag (a '
+                'surrogate pair is one code point there), a consuming match the replacement puts '
+                'back, or a check in code',
+        'why': "a lookbehind's time is bad and unpredictable on input we don't control, which "
+               'opens it to ReDoS. It also fails older engines: Safari before 16.4 cannot parse '
+               'one, so the whole module fails to load',
     },
     {
         'id': 'bare-symbol',
         'applies': lambda ext: ext in JS,
-        'pattern': re.compile(r'(?:^|[^.\w$])Symbol\('),
-        'rule': "every symbol is Symbol.for(), never Symbol(), internal ones included, keyed under "
-                "the project's own prefix (its AGENTS.md names it)",
+        # Only a direct export is seen here; the rule covers every way a symbol leaves its module.
+        'pattern': re.compile(
+            r'^\s*export\s+(?:default|(?:const|let)\s+[\w$]+\s*(?::[^=]*)?=)\s*Symbol\('),
+        'rule': "a symbol that leaves its module is Symbol.for(), never Symbol(), keyed under the "
+                "project's own prefix (its AGENTS.md names it); one used only inside its module "
+                "may be a plain Symbol()",
         'why': "a well-known name is a protocol without a dependency: another library can produce "
                "or recognize the package's markers by defining the same symbol, where a Symbol() "
                "marker can only be imported",

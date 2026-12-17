@@ -50,12 +50,12 @@ edit "$W/h.mjs" "a(); // code-rules: allow bare-symbol" "a(); b(); // code-rules
 edit "$W/h.mjs" "x = s.split('\n'); // code-rules: allow split-lf
 y = 1;" "x = s.split('\n'); // code-rules: allow split-lf
 y = 2;";                                                                     allowed 'an Edit keeping an approved allow comment'
-printf "const k = Symbol('m'); // code-rules: allow bare-symbol\n" > "$W/i.mjs"
-write "$W/i.mjs" "const k = Symbol('m'); // code-rules: allow bare-symbol
-export {k};";                                                                allowed 'a Write keeping the file'"'"'s approved comment'
-write "$W/i.mjs" "const k = Symbol('m'); // code-rules: allow bare-symbol
-const j = Symbol('n'); // code-rules: allow bare-symbol";                    asks 'a Write adding a second allow comment' bare-symbol
-write "$W/j.mjs" "x = s.split('\n'); y = Symbol('q'); // code-rules: allow split-lf"; refused 'an allowed line that also breaks another rule' bare-symbol
+printf "export const k = Symbol('m'); // code-rules: allow bare-symbol\n" > "$W/i.mjs"
+write "$W/i.mjs" "export const k = Symbol('m'); // code-rules: allow bare-symbol
+const a = 1;";                                                               allowed 'a Write keeping the file'"'"'s approved comment'
+write "$W/i.mjs" "export const k = Symbol('m'); // code-rules: allow bare-symbol
+export const j = Symbol('n'); // code-rules: allow bare-symbol";             asks 'a Write adding a second allow comment' bare-symbol
+write "$W/j.mjs" "x = s.split('\n'); y = /(?<=a)b/; // code-rules: allow split-lf"; refused 'an allowed line that also breaks another rule' lookbehind
 c="x = s.split('\n'); z = '$(printf '\342\200\250')'; // code-rules: allow split-lf"
 write "$W/k.mjs" "$c"; asks 'a U+2028 between a break and its allow comment keeps them on one line' split-lf
 
@@ -74,15 +74,20 @@ const b = text.split('\n');";                                                ref
 write "$W/d.js" 'const re = /(?<=a)b/;';                       refused 'a positive lookbehind' lookbehind
 write "$W/d.js" 'const re = /(?<!a)b/u;';                      refused 'a negative lookbehind' lookbehind
 write "$W/d.py" "re.compile(r'(?<=a)b')";                      refused 'a Python lookbehind' lookbehind
+[[ "$err" == *'input we control'* && "$err" == *'code-rules: allow'* ]] && ok || bad "the message says when a lookbehind is fine (err=$err)"
 write "$W/d.js" 'const re = /(?<name>a)b/;';                   allowed 'a named group'
 write "$W/d.js" 'const re = /(?=a)b(?!c)/;';                   allowed 'a lookahead'
 
 # ── bare-symbol ──
-write "$W/e.mjs" "const k = Symbol('x');";                     refused 'a bare Symbol()' bare-symbol
-write "$W/e.mjs" "export const k = Symbol();";                 refused 'an empty Symbol()' bare-symbol
-write "$W/e.mjs" "const k = Symbol.for('pkg.x');";             allowed 'Symbol.for'
+write "$W/e.mjs" "export const k = Symbol('x');";              refused 'an exported Symbol()' bare-symbol
+write "$W/e.mjs" "export const k = Symbol();";                 refused 'an exported empty Symbol()' bare-symbol
+write "$W/e.ts"  "export const k: unique symbol = Symbol('x');"; refused 'an exported typed Symbol()' bare-symbol
+write "$W/e.mjs" "export default Symbol('x');";                refused 'a Symbol() exported as the default' bare-symbol
+write "$W/e.mjs" "const k = Symbol('x');";                     allowed 'a Symbol() its module keeps'
+write "$W/e.mjs" "export const f = () => { const k = Symbol(); return o => o[k]; };"; allowed 'a Symbol() inside an exported function'
+write "$W/e.mjs" "export const k = Symbol.for('pkg.x');";      allowed 'an exported Symbol.for'
 write "$W/e.mjs" 'for (const x of o[Symbol.iterator]()) {}';   allowed 'a well-known symbol'
-write "$W/e.mjs" "const k = obj.Symbol('x');";                 allowed 'a method named Symbol'
+write "$W/e.mjs" "export const k = obj.Symbol('x');";          allowed 'a method named Symbol'
 write "$W/e.py"  "k = Symbol('x')";                            allowed 'Symbol in Python'
 
 # ── raw-nul ──
@@ -164,7 +169,7 @@ run_json '{"tool_name":"Write","tool_input":{"file_path":"/nowhere/s.md","conten
 [[ "$err" == *'line 2: b<U+0000>c'* ]] && ok || bad "a raw NUL is placed too (err=$err)"
 
 # ── the message ──
-write "$W/g.mjs" "const k = Symbol('x'); const l = s.split('\n');"
+write "$W/g.mjs" "export const k = Symbol('x'); const l = s.split('\n');"
 [[ "$err" == *'- split-lf:'* && "$err" == *'- bare-symbol:'* && "$err" == *"$W/g.mjs"* ]] && ok || bad "both rules and the path are named (err=$err)"
 
 # ── fails open ──

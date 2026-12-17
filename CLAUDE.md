@@ -227,16 +227,15 @@ and the open notes: what an open queue item or plan cites stays until that item 
 - **Paths are Unix-style inside the code.** Convert a Windows path to forward slashes where it comes
   in, join with `path.posix`, and convert back only where a Windows consumer needs it.
 - **Compound string keys join with `'\t'`** (`kind + '\t' + parts.join('\t')`), spelled as the
-  escape in source. Never NUL as a separator, and **never a raw control byte in a text file** (check
-  with `file -b` or `git diff --numstat`).
+  escape in source, never with NUL. **No raw control byte goes into a text file** (check with
+  `file -b` or `git diff --numstat`).
 - **A code rule a program can check is enforced, not written here.** `hooks/code-rules-gate.sh`
-  refuses an `Edit` or `Write` that breaks one and shows the rule; `hooks/lib/code_rules.py` holds
-  them: no split on `'\n'` (split on `/\r?\n/`), no regex lookbehind, no bare `Symbol()`, no raw
-  NUL. Follow them in Bash writes too. A new checkable rule joins that registry, never this file.
-- **Every symbol is `Symbol.for()`, never `Symbol()`, internal ones included**, keyed under the
-  project's own prefix (`object-stream.` across the stream-* family; check the project's
-  `AGENTS.md`). A well-known name lets another library produce or recognize the package's markers
-  with no formal dependency.
+  refuses an `Edit` or a `Write` that breaks one and shows the rule. It doesn't read what a Bash
+  command writes, so follow them there too: split text into lines on `/\r?\n/`; no regex lookbehind,
+  except on input we control, where its time is known to be bounded; a symbol that leaves its module
+  is a `Symbol.for()` under the project's own prefix (`object-stream.` across the stream-* family),
+  while one used only inside its module may be a plain `Symbol()`; no raw NUL or invisible
+  character. A new checkable rule joins `hooks/lib/code_rules.py`, never this file.
 - **No defensive code for unsupported setups.** Don't slow or complicate a supported path to guard
   against misuse the library does not support (mixed versions of itself, files removed from the
   package, calls against its docs). Keep the cheap check (an `instanceof`, a property read) and let
@@ -252,15 +251,14 @@ and the open notes: what an open queue item or plan cites stays until that item 
   before polish. Ask "whether" before "which", and put each question in the picture of the goal.
 - **A bug is weighed by how many users it reaches and what share of them; a security defect, by
   everyone an attacker can target.** A fix, a check, or a README line earns its cost by that rate; a
-  rare case goes to the wiki or to \"don't do that\". Weigh users as the project does (a commercial
-  project's customers first). Don't count complaints: \"nobody complained\" usually means few users
+  rare case goes to the wiki or to "don't do that". Weigh users as the project does (a commercial
+  project's customers first). Don't count complaints: "nobody complained" usually means few users
   are affected and they have a workaround. Fix a security defect however rare it is in honest use.
-- **Repeated code is not automatically duplication — repetition is sometimes deliberate inlining for
-  speed.** Before collapsing repeated blocks or flagging them, decide which it is: an unrolled hot
-  path, a per-branch copy that avoids a call, or copy-paste. Copies are duplicates when they encode
-  the same knowledge (a change to one has to reach the other); copies that change for different
-  reasons stay apart. Fix a genuine duplicate by moving every copy to one home, never a new helper
-  beside the old copies. Say which case it is in the proposal.
+- **Repeated code is not automatically duplication: repetition is sometimes deliberate inlining for
+  speed.** Copies are duplicates when they encode the same knowledge, so a change to one has to
+  reach the other. An unrolled hot path, a per-branch copy that avoids a call, and copies that
+  change for different reasons stay apart. Fix a genuine duplicate by moving every copy to one home,
+  never a new helper beside the old copies. Say which case it is in the proposal.
 - **A rule names the mismatch it guards, never today's value.** A rule, a check, a CI step, or a
   document that guards a relation (tests on the runtime's Node, a limit, a host) states the relation
   and reads the value from the one place it is chosen; a change sweeps the other copies.
@@ -268,10 +266,10 @@ and the open notes: what an open queue item or plan cites stays until that item 
   promise or what a user plans by, such as a price, a time window, or a resource count, read from
   the code or the legal text that sets it, with a test holding a page to it where one must show it.
   State no number of no consequence to users, such as a count of modules or lines of code, and none
-  that is soft-limited or not precisely countable, in internal docs and comments too. Count neither
-  directly ("N items") nor by an enumeration that reads as complete ("choice A and choice B"): name
-  the kind and where the value lives, or mark examples with "such as". A dated record, such as a
-  decision or a log, keeps what held when it was written. Long form:
+  that is soft-limited or not precisely countable, in internal docs and comments too. An enumeration
+  that reads as complete ("choice A and choice B") is a count as well: name the kind and where the
+  value lives, or mark examples with "such as". A dated record, such as a decision or a log, keeps
+  what held when it was written. Long form:
   [[projects/agent-workflow/feedback/rulings-and-records]].
 - **Don't write config that restates a default.** Read the tool's configuration reference first, and
   write only keys that change behavior. Pinning a default against an upstream change is fine; say so
@@ -298,21 +296,20 @@ and the open notes: what an open queue item or plan cites stays until that item 
   `dev-docs/`, the wiki, or a decision note. Skills and tests are code too: no quotes of his, no
   decision numbers, and no prose the reader doesn't act on. Strip narrating comments in files you
   already touch; no standalone cleanups. Full: [[topics/no-narrating-comments]].
-- **Gate condition and guard edits with apodict before shipping.** For any condition, guard ladder,
-  or value selection you write or change: harvest the touched files, abstract the multi-atom
-  fragments, and query liveness, minimality, and, for a value-position `&&`/`??` whose result meets
-  a member access, the §15 truthy projection (the `apodictum` skill, constructive mode; queries
-  through `bin/ledger.js record`; a corpus note per run). It runs beside tests and lint. Topic:
+- **Gate condition and guard edits with apodict before shipping,** beside tests and lint. Any
+  condition, guard ladder, or value selection you write or change goes through the `apodictum`
+  skill's constructive mode, which asks about liveness, minimality, and a value-position `&&` or
+  `??` whose result meets a member access. File the corpus note the skill asks for. Topic:
   [[topics/optional-chaining-guards-nullish-not-falsy]].
 - **Refactor first, then change behavior, when the change does not fit the structure.** Restructure
-  in one commit, then change behavior on the new structure in the next. The refactor keeps only the
-  behavior the change keeps: cut an operation the change removes at once, and redesign an operation
-  the change redesigns together with the structure. A change that already fits needs no refactor
-  commit. Review the refactor commit for one property, that what it keeps did not change: tests
-  unchanged and green, rewritten conditions and control flow checked with apodict's `equivalent` and
-  `skeletonEquivalent`. The report says which path the arc took and why. **When the refactor and the
-  change touch the same files, stage the refactor once its unchanged tests pass and leave the change
-  unstaged, so the first commit is the index as it stands.**
+  in one commit, then change behavior on the new structure in the next; a change that already fits
+  needs no refactor commit. The refactor keeps only the behavior the change keeps: cut what the
+  change removes at once, and redesign what it redesigns together with the structure. Review the
+  refactor commit for one property, that what it keeps did not change: tests unchanged and green,
+  rewritten conditions and control flow checked with apodict's `equivalent` and
+  `skeletonEquivalent`. The report says which path the arc took and why. **When the two touch the
+  same files, stage the refactor once its unchanged tests pass and leave the change unstaged, so the
+  first commit is the index as it stands.**
 - **A shared interface is shaped by drafts of every implementation.** While one implementation is
   built, the signatures stay provisional: sketch the others' major operations as drafts, and take
   the arguments and call granularity from what they need. When they pull different ways, the one the
