@@ -74,7 +74,10 @@ const b = text.split('\n');";                                                ref
 write "$W/d.js" 'const re = /(?<=a)b/;';                       refused 'a positive lookbehind' lookbehind
 write "$W/d.js" 'const re = /(?<!a)b/u;';                      refused 'a negative lookbehind' lookbehind
 write "$W/d.py" "re.compile(r'(?<=a)b')";                      refused 'a Python lookbehind' lookbehind
-[[ "$err" == *'input we control'* && "$err" == *'code-rules: allow'* ]] && ok || bad "the message says when a lookbehind is fine (err=$err)"
+[[ "$err" == *'input we control'* && "$err" == *'code-rules: allow lookbehind'* && "$err" != *'asks Eugene'* ]] && ok || bad "the message says when a lookbehind is fine, with no approval (err=$err)"
+write "$W/d.js" 'const re = /(?<=a)b/; // code-rules: allow lookbehind'; allowed 'a lookbehind the agent marks as bounded'
+write "$W/d.js" "const re = /(?<=a)b/, l = s.split('\n'); // code-rules: allow lookbehind"; refused 'a marked lookbehind beside another break' split-lf
+[[ "$err" == *'asks Eugene'* ]] && ok || bad "another rule's exception still asks (err=$err)"
 write "$W/d.js" 'const re = /(?<name>a)b/;';                   allowed 'a named group'
 write "$W/d.js" 'const re = /(?=a)b(?!c)/;';                   allowed 'a lookahead'
 

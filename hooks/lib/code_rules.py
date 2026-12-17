@@ -4,7 +4,8 @@ the global CLAUDE.md, so a session pays for its wording only when it breaks it.
 
 An allow comment is an exception a person approves: one the edit adds makes the gate answer `ask`,
 which Claude Code turns into a permission prompt (in auto mode too, and a refusal under
-`claude -p`), and one already in the file stays approved."""
+`claude -p`), and one already in the file stays approved. A rule with `agent_allows` leaves the
+exception to the agent, so its comment passes with no prompt."""
 
 import json
 import os
@@ -42,10 +43,11 @@ RULES = [
         'id': 'lookbehind',
         'applies': lambda ext: ext in JS | PY,
         'pattern': re.compile(r'\(\?<[=!]'),
-        'rule': 'no regex lookbehind, (?<= or (?<!, except on input we control, where its time is '
-                'known to be bounded: state the condition another way, with the u flag (a '
-                'surrogate pair is one code point there), a consuming match the replacement puts '
-                'back, or a check in code',
+        'agent_allows': True,
+        'rule': 'no regex lookbehind, (?<= or (?<!: state the condition another way, with the u '
+                'flag (a surrogate pair is one code point there), a consuming match the '
+                'replacement puts back, or a check in code. On input we control, where its time is '
+                'known to be bounded, keep it and mark the line `code-rules: allow lookbehind`',
         'why': "a lookbehind's time is bad and unpredictable on input we don't control, which "
                'opens it to ReDoS. It also fails older engines: Safari before 16.4 cannot parse '
                'one, so the whole module fails to load',
@@ -117,7 +119,7 @@ def verdicts(path, old, new):
         if new_plain > old_plain:
             refused.append(rule)
         added = list((Counter(new_allowed) - Counter(old_allowed)).elements())
-        if added:
+        if added and not rule.get('agent_allows'):
             asked.append((rule, added))
     return refused, asked
 
@@ -169,8 +171,10 @@ def main():
             lines.append(f"- {r['id']}: {r['rule']}. Why: {r['why']}.")
             if r.get('unseen'):
                 lines += places(r, *pair)
-        lines.append('Rewrite it. A line that is a real exception takes the comment '
-                     '`code-rules: allow <id>`, and the gate then asks Eugene to approve the edit.')
+        lines.append('Rewrite it.')
+        if not all(r.get('agent_allows') for r in refused):
+            lines[-1] += (' A line that is a real exception takes the comment '
+                          '`code-rules: allow <id>`, and the gate then asks Eugene to approve the edit.')
         print('\n'.join(lines), file=sys.stderr)
         return 2
     if asked:

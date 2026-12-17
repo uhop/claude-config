@@ -80,8 +80,8 @@ Both need Node.js 22 or later.
   rules live in `hooks/lib/code_rules.py`, not in the global `CLAUDE.md`, so a session reads one
   only when it breaks it. Only what the edit adds counts, so a file's older breaks never block an
   edit. An exception is a line holding `code-rules: allow <id>`: one the edit adds brings up the
-  person's permission prompt, and one already in the file stays approved. A write through Bash is
-  not read.
+  person's permission prompt, and one already in the file stays approved. A lookbehind's exception
+  is the agent's to judge, with no prompt. A write through Bash is not read.
 - `git-commit-gate.sh` — reinstates the old default-deny for `git commit` and the other verbs that
   make a commit (`am`, `merge`, `cherry-pick`, `revert`, `rebase`, a `pull` that may merge; their
   `--ff-only`, `--squash`, `--no-commit`, and `--abort` forms make none), but allows it in projects
