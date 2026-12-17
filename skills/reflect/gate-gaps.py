@@ -21,7 +21,7 @@ ITEMS = {
 }
 # A gated command in shell text or in code that runs one, as `git commit` or `['git', 'push']`: the verb follows
 # its program across a few quotes, commas, and spaces.
-GATED = re.compile(r'\bgit\W{1,6}(commit|am|merge|cherry-pick|revert|rebase|pull|push|tag|clean)\b'
+GATED = re.compile(r'\bgit\W{1,6}(commit|am|merge|cherry-pick|revert|rebase|pull|push|tag|clean)(?![\w-])'
                    r'|\bnpm\W{1,6}publish\b'
                    r'|\bgh\W{1,6}[\w-]+\W{1,6}(create|edit|merge|comment|delete|close|reopen)\b'
                    r'|\bgh\W{1,6}api\b[^\n]{0,160}?(-X|--method)\W{0,3}(POST|PUT|PATCH|DELETE)\b'

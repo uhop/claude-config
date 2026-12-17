@@ -899,6 +899,7 @@ test('the gate-gap watcher leaves ordinary commands alone', () => {
     'echo "git push"',
     'jq -nc --arg c "$c" {} | bash "$H"',
     'x=$(git rev-parse HEAD); echo $x',
+    'comm -12 <(git diff --name-only $(git merge-base a b) a) <(git commit-tree -h)',
     'L=$(grep -n x f | cut -d: -f1); sed -n "${L}p" f',
     "echo 'pu``sh'",
     'AWS_REGION=x node -e "import(\'@aws-sdk/client-ssm\')"'
