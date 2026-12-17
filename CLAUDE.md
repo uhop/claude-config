@@ -92,7 +92,7 @@ question; an open question goes into the log for the next session.
 
 ## Shell
 
-Many basics (`ls`, `cat`, `grep`, `du`, `mkdir`, `cd`) are aliased on this machine — bypass with
+Many basics (`ls`, `cat`, `grep`, `du`, `mkdir`) are aliased on this machine — bypass with
 `command cmd`. `hooks/agent-aliases.sh` drops the `cp`, `mv`, `ln`, and `rm` aliases from the Bash
 tool's shell; his terminal keeps them, and they ask before overwriting. Full table: skill
 `shell-env`.
@@ -115,8 +115,7 @@ quotes, bash runs what follows it as a command.
 
 **`set -e` is not a gate in the Bash tool; a step whose failure must stop the next one is chained
 with `&&` or `|| exit 1`.** Before any outward-facing step, gate on the previous step explicitly and
-print the count it will act on next to the count planned. `cd X || exit 1` never fails here: use
-`command cd` or absolute paths, and `command ls` where `-t` matters.
+print the count it will act on next to the count planned. Use `command ls` where `-t` matters.
 
 **A command handed to him runs in the aliased shell.** A piped `ls` prints nothing there: build file
 lists with globs or `command ls`, dry-run the handed command verbatim, and state the expected count
@@ -1040,10 +1039,10 @@ existence, and `OPTIONS` for shape.
 
 ## Config repo
 
-This file and `~/.claude/{settings.json,commands,skills,hooks}` are symlinks from
-`~/Open/claude-config/` (repo `uhop/claude-config`). The harness's Edit and Write tools **refuse
-symlinked paths**: edit the real file under `~/Open/claude-config/` (`readlink -f` when unsure), and
-treat `~/.claude/...` as read-only aliases. New artifacts go there, and **run
-`node install.mjs --apply` in the same session that adds one**. Per-host overrides:
-`~/.claude/settings.local.json`. Fleet propagation: `claude-config-update` (in
+This file, `~/.claude/settings.json`, and the files under `~/.claude/`'s `commands`, `skills`,
+`hooks`, and `agents` are symlinks into `~/Open/claude-config/` (repo `uhop/claude-config`). The
+harness's Edit and Write tools **refuse symlinked paths**: edit the real file under
+`~/Open/claude-config/` (`readlink -f` when unsure), and treat `~/.claude/...` as read-only aliases.
+New artifacts go there, and **run `node install.mjs --apply` in the same session that adds one**.
+Per-host overrides: `~/.claude/settings.local.json`. Fleet propagation: `claude-config-update` (in
 `playbash-{daily,weekly,clean}`).
