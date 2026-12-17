@@ -1022,32 +1022,26 @@ governing note.
 
 ## Background shells
 
-The status line's "N shells" counts this session's `Bash(run_in_background: true)` processes.
-`BashOutput(shell_id)` peeks and `KillShell(shell_id)` terminates; shell IDs are in the original
-Bash result. **Never run `ps`**. `/bg-shells` lists them.
+**Background shells are the status line's "N shells".** `/bg-shells` lists them; `ps` can't tell
+them from other processes, so never count them with it. Peek by reading the output file the launch
+result names, and end one with `TaskStop` on its id. **A watcher dies with its producer:** stop a
+shell that polls another shell's output together with it, and prefer the `Monitor` tool to a
+hand-rolled polling shell. A shell that must outlive its turn is named by id in that turn's closing
+message, with a `sleep` timer live beside it (§ Tools, the long-run rule); a background agent needs
+the timer too.
 
-**Background _agents_ are a separate registry from background shells — and killing one does not kill
-its children.** `Agent(run_in_background: true)` tasks are not in the "N shells" count, and a
-sub-agent may start sub-agents of its own; `TaskStop` on a parent reports `killed` while the
-grandchildren keep running. **`TaskList` is not the check**: it lists the to-do list and says "No
-tasks found" either way. Enumerate with `TaskStop` on the id `x` (that exact id; `/reflect` treats
-it as a probe): the error names every live agent
-(`No task found with ID: x. Running background agents: <id> (<label>), …`). Kill each id it names,
-and re-probe until the list is empty. `ListAgents` is a readable view, but its `completed` can hide
-an agent whose shell child is still live, so the probe stays the authority. Don't diagnose by
-`tasks/*.output` sizes: the `b*` files there are your own foreground calls' sinks.
+**Background _agents_ are a separate registry, and killing one does not kill its children.** They
+are not in the "N shells" count, and `TaskStop` on a parent reports `killed` while the agents it
+started keep running. Enumerate with `TaskStop` on the id `x` (that exact id; `/reflect` treats it
+as a probe): the error names every live agent, one that another agent started included. Kill each id
+it names, and probe again until it names none. `ListAgents` is a readable view, but its `completed`
+can hide an agent whose shell child is still live. Don't diagnose by `tasks/*.output` sizes: the
+`b*` files there are your own foreground calls' sinks.
 
-**A fan-out is not done until both registries are empty — probe before "Done", not when asked.**
+**A fan-out is not done until both registries are empty: probe before "Done", not when asked.**
 After any fan-out, before a summary that says done, run the `TaskStop` probe and `/bg-shells`, stop
-what they name, re-probe until both are empty, and say so.
-
-**A watcher dies with its producer, and the all-clear is measured, not remembered.** Kill a shell
-that polls another shell's output together with its producer, and prefer the `Monitor` tool to a
-hand-rolled polling shell. `hooks/bg-shells-open.sh` (Stop) names any shell launched and neither
-completed nor stopped; answer its `[bg-shells] N background shell(s) still live` block with a
-`TaskStop` per id, or a line saying which must keep running and why. A shell that must outlive its
-turn is named by id in that turn's closing message, with a `sleep` timer live beside it (§ Tools,
-the long-run rule). A background agent still running at a Stop with no timer live is raised too.
+what they name, probe again until both are empty, and say so. The all-clear is measured, not
+remembered.
 
 **Herdr panes are a third registry, and this is the one he watches.** A pane you split is yours to
 close when its work ends, before the summary that says done; reuse an idle pane you own instead of
