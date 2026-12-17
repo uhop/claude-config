@@ -58,7 +58,7 @@ npx skills add uhop/claude-config --skill transcript-profile
 - `process-review` reads a repository's `git log` for signs of how its work landed, such as the same
   fix reaching a sibling file weeks later, or releases cut too close together.
 - `transcript-profile` reads Claude Code's session transcripts on your machine and reports where the
-  time and the context went, per tool. It sends nothing anywhere.
+  time and the context went, per tool, and which calls failed. It sends nothing anywhere.
 
 Both need Node.js 22 or later.
 

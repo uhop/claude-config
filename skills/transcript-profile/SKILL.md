@@ -1,6 +1,6 @@
 ---
 name: transcript-profile
-description: Profile agent tool-call patterns by parsing Claude Code session transcripts under `~/.claude/projects/`. Reports per-tool call counts, total wall-time, p50/p95/avg latencies from issue, each call's own cost (the gap from the previous result in its message), and result bytes (what each tool puts into context). Also splits each session into the agent working and the session waiting on the user, with each wait labeled by the kind of stop, and with `--sequences` finds repeated tool-call sequences and the values one call passes to the next. Use when the user asks "what are we doing most often", "what's the slowest tool", "which tool fills the context", "where should we optimize", or invokes /transcript-profile. Source data is the JSONL session logs Claude Code writes locally; no external service.
+description: Profile agent tool-call patterns by parsing Claude Code session transcripts under `~/.claude/projects/`. Reports per-tool call counts, total wall-time, p50/p95/avg latencies from issue, each call's own cost (the gap from the previous result in its message), and result bytes (what each tool puts into context). Also splits each session into the agent working and the session waiting on the user, with each wait labeled by the kind of stop, with `--sequences` finds repeated tool-call sequences and the values one call passes to the next, and with `--errors` gives each tool's error rate, the errors that recur, and whether the next try worked. Use when the user asks "what are we doing most often", "what's the slowest tool", "which tool fails most", "which tool fills the context", "where should we optimize", or invokes /transcript-profile. Source data is the JSONL session logs Claude Code writes locally; no external service.
 license: BSD-3-Clause
 compatibility: Node.js 22 or later, and Claude Code's transcripts under ~/.claude/projects.
 user_invocable: true
@@ -21,6 +21,8 @@ Walks every `~/.claude/projects/*/*.jsonl` session transcript, pairs each `tool_
 /transcript-profile --json            # JSON output instead of markdown
 /transcript-profile --sequences       # repeated call sequences, and values passed between calls
 /transcript-profile --sequences --tools mcp__github__   # one tool family, by name prefix
+/transcript-profile --errors          # each tool's error rate, the errors that recur, and the next try
+/transcript-profile --errors --days 7 --tools mcp__github__   # one server, after a change to its tools
 /transcript-profile --root DIR        # transcripts root (default ~/.claude/projects)
 ```
 
@@ -79,17 +81,33 @@ The labels read the wording, so a question asked earlier in a stop reads as `rep
 
 `--tools` matches a name prefix, so a call that reaches the family through `Bash` counts only as `Bash` and appears only under `From`.
 
+## Tool errors
+
+`--errors` audits how well agents use a tool, such as an MCP server's after a change to its descriptions. It prints two tables in place of the tool tables, and `--tools` narrows both. Add `--include-sidechain` to count the sub-agents' calls too.
+
+- **Tools,** by errors: the rate, how the next try went, the answers too large for the context (`Too large`, saved to a file), and the calls whose input an earlier call in the transcript already had (`Repeats`, deliberate polling included).
+- **Errors that recur:** an error's text without its paths, ids, and numbers, with the fields the latest case sent. Errors seen once are only counted.
+
+Read them so:
+
+- **A refused argument that recurs** names what agents expect. Compare `Fields sent` with the tool's schema, and propose to accept that name or to say the right one in the description.
+- **A low "Next worked"** can mean that the error's text doesn't say what to do. Read a few cases before proposing a new text.
+- **A refusal by a hook or a permission check** counts as an error of the tool it stopped, and may be the check at work.
+- **`Last`** tells an error that a change already fixed from one that still happens.
+
+The next try is the next message that calls the same tool, whatever its input, so for `Bash` it is often another command. A call counts once, though a resumed session repeats its history in a second file. A server added both by hand and by a plugin is one server, under the name `mcp__<server>__`. A command that fails without the harness marking its result as an error isn't counted.
+
 ## When the report is useful
 
 - After a long stretch of work, asking "what should we optimize?" — the dominant total-time tool is the answer 90% of the time.
 - Comparing pre/post a change to see if it actually saved wall time.
 - Spotting drift in tool latency — if a previously-fast tool starts averaging 5× higher, something regressed.
-- Validating that a new tool (e.g., a fresh MCP integration) has acceptable per-call overhead.
+- Validating that a new tool (e.g., a fresh MCP integration) has acceptable per-call overhead, and with `--errors`, that agents call it correctly.
 - Before building a read gate or delegating reads to a cheaper model: the byte share of the reads in question bounds the saving.
 
 ## Tests
 
-`node --test *.test.mjs` in this folder builds a transcript tree in a temp dir and drives the script through `--root`, pinning the byte and latency arithmetic, the own cost and batched count on a three-call message, the sub-agent walk, the `--days` / `--project` filters, and the markdown table.
+`node --test *.test.mjs` in this folder builds a transcript tree in a temp dir and drives the script through `--root`, pinning the byte and latency arithmetic, the own cost and batched count on a three-call message, the sub-agent walk, the `--days` / `--project` filters, the markdown table, and the errors' names, next tries, and single count.
 
 ## When it's NOT the right tool
 

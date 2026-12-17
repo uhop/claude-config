@@ -180,5 +180,8 @@ const snakeKeys = value =>
     : [];
 
 test('the JSON names its keys in camelCase, the tools keep their own names', () => {
-  assert.deepEqual(snakeKeys(runJson(['--root', root, '--include-sidechain', '--sequences'])), []);
+  assert.deepEqual(
+    snakeKeys(runJson(['--root', root, '--include-sidechain', '--sequences', '--errors'])),
+    []
+  );
 });

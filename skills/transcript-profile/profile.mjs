@@ -11,12 +11,14 @@
 //   profile.mjs --top N            # cap report rows (default 20)
 //   profile.mjs --json             # emit JSON instead of markdown
 //   profile.mjs --sequences        # repeated call sequences and the values passed between calls
-//   profile.mjs --tools PREFIX     # with --sequences, only tools whose name starts with PREFIX
+//   profile.mjs --errors           # each tool's error rate, the errors that recur, and the next try
+//   profile.mjs --tools PREFIX     # with --sequences or --errors, only tools whose name starts with PREFIX
 //   profile.mjs --root DIR         # transcripts root (default ~/.claude/projects)
 
 import {readdirSync, readFileSync, statSync} from 'node:fs';
 import {basename, join} from 'node:path';
 import {homedir} from 'node:os';
+import {addErrors, errorsMarkdown, errorsReport, newErrors} from './errors.mjs';
 import {addFile, callsOf, newSequences, reportOf} from './sequences.mjs';
 import {SHORT_WAIT_MS, summarize, waitsOf} from './waits.mjs';
 
@@ -38,6 +40,7 @@ const INCLUDE_SIDECHAIN = flag('--include-sidechain');
 const TOP = opt('--top') ? Number(opt('--top')) : 20;
 const AS_JSON = flag('--json');
 const SEQUENCES = flag('--sequences');
+const ERRORS = flag('--errors');
 const TOOLS = opt('--tools', '');
 
 const ROOT = opt('--root', join(homedir(), '.claude', 'projects'));
@@ -117,6 +120,7 @@ const resultBytes = block => {
 
 const sessionWaits = [];
 const sequences = newSequences(TOOLS);
+const errors = newErrors(TOOLS);
 
 for (const {path: fp, project, sidechain} of transcriptFiles) {
   const content = readFileSync(fp, 'utf8');
@@ -139,7 +143,7 @@ for (const {path: fp, project, sidechain} of transcriptFiles) {
       continue;
     }
 
-    if (!sidechain || SEQUENCES) parsed.push(row);
+    if (!sidechain || SEQUENCES || ERRORS) parsed.push(row);
     if (!INCLUDE_SIDECHAIN && row.isSidechain === true) continue;
 
     const ts = row.timestamp ? Date.parse(row.timestamp) : null;
@@ -196,8 +200,10 @@ for (const {path: fp, project, sidechain} of transcriptFiles) {
     if (sidechain) subagentsAnalyzed++;
     else sessionsAnalyzed++;
   }
-  if (SEQUENCES) {
-    addFile(sequences, fp, callsOf(parsed, {includeSidechain: INCLUDE_SIDECHAIN}));
+  if (SEQUENCES || ERRORS) {
+    const calls = callsOf(parsed, {includeSidechain: INCLUDE_SIDECHAIN});
+    if (SEQUENCES) addFile(sequences, fp, calls);
+    if (ERRORS) addErrors(errors, fp, calls, cutoffMs);
   }
   const split = sidechain ? null : waitsOf(parsed);
   if (split?.spanMs) {
@@ -255,27 +261,7 @@ const waits = summarize(sessionWaits);
 const grandTotal = rows.reduce((sum, r) => sum + r.totalMs, 0);
 const grandCount = rows.reduce((sum, r) => sum + r.count, 0);
 
-if (AS_JSON) {
-  console.log(
-    JSON.stringify(
-      {
-        sessionsAnalyzed: sessionsAnalyzed,
-        subagentTranscripts: subagentsAnalyzed,
-        totalUseEvents: totalUseEvents,
-        totalResultEvents: totalResultEvents,
-        totalCalls: grandCount,
-        totalWallTimeMs: grandTotal,
-        totalResultBytes: totalResultBytes,
-        rows,
-        waits,
-        ...(SEQUENCES && {sequences: reportOf(sequences, TOP)})
-      },
-      null,
-      2
-    )
-  );
-} else if (SEQUENCES) {
-  const report = reportOf(sequences, TOP);
+const printSequences = report => {
   const family = report.tools ? `\`${report.tools}\`` : 'all tools';
   console.log(`# Repeated sequences, ${family}`);
   console.log();
@@ -304,6 +290,32 @@ if (AS_JSON) {
       `| ${v.from} | ${v.through ?? ''} | ${v.field} | ${v.to} | ${v.count} | ${v.files} |`
     );
   }
+};
+
+if (AS_JSON) {
+  console.log(
+    JSON.stringify(
+      {
+        sessionsAnalyzed: sessionsAnalyzed,
+        subagentTranscripts: subagentsAnalyzed,
+        totalUseEvents: totalUseEvents,
+        totalResultEvents: totalResultEvents,
+        totalCalls: grandCount,
+        totalWallTimeMs: grandTotal,
+        totalResultBytes: totalResultBytes,
+        rows,
+        waits,
+        ...(SEQUENCES && {sequences: reportOf(sequences, TOP)}),
+        ...(ERRORS && {errors: errorsReport(errors, TOP)})
+      },
+      null,
+      2
+    )
+  );
+} else if (SEQUENCES || ERRORS) {
+  if (ERRORS) console.log(errorsMarkdown(errorsReport(errors, TOP)));
+  if (ERRORS && SEQUENCES) console.log();
+  if (SEQUENCES) printSequences(reportOf(sequences, TOP));
 } else {
   const sortedByTotal = [...rows].sort((a, b) => b.totalMs - a.totalMs);
   const sortedByCount = [...rows].sort((a, b) => b.count - a.count);

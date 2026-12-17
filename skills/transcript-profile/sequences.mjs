@@ -25,16 +25,24 @@ export const callsOf = (rows, {includeSidechain = false} = {}) => {
     for (const block of content) {
       if (row.type === 'assistant' && block?.type === 'tool_use' && !byId.has(block.id)) {
         const made = {
+          id: block.id,
+          message: row.message.id ?? row.requestId ?? row.uuid ?? block.id,
+          at: Date.parse(row.timestamp),
           tool: block.name ?? '',
           input: block.input ?? {},
           inputText: JSON.stringify(block.input ?? {}),
+          answered: false,
+          failed: false,
           result: ''
         };
         byId.set(block.id, made);
         calls.push(made);
       } else if (row.type === 'user' && block?.type === 'tool_result') {
         const made = byId.get(block.tool_use_id);
-        if (made) made.result = textOf(block.content).slice(0, RESULT_CAP);
+        if (!made) continue;
+        made.answered = true;
+        made.failed = block.is_error === true;
+        made.result = textOf(block.content).slice(0, RESULT_CAP);
       }
     }
   }
