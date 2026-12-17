@@ -458,6 +458,8 @@ today's before wording its recency at resume.
 - **Naked version tags — no `v` prefix.** `0.0.1`, and `<pkg>-0.0.1` for a monorepo package
   (`mcp-0.0.1`). Applies to git tags, release names, and CLI `--version` output.
 - **Node version manager: `nvm`** — don't probe for `fnm` or `volta`.
+- **The default AWS profile is his personal account; the company's is always named.** A command for
+  Apodictum's account passes `--profile apodictum`, and a tool sets it.
 - **SQL engine: Postgres, never MySQL/MariaDB**, for any design needing a relational store; settled,
   don't re-survey. DynamoDB is a welcome candidate for KV, append-only, and serverless shapes.
 - **No micro-packages for small utilities.** A helper too small for its own project goes into an
@@ -725,8 +727,8 @@ shows a defect that yours do not, before a second fix, put an opt-in instrument 
 timestamp per named step, a stall detector, off by default) and ask him for its output. Method:
 [[topics/ship-the-instrument-not-the-hypothesis]].
 
-**An HTML artifact is served, never opened.** He has no display on the fleet's Linux desktops: hand
-a URL, never a file path. A desktop with `~/servers/nginx` serves files over the LAN: hand him
+**An HTML artifact is served, never opened.** He often works from another machine: hand a URL, never
+a file path. A desktop with `~/servers/nginx` serves files over the LAN: hand him
 `http://<host>.lan:<port>/<prefix>/<repo>/<path>`, with the port and the prefix that serves `~/Open`
 from that folder's `README.md`, and `<host>` from `hostname`; a machine without `~/servers/nginx`
 has no server. A page outside `~/Open` needs a `volumes:` line in that stack first. A sample that
