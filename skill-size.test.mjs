@@ -11,7 +11,7 @@ const SPLIT = 5000;
 // swe_guidelines' bound.
 const CONSIDER = 3000;
 // Fails once a skill is back under CONSIDER, so an entry cannot outlive its reason.
-const KEPT = new Map([['fleet-status', 'postponed with the other fleet-status work']]);
+const KEPT = new Map();
 
 const root = new URL('./skills/', import.meta.url);
 

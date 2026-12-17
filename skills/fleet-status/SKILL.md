@@ -8,69 +8,36 @@ user_invocable: true
 
 Answers one question for the fleet, or for the repository you are in: **what changed on GitHub since
 the last look?** The script collects and diffs; you read the events, write the pre-reviews, and
-decide what deserves attention. Analysis only: no replies, no repository changes. Eugene posts and
-decides.
+decide what deserves attention. Analysis only: post no reply and change no repository. Eugene posts
+and decides.
 
 ## What it tracks
 
 Per repository, all read-only through `gh api`:
 
-- **Security advisories** — `state`, `cveId`, `severity`, `publishedAt`. GitHub exposes no
-  "CVE requested" flag; the trackable event is `cveId` flipping from `null` on a known GHSA.
-- **Issues, PRs, discussions, and movement on them** — new items, state changes (open, closed,
-  merged), comments (with who commented last), reactions on the item and on its comments. Bot
-  authors are flagged, not dropped: a GitHub App (`dependabot[bot]`, typed `Bot`) and the legacy bot
-  accounts that are plain users (`snyk-bot`, `gitter-badger`, and a few more in the script's
-  `LEGACY_BOTS`); discussions carry the flag too. Each item also stores its `assignees` and whether
-  the collecting account (the snapshot's `ghUser`) answered it: `ownerCommented` (a comment anywhere
-  in the thread) and `ownerReacted` (a reaction on the item itself), each `null` when the run could
-  not tell — a comment scan past the cap, a failed read. For an issue or PR the reaction costs one
-  extra read, made only for an open item with any reactions; for a discussion the GraphQL query
-  answers both (`viewerDidAuthor`, `reactionGroups.viewerHasReacted`). `/ui/fleet` uses them to mark
-  new items from people that are still unanswered.
-- **Forks, with the forker's login** — one sorted call; removed forks show as removals.
-- **Watchers, with the login** — one paged call per repository, made only when the count moved or no
-  list is stored yet, so `watcher.new` names the account. A watcher subscribes to notifications, so
-  a spam account watching is worth a name where a star is not.
-- **Stars** — counts and deltas. `--star-logins` fetches the stargazer set (paged, 100 per page) for
-  per-login events; count-only is the floor.
-- **Releases** — the GitHub release object (new, draft published), not tags: tags and npm
-  publishes are the drift check's.
-- **Alerts and checks** — open Dependabot and code-scanning alert counts by severity, and the
-  conclusion of the default branch's newest commit with a workflow run that isn't Dependabot's
-  updater (those run as `event: dynamic` and are often the newest run) or a fork's pull request from
-  a branch of the same name. A pull request merged into the default branch after that run stands in
-  with its runs on its final commit, and `ci.pullRequest` names it (`number`, `mergedAt`): a
-  repository that tests pull requests alone has no run of its own on the branch. A commit's runs
-  read as one: each workflow's newest run counts, and one that did not succeed wins, so a passing
-  style check never hides failing tests. With no run found, `ci` is null: a repository with no
-  active `.github/workflows/` file has no CI, while one with such a file records a partial error
-  (`where: ci`, naming the files), since the reader missed its runs. A repository with the feature
-  turned off reports `unavailable`, not an error.
+- **Security advisories:** state, CVE, severity, and the comment count. GitHub exposes no "CVE
+  requested" flag; the event to look for is `cveId` filled in on a known GHSA.
+- **Issues, PRs, and discussions:** new items, state changes, comments with who commented last, and
+  reactions on the item and on its comments. A bot's item carries `bot: true` and is kept.
+- **Forks and watchers, with the login.** A watcher subscribes to notifications, so a spam account
+  watching is worth a name.
+- **Stars:** counts alone, unless `--star-logins` is given.
+- **Releases:** the GitHub release object, not tags. Tags and npm publishes are `/pc check`'s.
+- **Alerts and checks:** open Dependabot and code-scanning alerts by severity, and the CI conclusion
+  of the default branch. A commit's workflows read as one, and one that failed wins.
+  `ci.pullRequest` names the merged pull request whose runs stand in for the branch's. `ci: null`
+  means the repository has no CI; one that has workflow files and no run to read records a partial
+  error. `unavailable` holds GitHub's message in place of an alert count, as when the feature is off.
+- **Packages:** every package the npm account publishes, and every one in dotfiles' `fleet-deps`
+  graph: the latest version, downloads, top versions, direct dependents, and what uses it in the
+  fleet. The split by version is read only at 100 or more downloads a week, below which it is mirror
+  traffic.
 
-- **Packages** — every package the npm account publishes, found with the registry's maintainer
-  search and mapped to a project through its `repository` URL (the project whose `trackers:` names
-  it, else `<owner>-<repo>` for a non-fleet owner; `--cwd` and `--repo` take the packages that map
-  to their project, so a package still naming a repository the project left stays with it), plus
-  every `package.json` in dotfiles' `fleet-deps --json` graph. Per published package: the latest
-  version and its publish date; the last 7 days' downloads with their dates and 52 weekly totals,
-  rebuilt from npm every run; the publishes inside that window; the top five versions by last week's
-  downloads with the split by major, read only at 100 or more downloads a week, below which the
-  split is mirror traffic; direct dependents from deps.dev, summed over every version, with the
-  per-version counts and a history of one point per collection day that only the baseline keeps; and
-  an all-time total since the first publish or 2015-01-10, whichever is later. Per package in the
-  graph: its update level, what it uses, what uses it, and every transitive dependent in update
-  order. The account comes from `--npm-user`, else from the publisher of a graph package whose
-  manifest points back at its fleet repository.
+Not tracked: commits and pushes (`git` and `/pc check` cover them), GitHub's "Used by" list, and the
+names of dependents. No API serves the last two; don't scrape the pages.
 
-Not tracked: commits and pushes (`git` and `/pc check` cover them), GitHub's "Used by" (no REST or
-GraphQL surface exists; don't scrape the page), and dependents' names (deps.dev returns counts only,
-and npmjs.com's list needs a spoofed browser user agent).
-
-**Private repositories** are collected only when a project declares one in the `trackers:` list of
-its `queue.md`. A declared private repository is collected like a public one, except that its
-advisories are not read (GitHub answers 404 for a private repository's). An alert count reads
-`unavailable` where GitHub answers 403, as it does when the repository has that feature off.
+**Private repositories** are collected only when a project declares one in its `trackers:`. Its
+advisories are not read.
 
 ## Invocation
 
@@ -84,75 +51,38 @@ WORK=$(mktemp -d)
 "$S" collect --fleet --out "$WORK/github.json"                # every public repository, plus the declared ones
 ```
 
-- `--cwd` resolves the repository from `origin`, and the project from `--project`, else the
-  plugin's answer for the repository's address (`projectAt`), never the folder's name. **Safety gate:** a remote that isn't github.com, no remote, or a private
-  repository the project's `trackers:` does not name (read from the repository metadata; `--fleet`
-  applies it at enumeration) writes `{skipped: true, reason}` and exits `0`. Say nothing about it
-  in a resume.
-- `--repo OWNER/NAME` without `--project` takes the project whose `trackers:` names the
-  repository, else the repository name.
-- `--fleet` enumerates `gh repo list` for the authenticated account (`--owner` to override): public,
-  not archived, not a fork. The project name is the repository name, and the first `commit` writes
-  the baseline files of a project with none. Then it adds every repository a project's `trackers:`
-  names, under that project, whatever its owner or visibility (one Program Clerk read per project).
-  A project holds one GitHub baseline, so a declaration whose project already collects another
-  repository is left out with a line on stderr.
-- A stored baseline of another repository (the project moved) counts as none: the run is a first
-  run, and its entry carries `replacedBaseline` with the old repository.
-- `--show` prints the full text view after collecting: one block per repository — stars, forks,
-  watchers, open counts, CI; alert counts; every advisory with its CVE or `no CVE`; open issues,
-  PRs, and discussions with author, comments, reactions, and the last commenter; the latest
-  release; then `changes since <baseline time>` as event lines, or `none`. `--brief` prints the
-  brief (§ The brief). Without `--out` either replaces the JSON on stdout, so
-  `fleet-status.mjs collect --cwd --brief` is the one-command look at a repository.
-  `fleet-status.mjs show FILE [--brief]` renders a collected file the same way, with no GitHub
-  or Program Clerk access.
-- **Stored views, no GitHub access.** `fleet-status.mjs show --cwd` (or `--repo OWNER/NAME`, or
-  `--project NAME`) renders the stored baseline — the state as of the last commit, marked
-  `stored baseline as collected <time>` — followed by that repository's movement from the stored
-  runs (§ Baseline storage), and says so when a project has no baseline yet.
-  `fleet-status.mjs show --fleet` renders the brief over every stored run in the window, and
-  `show --fleet --table` a Markdown table of standing counts per repository from every baseline:
-  open issues, PRs, and discussions, stars, forks, published advisories (and how many lack a
-  CVE), open alert counts, the last CI conclusion, and when it was collected. `--since WHEN` (an
-  ISO date or time, or days back such as `7d`; default `7d` for the fleet, `30d` for one
-  repository) or `--runs N` picks the runs.
-- The dotfiles shim `fleet-status` (`private_dot_local/bin/executable_fleet-status`) runs the
-  same script from any shell on a host with claude-config installed.
-- `--no-packages` skips the packages pass, and a commit then leaves `packages.json` as it is. The
-  Program Clerk plugin's `/pickup` reads no packages, so only a run of this skill moves the package
-  numbers. `--packages-only` skips the GitHub reads (the private gate still runs for `--cwd` and
-  `--repo`) and its commit writes only `packages.json`, never `github.json`, so it refreshes the npm
-  view without consuming GitHub events. `--npm-user LOGIN` names the npm account when the graph
-  cannot. `show --fleet --table --packages` prints the standing npm numbers per published package,
-  heaviest first, with the week's shares of the latest major and the latest version; the major's
-  cell is empty when it holds every download.
-- `--since-days N` (default 30) sets the window for closed items on a first run; afterwards the
-  window is the baseline's `collectedAt`. Open items are read in full every run, because a
-  reaction doesn't bump `updatedAt`.
-- `--jobs N` (default 6, 1 to 16) sizes the pool that collects repositories concurrently. Every
-  `gh api` call is a process plus a TLS handshake, so a sequential fleet run takes minutes where the
-  default pool takes under one. Progress lines print in completion order; the JSON keeps enumeration
-  order, so a repository that never reports is a hole in the count, never silence. The REST limit is
-  5,000 calls an hour and a fleet run uses a few hundred.
-- Exit `3` means `gh` has no valid login on this host: the JSON carries `error: "gh_auth"` and
-  the message names the fix (`gh auth login`). **Tell the operator**; never treat it as "no
-  changes". Exit `2` is a missing tool (`gh`, `git`).
+- `--cwd` and `--repo` write `{skipped: true, reason}` and exit `0` for a private repository the
+  project's `trackers:` does not name, and `--cwd` also for a folder with no github.com remote.
+- `--cwd` takes the project the plugin finds by the repository's address, never the folder's name,
+  and `--repo` the one whose `trackers:` names the repository, else the repository's name.
+  `--project NAME` overrides either.
+- `--fleet` takes the account's public repositories that are neither archived nor forks (`--owner`
+  names another account), then every repository a project's `trackers:` names. A project holds one
+  GitHub baseline, so a second repository it declares is left out with a line on stderr: report it.
+- `--show` prints the full text view after collecting, and `--brief` prints the brief (§ The brief).
+  Without `--out`, either replaces the JSON on stdout. `show FILE [--brief]` renders a collected
+  file the same way.
+- `--no-packages` skips the packages pass, and a commit then leaves the stored package numbers as
+  they are. `--packages-only` refreshes them without consuming GitHub events. `--npm-user LOGIN`
+  names the npm account when the graph cannot.
+- `--since-days N` (default 30) is how far back a first run reads closed items. `--jobs N` (1 to 16,
+  default 6) is how many repositories are read at once.
+- Exit `3` means `gh` has no valid login on this host: the JSON carries `error: "gh_auth"`, and the
+  message names the fix (`gh auth login`). **Tell the user**; never treat it as "no changes". Exit
+  `2` is a missing tool or plugin, which the message names.
 
-Run `collect` as its own Bash call — it exits non-zero on the auth and usage paths, and a
-non-zero sibling cancels a parallel batch.
+In a command you hand to Eugene, write `fleet-status` for `"$S"`: the dotfiles put the same script on
+`PATH`.
+
+Run `collect` as its own Bash call: it exits non-zero on the auth and usage paths, and a non-zero
+sibling cancels a parallel batch.
 
 ## The brief
 
-The executive view: what moved, at a glance. One line per repository with movement, the
-action-worthy events only, ordered by weight — advisories; then new issues, PRs, and discussions
-by a person; then comments by someone else, state changes, releases, CI regressions, and alert
-counts that rose — and one `counters` line for the rest: stars, forks and watchers with their
-logins, dependents by package, reactions, bot items, and alert counts that fell. Then `first run`, `errors`, and
-`quiet: N repositories`. Your own single comment on a thread and plain edits stay in the JSON.
-Titles are quoted; a new item and a comment carry an excerpt — the first meaningful line of the
-body, at most 120 characters (80 in the brief) — so a line reads as a summary without a click.
-The output is similar to the following:
+What moved, at a glance: one line per repository with movement, the weightiest first, then one
+`counters` line for what needs no action, then `first run`, `errors`, and `quiet`. The collecting
+account's own single comment on a thread and plain edits stay in the JSON. The output is similar to
+the following:
 
 ```
 Fleet movement since 2026-08-28 20:42 — 51 repositories, 3 with movement
@@ -163,226 +93,153 @@ Fleet movement since 2026-08-28 20:42 — 51 repositories, 3 with movement
 - quiet: 47 repositories
 ```
 
-The brief is the sweep's last word: `/fleet-status` ends the reply with it verbatim, after the
-events and the review items. It is also what `commit` writes into the fleet digest, and what the
-stored views render.
+`/fleet-status` ends the reply with the brief, verbatim, after the events and the review items.
 
 ## Procedure
 
-1. Collect, as shown in the preceding section. Progress goes to stderr (one line per repository,
-   then a total), the digest to `--out`.
-2. Read the digest **without the snapshots** — they are the baseline material, not something you
-   need to know:
+1. Collect, as shown in the preceding section. Progress goes to stderr, one line per repository and
+   then a total, and the digest to `--out`.
+2. Read the digest **without the snapshots**, which are the baseline material:
 
    ```bash
-   jq 'if .skipped then {skipped, reason, repo} else {totals, repos: [.repos[] | {repo, project, firstRun, summary, errors, events}]} end' "$WORK/github.json"
+   jq 'if .skipped then {skipped, reason, repo} else {totals, packageErrors, repos: [.repos[] | {repo, project, firstRun, replacedBaseline, summary, errors, events}]} end' "$WORK/github.json"
    ```
 
-   `--cwd` and `--repo` write a skipped repository (not github.com, no remote, private and not
-   declared) as a
-   top-level `{skipped, reason, …}` with no `repos` key, which the guard covers; `--fleet` always
-   writes `repos`.
-
    A repository with `error` set could not be read at all (renamed, deleted, or unreachable);
-   `errors` lists partial failures inside an otherwise good read (one endpoint, one item's
-   comments). Report both.
-3. For a `firstRun: true` repository, report the snapshot summary in one line — open items,
-   stars, forks, published advisories without a CVE — and file nothing. The baseline is the
-   deliverable of a first run.
-4. For every other repository, surface **every** event with full detail (for a pickup, the Program Clerk plugin does this mechanically: it lists what moved under `Outside`
-   and files a one-line item for each new thread by a person and each CVE, § Review items), write the review items per § Review items, and end
-   the reply with the brief, verbatim: `"$S" show "$WORK/github.json" --brief`.
-5. Commit, after the items exist, so the baseline advances only for changes that have been
-   filed:
+   `errors` lists partial failures inside an otherwise good read, and `packageErrors` those of the
+   packages pass. Report all three.
+3. For a `firstRun: true` repository, report the snapshot summary in one line (open items, stars,
+   forks, published advisories without a CVE) and file nothing. With `replacedBaseline` set, say
+   which repository the project moved from.
+4. For every other repository, surface **every** event with full detail, write the review items per
+   § Review items, and end the reply with the brief, verbatim:
+   `"$S" show "$WORK/github.json" --brief`.
+5. Commit, after the items exist, so the baseline advances only for changes that have been filed:
 
    ```bash
    "$S" commit "$WORK/github.json"
    ```
 
-   `commit` also appends the run, whenever it carried events and always for a fleet run, as one JSON
-   line of its events for each project, beside the project's baseline in
-   `projects/<name>/data/github-runs/<YYYY-MM>.jsonl`. Those lines are what the stored views read
-   back, joined by the server, so the events a `/pickup` consumed are still there for the next fleet
-   look. Add `--dry-run` to see the writes without making them.
+   Add `--dry-run` to see the writes without making them.
 
 ## The dashboard in chat
 
-`/fleet-status show …` is a read, never a sweep: it advances no baseline and files nothing. Run
-the form and put its output in the reply verbatim — the terminal shows the user only a few lines
-of a tool's output, so the paste is the deliverable.
+`/fleet-status show …` is a read, never a sweep: it advances no baseline and files nothing. Run the
+form and put its output in the reply verbatim, since the terminal shows the user only a few lines of
+a tool's output.
 
 | Ask | Command |
 | --- | --- |
-| `/fleet-status show` | `"$S" show --cwd` — the repository you are in: stored baseline, then its stored movement |
-| `/fleet-status show OWNER/NAME` | `"$S" show --repo OWNER/NAME` — the same for one repository |
-| `/fleet-status show --fleet` | `"$S" show --fleet` — the brief over the stored runs of the last 7 days; `--since WHEN` or `--runs N` widens or narrows it |
-| `/fleet-status show --fleet --table` | `"$S" show --fleet --table` — standing counts per repository |
-| `/fleet-status show --live` | `"$S" collect --cwd --brief` (`--show` for the full view) — a fresh read of GitHub that is not committed, so the next sweep still sees the events |
+| `/fleet-status show` | `"$S" show --cwd`: the repository you are in, its stored baseline and then its stored movement |
+| `/fleet-status show OWNER/NAME` | `"$S" show --repo OWNER/NAME`: the same for one repository |
+| `/fleet-status show --fleet` | `"$S" show --fleet`: the brief over the stored runs |
+| `/fleet-status show --fleet --table` | `"$S" show --fleet --table`: standing counts per repository; with `--packages`, npm numbers per published package |
+| `/fleet-status show --live` | `"$S" collect --cwd --brief` (`--show` for the full view): a fresh read of GitHub that is not committed, so the next sweep still sees the events |
 
-A `/pickup` collects through the Program Clerk plugin, which lists each open thread's title
-and meta whether or not anything moved, files new threads and CVEs, and commits; the one-line summary is
-`show --cwd`'s job.
+`--since WHEN` (an ISO date or time, or days back such as `7d`) or `--runs N` picks the stored runs.
+The default is `7d` for the fleet and `30d` for one repository. `show --repo` reads the project named
+like the repository; for one with another name, use `show --project NAME`.
 
 ## Review items
 
-A review item is a queue item meant to review one change; it goes in the Active section of the
-project's own queue, which `file` starts when the project has none. The script writes the item note;
-you write the body:
+A review item is a queue item meant to review one change, on the project's own queue. The script
+writes the item note, and starts the queue when the project has none; you write the body:
 
 ```bash
 "$S" file --project NAME --title 'GitHub: OWNER/NAME#123 — Title of the issue' \
   --source 'github OWNER/NAME#123' --body-file "$WORK/item.md"
 ```
 
-- **The section follows the project's declaration**. Read `queue-items.mjs trackers <project>` once
-  per project before filing: with no GitHub entry, or one whose `intake` is `reflect`, file under
-  Active as above, except what a stranger titled (the next rule); `intake: triage` files under the
-  Inbox (`--section Inbox`; the server creates the section first in the file), where the user
-  triages it; `intake: none` files nothing, and the events go to the digest and the resume output
-  only. A GitHub entry that is `primary` takes no items either: Program Clerk records the item in
-  flight, not a mirror.
-
+- **Which events earn an item:** the ones that may need an action: a new issue, PR, or discussion by
+  a person; a comment by someone other than Eugene; reactions on an open item; any advisory event; a
+  CI run that stopped succeeding; an alert count that rose. Counters (stars, forks, watchers,
+  dependents) and bot traffic are informational, and stay in the reply.
+- **The section follows the project's declaration.** Once per project before filing, read
+  `~/.claude/skills/pc-notes/queue-items.mjs trackers <project> --json`. With no GitHub entry, or one
+  whose `intake` is `reflect`, file under Active, the default, except for a stranger's title (the
+  next rule). `intake: triage` files under the Inbox (`--section Inbox`). `intake: none`, or a
+  GitHub entry that is `primary`, files nothing, and the events stay in the reply.
 - **A stranger's title waits in the Inbox** (`--section Inbox`), since every session's start prints
   the Active titles. File a thread under Active only when its `author` is the collecting account
   (`ghUser`), or its event's `association` is `OWNER`, `MEMBER`, or `COLLABORATOR`. Only a `.new`
   event carries an `association`, so a comment on anyone else's thread files under the Inbox, and so
   does every advisory.
-- **Same thread, updated in place.** An item that is still open when the next sweep or resume finds
-  more movement is replaced, never duplicated. `file` also moves it to the section you give, so pass
-  `--section Inbox` for an item still waiting there, and leave the flag out for one Eugene moved to
-  Active. `--source` is the key: it writes `  - source: github <repo>#<number>` under the item, and
-  the server replaces the open item that carries the same source, so a thread whose title changed
-  still updates its item. Pass it for every numbered thread: `github <repo>#<number>` for an issue
-  or PR, `github <repo> discussion#<number>` for a discussion, `github <repo> <GHSA-id>` for an
-  advisory. The title stays the fallback key, for items filed before the marker existed:
-  `GitHub: <repo>#<number> — <title>` for an issue or PR,
-  `GitHub: <repo> discussion #<number> — <title>` for a discussion,
-  `GitHub: <repo> <GHSA-id> — <summary>` for an advisory. Events with no numbered thread key on the
-  counter instead, by title alone: `GitHub: <repo> — Dependabot alerts open (<manifest dir>)`,
-  `GitHub: <repo> — code scanning alerts open`, and `GitHub: <repo> — CI <workflow> failing`; the
-  collected snapshot carries counts only, so the manifest directory comes from the alert list you
-  read for the pre-review. Keep every title stable across runs.
-- **Which events earn an item:** the ones that may need an action: a new issue, PR, or discussion by
-  a person; a comment by someone other than Eugene; reactions on an open item; any advisory event; a
-  CI run that stopped succeeding; an alert count that rose. Counters (stars, forks, watchers,
-  dependents) and bot traffic are informational, and go to the digest and the resume output only.
-- **A resume files one line, never a pre-review**: the event line, its URL, and `Last seen:`, for a
-  thread no open item mirrors; a thread an item already mirrors is listed and the item left alone,
-  since `file` replaces the item's prose. Reading the thread and writing the pre-review belong to
-  the session that takes the item up.
-- **A resume files less than a sweep, on purpose**: a new issue, PR, discussion, or advisory by a
-  person, and a CVE landing on an advisory. Everything else a resume sees, a comment included, stays
-  one digest line, since the digest is on his screen. A sweep still files what the list above names.
+- **Same thread, updated in place.** `file` replaces the open item that has the same `--source` or
+  the same title, its body and its section included. Read that item first and carry its prose into
+  the new body. Pass `--section Inbox` for an item still waiting there, and leave the flag out for
+  one Eugene moved to Active. Keep every title stable across runs:
+
+  | Event on | `--source` | `--title` |
+  | --- | --- | --- |
+  | An issue or PR | `github <repo>#<number>` | `GitHub: <repo>#<number> — <title>` |
+  | A discussion | `github <repo> discussion#<number>` | `GitHub: <repo> discussion #<number> — <title>` |
+  | An advisory | `github <repo> <GHSA-id>` | `GitHub: <repo> <GHSA-id> — <summary>` |
+  | Dependabot alerts | none | `GitHub: <repo> — Dependabot alerts open (<manifest dir>)` |
+  | Code-scanning alerts | none | `GitHub: <repo> — code scanning alerts open` |
+  | CI | none | `GitHub: <repo> — CI <workflow> failing` |
+
+  The digest carries alert counts only, so read the alert list itself for the manifest directory and
+  the pre-review.
 - **Body = the pre-review**, in this order: what changed (the event lines, with URLs); how
   meaningful it is; your opinion; proposed actions; and, when a reply is warranted, a paste-ready
   draft response in its own fenced block per `topics/paste-ready-markdown-for-markdown-systems`.
-  End with `Last seen: <collectedAt>`. Preserve the prose on an update — the item accrues.
-- **Write the body at column 0; the script indents it.** Every line after the first is indented by
-  two spaces (blank lines stay blank), so bullets, a numbered list, and a fenced draft stay inside
-  the one item: the queue convention counts every column-0 bullet as an item, so a body pasted
-  verbatim is served as several. Nested bullets keep their relative depth.
-- An item closes when Eugene archives it (`queue-items.mjs archive`) or the thread closes upstream;
-  a closed thread's item is not refiled. The project page (`/ui/fleet-project`) does not read a
-  queue kept as item notes, so tracking a thread goes through an agent. A later `file` for a thread
-  replaces the item's body, by the same source.
+  End with `Last seen: <collectedAt>`.
+- An item closes when Eugene archives it (`queue-items.mjs archive`) or when its thread closes
+  upstream. Don't file a closed thread again.
 
 ## Baseline storage
 
-The baselines are two data files per project: `projects/<name>/data/github.json`, the collected
-snapshot (metadata counts, advisories, open and recently updated items, discussions, fork logins,
-releases, alert counts, the last CI run, and `collectedAt`), and
-`projects/<name>/data/packages.json`, the packages snapshot
-(`{collectedAt, graph, packages: [{name, repo, published, npm, fleet}]}`, arrays of scalars on one
-line). `commit` replaces each whole with `PUT /data/{path}`, and leaves one whose text would not
-change.
+`commit` writes a project's files under `projects/<name>/data/`: `github.json`, the GitHub snapshot;
+`packages.json`, the npm one; and, for a run that carried events and for every fleet run, a line of
+its events in `github-runs/<YYYY-MM>.jsonl`, which the stored views read.
 
-Fleet-shared by construction: Eugene works from seven hosts, and a resume on one host makes
-what it saw not-new to the next sweep anywhere. That is the intended meaning of a shared
-baseline.
-
-The stored runs are the second store, written by `commit` for every run that carried events (and
-every fleet run): one JSON line per run and project in the project's data file of the month it was
-collected in, `projects/<name>/data/github-runs/<YYYY-MM>.jsonl`, each
-`{collectedAt, mode, ghUser, totals, repos: [{repo, project, firstRun, since, events, summary, errors}]}`
-with that project's entries, events only, no snapshots, and every run kept. `show --fleet` and
-`show --repo` read the runs the server joins back (`GET /fleet/status`) and merge the ones in the
-window into one brief. A baseline answers "what is the state", the digest answers "what moved since
-when" — which is what lets collection run as a section of the manual daily playbook without
-consuming what a later look needs. That section lives in one host's
-`~/.config/playbash/local/daily.sh`, which `playbash-daily` sources through `playbash_local`, so no
-public file names the host. Eugene runs the daily by hand, and collections are never scheduled.
+Every host, the daily playbook (a section of one host's `~/.config/playbash/local/daily.sh`), and
+`/pickup` share the GitHub baseline, so what one of them committed is not new to the next sweep.
+`show --fleet` still has it. Eugene runs collections by hand; never schedule one.
 
 ## Output shape
 
-The digest is `{collectedAt, mode, ghUser, repos, totals}`; each entry in `repos` is
-`{repo, project, firstRun, collectedAt, events, summary, errors, snapshot}` or, when the
-repository could not be read, `{repo, project, error, events: [], summary}`. The packages pass
-adds `packages` (the `## Packages` snapshot) and `packagesFirstRun` to the entry of the
-project the packages belong to; a fleet run adds an entry marked `github: false` for a project
-with published packages and no public fleet repository (the heya packages, `koa-compress`),
-which the brief counts for its counters but never as a repository. `totals.packages` counts the
-published packages, and failures of the pass as a whole (`fleet-deps`, the npm search) arrive in
-`packageErrors`. A `--packages-only` digest carries `packagesOnly: true`, and so does its run
-record, which the stored views leave out of the fleet size. Event kinds:
+The digest is `{collectedAt, mode, ghUser, repos, totals}`, with `packageErrors` when the packages
+pass failed in part. Each entry in `repos` is
+`{repo, project, firstRun, collectedAt, events, summary, errors, snapshot}` or, when the repository
+could not be read, `{repo, project, error, events: [], summary}`. An entry marked `github: false` is
+a project with published packages and no collected repository. Event kinds:
 
 | Kind | Meaning |
 | --- | --- |
 | `advisory.new`, `advisory.cveAssigned`, `advisory.state`, `advisory.updated` | An advisory appeared, got its CVE, changed state, or changed otherwise |
-| `issue.*`, `pr.*`, `discussion.*` with `.new`, `.state`, `.comments`, `.reactions`, `.updated` | An item appeared, changed state, gained comments (`delta`, `lastComment`), gained or lost reactions, or changed in another way (labels, edits) |
+| `advisory.comments` | An advisory's comment count grew (`delta`, `total`). The event names no author and has no text, and the comment can be Eugene's own: link the advisory's page, where it can be read |
+| `issue.*`, `pr.*`, `discussion.*` with `.new`, `.state`, `.comments`, `.reactions`, `.updated` | An item appeared, changed state, gained comments (`delta`, `lastComment`; a PR's review comments and a discussion's replies count), gained or lost reactions, or changed in another way (labels, edits) |
 | `fork.new`, `fork.removed`, `forks.count` | A fork by `login`; the count alone when the list could not be read |
-| `watcher.new`, `watcher.removed`, `watchers.count` | A watcher by `login`; the count alone when the list could not be read or the baseline predates the list |
+| `watcher.new`, `watcher.removed`, `watchers.count` | A watcher by `login`; the count alone when the list could not be read |
 | `stars.count`, `star.new`, `star.removed` | Count deltas; per-login events only with `--star-logins` |
 | `release.new`, `release.published` | A release object appeared or left draft |
 | `alerts.dependabot`, `alerts.codeScanning` | The open alert count moved |
-| `ci.conclusion` | The default branch's last run conclusion changed, a merged pull request's run counting as the branch's |
-| `package.dependents` | A package's deps.dev direct dependents count moved (`package`, `from`, `to`, `delta`); downloads raise no event, since small counts are mirror traffic and large ones move with the registry |
+| `ci.conclusion` | The default branch's CI conclusion changed |
+| `package.dependents` | A package's direct dependents count moved (`package`, `from`, `to`, `delta`). Downloads raise no event |
 
 Every event carries `kind` and `repo`; item events carry `number`, `title`, `author`, `bot`, and
-`url`. An item that is not in the baseline but predates it comes as `.updated` with
-`note: "not in baseline"`, not as `.new`. `.new` and those `.updated` events carry `excerpt` — the
-first meaningful line of the body, Markdown links reduced to their text, HTML comments dropped,
-at most 120 characters — and `.comments` events carry `lastComment: {author, at, excerpt}`;
-snapshot items and discussions store the same two fields.
+`url`, and advisory events `id`, `summary`, `severity`, and `htmlUrl`. An item that is not in the
+baseline but predates it comes as `.updated` with `note: "not in baseline"`, not as `.new`. Both
+carry `excerpt`, the first meaningful line of the body, and `.comments` events carry
+`lastComment: {author, at, excerpt}`.
 
 ## Limits worth knowing
 
-- Comments are scanned per item for the 60 items with the most comments per run
-  (`summary.commentScan` is `capped` past that); reactions on comments of the rest are not
-  compared that run.
+- Comments are read for the 60 items a run that have the most. Past that, `summary.commentScan` is
+  `capped`, and reactions on the other items' comments are not compared that run.
 - A reaction on a closed item older than the window is invisible until something else bumps the
   item.
-- Discussions are read 100 per page, five pages at most, newest-updated first.
-- Alert lists page by cursor, following the `Link` header's `rel="next"` (the Dependabot endpoint
-  rejects page numbers): 100 alerts per read, at most 20 reads. Past 2,000 open alerts the count
-  carries `truncated: true` and is a floor, printed as `≥2000`.
-- A fleet run costs a few hundred REST calls plus one GraphQL call per repository with discussions —
-  well inside the 5,000-per-hour limit, and `--star-logins` adds one call per 100 stars.
-- Every `state.md` carries `type: state`, so the enrichment and review sweeps leave it alone; the
-  baselines and runs are data files, which no sweep reads.
-- The packages pass reads with plain GETs, at most two requests at a time to `api.npmjs.org`, their
-  starts 250 ms apart: that host limits bursts and sends no rate-limit headers. Downloads go in bulk
-  — up to 128 unscoped names and 365 days per call, scoped names alone — so a run makes one window
-  read, one per-version read per package at 100 or more weekly downloads, and about 900 deps.dev
-  dependents reads (eight at a time). The first run backfills all-time totals in 365-day chunks;
-  afterwards the total settles the days older than three and re-reads the rest. A package whose npm
-  read fails keeps its stored numbers, and a partial dependents read keeps the stored count, so a
-  failure never records a drop. Endpoint facts: `topics/npm-download-counts-are-not-users` § How to
-  check any package.
+- Of a repository's discussions, the 500 updated last are read.
+- Past 2,000 open alerts the count carries `truncated: true` and is a floor, printed with `≥`.
+- A package whose npm read fails keeps its stored numbers, so a failure never shows as a drop.
+  Endpoint facts: `topics/npm-download-counts-are-not-users` § How to check any package.
 
 ## Dependencies
 
-- `gh` — authenticated as the fleet's account on the host (`gh auth status`); `repo` scope covers
-  advisories and both alert endpoints.
-- `git` — remote resolution for `--cwd`.
-- The Program Clerk plugin, installed (`claude plugin list` shows `program-clerk@program-clerk`):
-  the script imports one repository's collection, its diff into events, the brief, and the
-  baseline's and run's writes from the plugin's `scripts/lib/github.mjs`, and keeps the fleet's
-  enumeration, the packages, and the stored views. A missing or older plugin stops the script with
-  exit 2 and `claude plugin update program-clerk@program-clerk`.
-- `fleet-deps` (dotfiles, `~/.local/bin`) — the fleet dependency graph; missing or failing, the
-  packages keep their npm numbers and lose only their relations for that run.
-- Network access to `api.npmjs.org`, `registry.npmjs.org`, and `api.deps.dev` — no keys.
-- A key, from the Program Clerk plugin's key file, else `PROGRAM_CLERK_KEY` (the plugin's
-  `connectionOf`), with `PROGRAM_CLERK_URL` or the plugin's default address — the baseline, the
-  queue items, and the digest.
-- `jq` — reading the digest in the procedure; the script itself doesn't need it.
+- `gh`, signed in as the fleet's account with the `repo` scope; `git`; and `jq`.
+- The Program Clerk plugin, which collects and diffs one repository. When it is missing or too old,
+  the script stops with exit 2 and `claude plugin update program-clerk@program-clerk`.
+- A Program Clerk key: the plugin's key file, else `PROGRAM_CLERK_KEY`.
+- `fleet-deps` (dotfiles, `~/.local/bin`). Without it, the packages keep their npm numbers and lose
+  their fleet relations for that run.
