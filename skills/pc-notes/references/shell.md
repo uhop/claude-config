@@ -37,7 +37,7 @@ needed:
   (`pc-curl /notes/{path} -X DELETE`); hand-rolled JSON payloads follow the same
   rule — never `body: null`.
 - **Never let scratch cleanup follow fallible steps unguarded** — chain
-  `rm -rf "$WORK"` with `&&` (CLAUDE.md § Scratch files).
+  `rm -rf "${WORK:?}"` with `&&` (CLAUDE.md § Scratch files).
 - `--append` and a single `--replace` are one atomic `POST /notes/edit`. Several pairs are a GET, the
   edits, and one `If-Match` PUT, where a concurrent write is a clean 412 (exit 2), never a silent
   clobber. Both keep the server's YAML verbatim; an FM change needs the JSON mode.

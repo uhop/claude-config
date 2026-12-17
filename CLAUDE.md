@@ -128,18 +128,17 @@ are functions here.** Start a process you will signal with `command env … &`, 
 
 ## Scratch files
 
-Don't hardcode `/tmp/<name>` for scratch. Run `WORK=$(mktemp -d)` once and use `$WORK/<name>`. Reuse
-the printed **literal** path across Bash calls, or keep the whole read-modify-write in one call.
-Absolute paths only. **Never `cd` into `$WORK`**; use a subshell, `(cd "$WORK" && …)`. Clean up with
-`rm -rf "$WORK"` **chained with `&&`** after the last step; a failed cleanup never fails the task.
-Spell a removal under it `"${WORK:?}"/name`; `hooks/rm-guard-gate.sh` refuses the bare form.
-Reference: `hooks/test/code-rules-gate.test.sh`. Full:
+Don't hardcode `/tmp/<name>` for scratch. Run `WORK=$(mktemp -d)` once and use absolute paths under
+it; a later Bash call reuses the printed **literal** path. **Never `cd` into it**; use a subshell,
+`(cd "$WORK" && …)`. Clean up once, after the last step and **chained with `&&`**:
+`rm -rf "${WORK:?}"`, the whole directory, never file by file; a failed cleanup never fails the
+task. Any other `rm` of a path that starts with a variable, a single file's too, is spelled
+`"${VAR:?}"/name`, since `hooks/rm-guard-gate.sh` refuses the bare form. Full:
 [[topics/scratch-file-mktemp-not-hardcoded-tmp]].
 
-**Every agent gets its own temp path — sub-agents included.** Concurrent agents share the session
-scratchpad. Use a fresh `mktemp -d`, or the scratchpad plus a unique subfolder
-(`$SCRATCH/<agent-or-holder-id>/`). When dispatching parallel sub-agents, give each a distinct
-namespace in its prompt.
+**Every agent gets its own temp path, sub-agents included,** since concurrent agents share the
+session scratchpad: a fresh `mktemp -d`, or a subfolder of the scratchpad named for the agent. A
+prompt that starts parallel sub-agents gives each its own.
 
 **The scratchpad is a workspace, never a delivery location.** Before reporting an artifact as
 staged, written, or ready, confirm it at the path he will look at. A patch he applies and work
@@ -147,10 +146,9 @@ parked for a later session go where the next reader finds them (a note, a branch
 `~/.cache/<project>/`), named in the report.
 
 **What a run keeps outside the scratchpad goes when nothing needs it.** An arc's working data under
-`~/.cache/<project>/` (harvests, probe outputs, logs, a parked patch a ruling made moot) is removed
-in the turn the arc ships and its numbers are recorded; what an open queue item or plan cites stays
-until that item closes. Before removing, check each entry against the code that reads the folder and
-the open notes that cite it.
+`~/.cache/<project>/`, a parked patch a ruling made moot included, is removed in the turn the arc
+ships and its numbers are recorded. First check each entry against the code that reads the folder
+and the open notes: what an open queue item or plan cites stays until that item closes.
 
 ## Code
 
