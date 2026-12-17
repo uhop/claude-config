@@ -885,41 +885,32 @@ whether those reasons still hold; mark each historical claim checked or recalled
 
 ## Tools
 
-- **Re-Read after mutating Bash.** Any Bash that may rewrite a file (`prettier --write`, `lint:fix`,
-  a codemod, a pre-commit hook, your own `cat >>` or heredoc) invalidates the harness's file
-  tracking: Read the file again before the next `Edit`.
 - **Lint after _any_ file edit, not just source.** Prettier formats Markdown, JSON, and YAML too.
   Run the project's `lint` before he might take the commit. When drift turns up, check whether it is
-  yours: `git show <base>:<file> | npx prettier --check -` on the pre-edit version. **Corpus-wide
-  pre-existing drift is a finding, not a blocker**; test whether applying the formatter is safe:
-  build the rendered output, apply the formatter, rebuild, byte-diff, and classify the delta as
-  inert or substantive. Diff the _rendered_ output, never the source, and hash extracted `<pre>`
-  blocks separately. Method and the code-fence hazard:
-  [[topics/prettier-rewrites-fenced-code-examples]].
+  yours: `git show <base>:<file> | npx prettier --check --stdin-filepath <file>` reads the pre-edit
+  version. **Corpus-wide pre-existing drift is a finding, not a blocker**; before applying the
+  formatter to it, show that the _rendered_ output stays the same, by the method in
+  [[topics/prettier-rewrites-fenced-code-examples]], which covers the code-fence hazard too.
 - **A wiki page edit rebuilds the wiki's search index, like a code edit runs the tests.** When a
   wiki carries `search-index.json`, after the last page edit of a burst and after any formatter, run
   `~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir>` and leave the rebuilt index for his commit.
   Never run the builder directly for a rebuild: it drops the project files the index includes.
-- **Read-the-tool before Edit.** `Edit` and `Write` require a Read by the Read tool in this
-  conversation; a Bash view does not count. Read the file (a narrow range suffices) before editing
-  it.
+- **Outside the project's folder, Read a file before an `Edit` or a `Write`,** with the Read tool
+  and a narrow range, since the harness refuses an unread one there. A `Write` over a file that a
+  command has changed since needs a new Read too.
 - **Don't speculatively `Read` paths.** Confirm an inferred path appears in the listing or output it
   came from, or use `test -f` or Glob.
 - **Never import or execute a file you have not read.** `import()`, `require()`, sourcing, and
   running a script execute it. Read it first (the imports and the first ~20 lines usually show
   whether it is flat or guarded). To check that a script parses, use `node --check`, `bash -n`, or
-  `python -m py_compile`. If something must run to be assessed, limit what it can reach first: unset
-  the credentials it needs (`env -u PROGRAM_CLERK_URL -u VAULT_API_URL …`), run it in a scratch dir,
-  or read its argument parser; `--help` or `--dry-run` neutralizes only a tool that implements it.
+  `python -m py_compile`. If something must run to be assessed, limit what it can reach first: keep
+  the credentials it needs from it (for Program Clerk's,
+  `env -u PROGRAM_CLERK_KEY XDG_STATE_HOME="$WORK" …`), run it in a scratch dir, or read its
+  argument parser; `--help` or `--dry-run` neutralizes only a tool that implements it.
 - **Trust the foreground result; don't chase display lag.** A foreground `Bash` result is
-  authoritative even when it renders late or looks empty. Don't re-run it in the background, spawn
-  "flush" commands, or `Read` a background task's output before its notification arrives. Reserve
-  `run_in_background: true` for long work (servers, watchers, multi-minute builds).
-- **A fallible parallel Bash sibling cancels the batch.** One parallel call that exits non-zero or
-  is denied cancels its in-flight siblings. Run a command that may return non-zero or trip a gate
-  (`git describe`, a status probe that exits 1 on a finding, compound `$(…)` snippets) in its own
-  call, or guard it with `|| true`. **Bare `git tag` is denied even as a read**; list tags with
-  `git for-each-ref refs/tags --format='%(refname:short) %(creatordate:short)'`.
+  authoritative even when it renders late or looks empty: don't re-run it in the background or spawn
+  "flush" commands. Reserve `run_in_background: true` for long work (servers, watchers, multi-minute
+  builds).
 - **Kill hung verifications; don't wait them out.** A check running ~10× past its last green
   duration is hung: stop it, inspect (ports, processes, partial output), re-run the failing piece
   alone, and file the hang.
@@ -947,10 +938,11 @@ whether those reasons still hold; mark each historical claim checked or recalled
   only when two attempts at a failure didn't fix it. A sub-agent never consults it: the session that
   started it checks its report. Never consult it for a sweep, a wrap, a traffic read, a queue or
   `/clarify` pass, or a question.
-- **Classifier outage ≠ command failure.** "_\<model\> is temporarily unavailable, so auto mode
-  cannot determine the safety of …_" means the safety classifier is down. After ~2 spaced retries,
-  switch to work that doesn't need it (reads, searches, analysis), batch the blocked mutations, tell
-  him, and come back after a pause or a model switch.
+- **Classifier outage ≠ command failure.** "Nothing ran: auto mode couldn't check it", "gave no
+  verdict", and "temporarily unavailable, so auto mode cannot determine the safety of …" mean the
+  safety classifier didn't answer. After ~2 spaced retries, switch to work that doesn't need it
+  (reads, searches, analysis), batch the blocked mutations, tell him, and come back after a pause or
+  a model switch.
 - **A denied action the task still needs goes to him as an ask: the reasons and a command to run.**
   Finish everything that does not depend on it, then make the ask the message: what was refused, why
   the task needs it, what stays undone until it runs, and the exact command in its own fenced block,
@@ -981,23 +973,18 @@ whether those reasons still hold; mark each historical claim checked or recalled
 - **A command that must wait for something says so before the command.** When a handed command works
   only after another step (a pull, a deploy, a daily update), lead with that order in one sentence
   naming what must run and on which machines, and hand the command once.
-- **TaskCreate ≠ Agent; fix validation errors, don't re-fire.** TaskCreate and TaskUpdate manage the
-  session task list; delegating to a subagent is the Agent tool. On an `InputValidationError`,
-  correct the call shape, or fetch a deferred tool's schema with ToolSearch.
-- **Search for a tool before saying it is missing.** A deferred tool can be absent from the
-  session's starting list (`SendMessage` is one): run `ToolSearch` `select:<name>` before a reply
-  says a tool is unavailable.
+- **Search for a tool before saying it is missing, and load its schema before calling it.** A
+  deferred tool can be absent from the session's starting list (`SendMessage` is one): run
+  `ToolSearch` `select:<name>` before a reply says a tool is unavailable. On an
+  `InputValidationError`, correct the call by the arguments the error accepts; never re-fire it.
 - **Inspect a JSON response's shape before filtering it.** Before drawing a conclusion from an empty
   `jq` result, dump `keys` (or `.[0] | keys`); this is mandatory before asserting a defect in
   someone else's system. Where you own the read surface, reject unknown parameters and echo the
-  effective query. Full: [[topics/silent-empty-result-ambiguity]]. **The same holds for `grep` as a
-  coverage proof**: check that the pattern tests the property, or name the pattern in the claim.
-- **A `WebFetch` 403 is the fetcher being blocked, not the source being unavailable.** Retry once
-  with `curl -sSL -A '<a current browser UA>'`; if that fails too, say the source was **not read**,
-  and never present a substitute as equivalent.
-- **A fetch answer cut to short quotes or a summary is the fetcher's limit, as a 403 is.** Read the
-  page raw with `curl -sSL` and a browser User-Agent before quoting it, and never quote the summary
-  as the page.
+  effective query. Full: [[topics/silent-empty-result-ambiguity]].
+- **A `WebFetch` 403, or an answer cut to short quotes or a summary, is the fetcher's limit, not the
+  source's.** Read the page raw with `curl -sSL -A '<a current browser UA>'` before you quote it or
+  call it unavailable. If that fails too, say the source was **not read**. Never quote a summary as
+  the page, and never present a substitute as equivalent.
 - **Kill background work the moment its decision lands.** Once he rules, stop in-flight research for
   that decision and say it is abandoned. Evidence with a shelf life (prices, benchmarks,
   version-dependent facts) is re-gathered when next needed.
