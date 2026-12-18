@@ -165,7 +165,6 @@
       "autoCompactWindow": 1000000
     }
   },
-  "advisorModel": "fable",
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "theme": "auto",

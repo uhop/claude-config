@@ -931,11 +931,6 @@ whether those reasons still hold; mark each historical claim checked or recalled
   machine (every core, or most of its memory) is announced to the peer sessions `ListAgents` names
   before it starts, since their timings run beside it; prefer a reproduction that needs no load.
   Full: [[topics/cpu-load-on-a-shared-fleet-machine]].
-- **The advisor is consulted once in a session, before building something hard to undo.** Each
-  consult reads the whole conversation again at full price, so ask while it's short. Consult again
-  only when two attempts at a failure didn't fix it. A sub-agent never consults it: the session that
-  started it checks its report. Never consult it for a sweep, a wrap, a traffic read, a queue or
-  `/clarify` pass, or a question.
 - **Classifier outage ≠ command failure.** "Nothing ran: auto mode couldn't check it", "gave no
   verdict", and "temporarily unavailable, so auto mode cannot determine the safety of …" mean the
   safety classifier didn't answer. After ~2 spaced retries, switch to work that doesn't need it
