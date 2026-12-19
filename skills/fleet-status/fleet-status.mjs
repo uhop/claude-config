@@ -252,7 +252,7 @@ const requireGhAuth = () => {
   console.log(
     JSON.stringify(
       {
-        error: 'gh_auth',
+        error: 'ghAuth',
         message,
         hint: 'GitHub collection needs a valid gh login on this host — run: gh auth login'
       },
@@ -382,9 +382,9 @@ const resolveCwd = async () => {
   if (!top.ok) return {skipped: true, reason: 'notAGitRepo'};
   const root = top.out;
   const remote = run('git', ['-C', root, 'config', '--get', 'remote.origin.url']);
-  if (!remote.ok || !remote.out) return {skipped: true, reason: 'no_remote', root};
+  if (!remote.ok || !remote.out) return {skipped: true, reason: 'noRemote', root};
   const gh = parseGithubRemote(remote.out);
-  if (!gh) return {skipped: true, reason: 'not_github', remote: remote.out, root};
+  if (!gh) return {skipped: true, reason: 'notGithub', remote: remote.out, root};
   return {
     owner: gh.owner,
     name: gh.name,
@@ -1596,7 +1596,7 @@ const storedMovement = async (repo, defaultDays) => {
       collectedAt: runs[0]?.collectedAt ?? null,
       mode: repo ? 'repo' : 'fleet',
       ghUser: runs[0]?.ghUser ?? null,
-      stored: {runs: runs.length, since: cutoff, fleet_size: fleetSize},
+      stored: {runs: runs.length, since: cutoff, fleetSize},
       repos,
       totals: {
         repos: fleetSize ?? repos.length,

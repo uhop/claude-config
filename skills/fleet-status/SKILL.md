@@ -67,7 +67,7 @@ WORK=$(mktemp -d)
   names the npm account when the graph cannot.
 - `--since-days N` (default 30) is how far back a first run reads closed items. `--jobs N` (1 to 16,
   default 6) is how many repositories are read at once.
-- Exit `3` means `gh` has no valid login on this host: the JSON carries `error: "gh_auth"`, and the
+- Exit `3` means `gh` has no valid login on this host: the JSON carries `error: "ghAuth"`, and the
   message names the fix (`gh auth login`). **Tell the user**; never treat it as "no changes". Exit
   `2` is a missing tool or plugin, which the message names.
 
