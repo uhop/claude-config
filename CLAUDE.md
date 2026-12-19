@@ -987,9 +987,11 @@ whether those reasons still hold; mark each historical claim checked or recalled
 - **Authoring a skill reads `openai/skills` first.** Read its
   `skills/.system/skill-creator/SKILL.md` and Anthropic's skill authoring best practices.
   claude-config's `AGENTS.md` names the bounds its tests hold.
-- **An `LSP` answer can be stale about a file the session has not opened.** On Linux, after a pull,
-  a rebase, or generated code, run an `LSP` call on that file before believing a surprising type
-  error; a `Read` does not refresh it.
+- **Confirm a surprising type error with the project's `tsc`: the language server's can be stale.**
+  On Linux, an error already shown stays until that file's next edit, and a changed `tsconfig.json`
+  or a file created after its import failed goes unseen. Where the project's TypeScript is older
+  than 7.1, so does a change to any file the session has not opened, as after a pull, a rebase, or
+  generated code; an `LSP` call on that file refreshes it, and a `Read` does not.
 
 ## Fleet standards
 

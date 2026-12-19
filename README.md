@@ -23,6 +23,13 @@ login has expired still does), then run:
 claude plugin install typescript-native-lsp@uhop-pinned
 ```
 
+When the pin moves, a machine keeps its installed copy. After it pulls the change, start a session
+so the marketplace takes the new pin, then run:
+
+```bash
+claude plugin update typescript-native-lsp@uhop-pinned
+```
+
 ### On chezmoi-managed machines
 
 If you also use the [dotfiles](https://github.com/uhop/dotfiles) chezmoi repo, install claude-config
