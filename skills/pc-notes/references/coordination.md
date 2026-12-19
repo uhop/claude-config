@@ -71,7 +71,7 @@ holds only what this fleet adds.
   after that tool call, once per 15 minutes a repository. It only reads the lease, and it
   reconstructs your holder id as `<hostname>/<session-prefix>`, so claiming under another string
   blocks your own edits.
-- **This account keys leases by repository** (`program-clerk/settings.md`): a checkout's key is
+- **This account keys leases by repository** (`_admin/settings.md`): a checkout's key is
   `repo:<normalized remote>`, and the session-start line names the mode.
 - **Taking a lease is Eugene's act, in the UI**: he transfers it or force-releases it on the
   account's Agents page. When he says "take the lease", point him there; never force a release,

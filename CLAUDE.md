@@ -655,16 +655,13 @@ next `/pickup`.
 
 **The lease holder reads its handoff inbox at every breather:**
 `handoff_list({project: "<name>", status: "open"})` on a ring, during a long run's wait, between a
-long pass's rounds, at each work stop, and at the wrap. Apply what arrived, live files included, and
-remove the submitter's worktree with `git worktree remove`, never `--force`, and its branch with
-`git branch -D`, since an applied patch never merges it; a handoff that loosens a gate or a
-permission waits for his word.
+long pass's rounds, at each work stop, and at the wrap. Apply what arrived, live files included,
+then remove the submitter's worktree and its branch with the plugin's
+`handoff.mjs remove <worktree>`; when it refuses, leave the worktree and say why. A handoff that
+loosens a gate or a permission waits for his word.
 
 **Never run `git submodule deinit` in a linked worktree**: it unregisters the submodule in the main
-checkout too, and `git submodule update` then skips it with exit 0. When git refuses to remove a
-worktree that holds a submodule, check that every commit in the submodule is on a remote, empty the
-submodule's folder in the worktree, remove `.git/worktrees/NAME/modules`, and run
-`git worktree remove`.
+checkout too. `handoff.mjs remove` takes out a worktree that holds one.
 
 **The owner that applies a handoff names its commit, and the outcome is the owner's.** The subject
 goes in the owner's stop report and its reply to the requester. The requester never writes its own,
