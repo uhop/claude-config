@@ -52,11 +52,14 @@ transcript=$(jq -r '.transcript_path // ""' <<<"$payload" 2>/dev/null) || exit 0
 session_id=$(jq -r '.session_id // ""' <<<"$payload" 2>/dev/null) || exit 0
 [[ -n "$session_id" ]] || exit 0
 
+# A timer may say something before its sleep: the REPL tool stops a background command that begins with one.
+TIMER_RE='^\s*(bash\s+-c\s+[\x22\x27])?((echo|date|true)\b([^;&|\n\x22\x27]|\x22[^\x22]*\x22|\x27[^\x27]*\x27)*(;|&&|\n)\s*)*(command\s+)?sleep\s+[0-9]'
+
 lister="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../skills/bg-shells/bg-shells.mjs"
 [[ -f "$lister" ]] || exit 0
 
 live=$(node "$lister" --json --live --session="$transcript" 2>/dev/null |
-  jq -r '.[].shells[] | "\(.shellId)\t\(.launchedThisTurn)\t\(.command | test("^\\s*(command\\s+)?sleep\\s+[0-9]"))\t\(if .description == "" then .command else .description end)\t\(if .kind == "agent" and ((.agentType // "") | IN("design-reader", "program-clerk:sweep")) then "agent-quick" else .kind // "shell" end)"' 2>/dev/null) || exit 0
+  jq -r --arg timer "$TIMER_RE" '.[].shells[] | "\(.shellId)\t\(.launchedThisTurn)\t\(.command | test($timer))\t\(if .description == "" then .command else .description end)\t\(if .kind == "agent" and ((.agentType // "") | IN("design-reader", "program-clerk:sweep")) then "agent-quick" else .kind // "shell" end)"' 2>/dev/null) || exit 0
 [[ -n "$live" ]] || exit 0
 
 state_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-bg-shells"
@@ -124,10 +127,10 @@ if [[ -n "$new" ]]; then
   reason="[bg-shells] $n background shell(s) still live: $list. A live shell is not part of a finished turn: TaskStop each one you no longer need (a watcher dies with its producer), or say in one line which one must keep running and why, then finish."
 fi
 if [[ -n "$untimed" ]]; then
-  reason+="${reason:+ }[bg-shells] $untimed declared as still running, with no timer set. Start a background \`sleep\` that ends at the run's estimate, so an overrun is reported before he has to ask; a server or a watcher with no end needs none (CLAUDE.md § Tools; reflect 2026-11-05, P1)."
+  reason+="${reason:+ }[bg-shells] $untimed declared as still running, with no timer set. Start a background \`sleep\` (\`command sleep\` from a REPL script) that ends at the run's estimate, so an overrun is reported before he has to ask; a server or a watcher with no end needs none (CLAUDE.md § Tools; reflect 2026-11-05, P1)."
 fi
 if [[ -n "$agents" ]]; then
-  reason+="${reason:+ }[bg-shells] Background agent(s) still running, with no timer set: $agents. Start a background \`sleep\` that ends at their estimate, so an overrun is reported before he has to ask (CLAUDE.md § Tools; reflect 2026-11-11, M1)."
+  reason+="${reason:+ }[bg-shells] Background agent(s) still running, with no timer set: $agents. Start a background \`sleep\` (\`command sleep\` from a REPL script) that ends at their estimate, so an overrun is reported before he has to ask (CLAUDE.md § Tools; reflect 2026-11-11, M1)."
 fi
 
 jq -n --arg r "$reason" '{decision: "block", reason: $r}'

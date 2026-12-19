@@ -133,6 +133,19 @@ stop 'bshell09 keeps running.'; quiet 'named in its own turn with a timer: no bl
 user 'next'; notify btimer09; say 'Later.'
 stop 'Later.'; quiet 'and it stays declared after that'
 
+# The REPL tool stops a background command that begins with sleep, so a timer there says something first.
+fresh; user 'go'; launch bshell19
+timer btimer19 'echo "timer beside the census; ends at its estimate"; sleep 960; tail -3 census.log'; say 'bshell19 keeps running.'
+stop 'bshell19 keeps running.'; quiet 'a timer that echoes first is a timer'
+fresh; user 'go'; launch bshell20; timer btimer20 'true && sleep 2364 && echo done'; say 'bshell20 keeps running.'
+stop 'bshell20 keeps running.'; quiet 'a timer behind true is a timer'
+fresh; user 'go'; launch bshell21; timer btimer21 "bash -c 'sleep 6163; echo done'"; say 'bshell21 keeps running.'
+stop 'bshell21 keeps running.'; quiet 'a timer in a bash -c string is a timer'
+fresh; user 'go'; launch bshell22; launch bwatch22 'Wait for the census' 'until grep -q done census.log; do sleep 5; done'; say 'bshell22 and bwatch22 keep running.'
+stop 'bshell22 and bwatch22 keep running.'; raised 'a polling loop is no timer' bshell22
+fresh; user 'go'; launch bshell23 'Run the census' 'echo start; npm run census; sleep 600'; say 'bshell23 keeps running.'
+stop 'bshell23 keeps running.'; raised 'a run before a sleep is no timer' bshell23
+
 # Named with no timer live: raised once, for the timer.
 fresh; user 'go'; launch bshell14 'Run the mutation pass'; say 'bshell14 must keep running.'
 stop 'bshell14 must keep running.'; raised 'named with no timer: raised for one' bshell14
