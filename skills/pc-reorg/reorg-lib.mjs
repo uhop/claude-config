@@ -116,12 +116,6 @@ export const placeOf = frontmatter => {
   };
 };
 
-/** The largest of a note's sections when it is past the bound by itself, since a split leaves it whole. */
-export const oversized = (rows, bound) => {
-  const largest = rows.reduce((a, b) => (b.bytes > a.bytes ? b : a), {bytes: 0});
-  return largest.bytes > bound ? largest : null;
-};
-
 /** Contiguous shards of at most maxBytes each (a unit larger than that gets a shard of its own). */
 export const shardRows = (rows, maxBytes) => {
   const shards = [];

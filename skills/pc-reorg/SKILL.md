@@ -15,7 +15,7 @@ A reorganization keeps what a session needs and archives the rest:
 
 ## When to run
 
-- **`reorg-batch measure`** prints lint's list of the notes past their size bound, the one the dashboard and `/sweep` show, each with its role and remedy; a note of lessons, or a piece of one, gets a token estimate for curating it. A note with a section past the bound by itself says so, since `split` leaves a section whole: cut or trim that section by hand.
+- **`reorg-batch measure`** prints lint's list of the notes past their size bound, the one the dashboard and `/sweep` show, each with its role and remedy; a note of lessons, or a piece of one, gets a token estimate for curating it. When a section would stay past the bound after a `split`, the remedy names it and says to move whole items out of it.
 - **On request**, `/pc-reorg <path>`.
 - **From that list**, only when Eugene picks a curation over the split; `split` is the default for a note (§ Scope). This skill runs on Eugene's word, never by itself (§ Cost); `measure` prices the note first.
 

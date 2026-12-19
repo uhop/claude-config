@@ -41,7 +41,6 @@ import {
   estimateOf,
   frontmatterOf,
   mergeResults,
-  oversized,
   placeOf,
   shardRows,
   shardText,
@@ -162,26 +161,16 @@ const listRecords = async (prefix, fields) => {
 const measure = async () => {
   const lint = await api('GET', '/system/lint');
   const prefix = opts.prefix ?? 'projects/';
-  const samples = (lint.checks?.sizeBound?.samples ?? []).filter(n =>
-    n.filePath.startsWith(prefix)
-  );
-  const over = await pool(
-    samples.map(n => async () => {
-      // lint weighs a piece's largest section in its remedy, and a whole note's not at all
-      const whole =
-        n.remedy === 'split' &&
-        oversized(splitNote(await api('GET', `/notes/${encodePath(n.filePath)}`)).rows, n.bound);
-      return {
-        path: n.filePath,
-        role: n.role,
-        kb: kb(n.bytes),
-        boundKb: kb(n.bound),
-        remedy: n.remedy,
-        ...(whole && {largestSection: {heading: whole.head, kb: kb(whole.bytes)}}),
-        ...(n.role === 'lessons' && {tokens: estimateOf(modeOf(n.filePath), n.bytes).tokens})
-      };
-    })
-  );
+  const over = (lint.checks?.sizeBound?.samples ?? [])
+    .filter(n => n.filePath.startsWith(prefix))
+    .map(n => ({
+      path: n.filePath,
+      role: n.role,
+      kb: kb(n.bytes),
+      boundKb: kb(n.bound),
+      remedy: n.remedy,
+      ...(n.role === 'lessons' && {tokens: estimateOf(modeOf(n.filePath), n.bytes).tokens})
+    }));
   if (opts.json) {
     console.log(JSON.stringify({over}, null, 1));
     return;
@@ -189,11 +178,8 @@ const measure = async () => {
   console.log(`${over.length} note${over.length === 1 ? '' : 's'} past the size bound`);
   for (const o of over) {
     const price = o.tokens ? `; curating: ~${(o.tokens / 1e6).toFixed(1)}M tokens` : '';
-    const whole = o.largestSection
-      ? `, then by hand: "${o.largestSection.heading}" is ${o.largestSection.kb} KB by itself, and a split leaves a section whole`
-      : '';
     console.log(
-      `${String(o.kb).padStart(6)} KB past ${String(o.boundKb).padStart(3)}  ${o.role.padEnd(7)}  ${o.path}\n         ${o.remedy}${whole}${price}`
+      `${String(o.kb).padStart(6)} KB past ${String(o.boundKb).padStart(3)}  ${o.role.padEnd(7)}  ${o.path}\n         ${o.remedy}${price}`
     );
   }
 };

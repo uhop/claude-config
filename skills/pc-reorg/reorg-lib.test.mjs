@@ -10,7 +10,6 @@ import {
   shardRows,
   checkResult,
   mergeResults,
-  oversized,
   placeOf,
   aboutBody,
   buildPieces,
@@ -301,17 +300,6 @@ test("aboutBody: the plan's text, then the legend the pieces no longer carry", (
   for (const term of ['`§n`', '`§0`', '*half-saved*', '*unsure*'])
     assert.ok(body.includes(term), term);
   assert.ok(body.endsWith('.\n'));
-});
-
-test('oversized: the section a split would leave past the bound', () => {
-  const note = text => splitNote(text).rows;
-  const long = 'x'.repeat(300);
-  assert.equal(oversized(note(`## A\n\na\n\n## B\n\nb\n`), 200), null);
-  assert.equal(oversized(note(`## A\n\na\n\n## B\n\n${long}\n`), 200).head, 'B');
-  assert.equal(oversized(note(`${long}\n\n## A\n\na\n`), 200).head, '(opening block)');
-  assert.equal(oversized(note(`## A\n\n${long}\n\n## B\n\n${long}y\n`), 200).head, 'B');
-  const [row] = note(`## A\n\n${long}\n`);
-  assert.equal(oversized([row], row.bytes), null);
 });
 
 const pieceMode = (tail, item) =>

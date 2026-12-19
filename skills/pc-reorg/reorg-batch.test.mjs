@@ -1,5 +1,5 @@
 // reorg-batch.mjs against a stand-in server: what a reorganization writes in both modes, and what
-// measure says of a note a split can't bring under its bound. Run: node --test skills/pc-reorg/
+// measure says of a note past its bound. Run: node --test skills/pc-reorg/
 
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
@@ -228,32 +228,40 @@ test('a write cut short leaves the missing pieces ready to put by hand', async (
   ]);
 });
 
-test('measure: a section past the bound by itself is named beside the split', async () => {
-  const row = (filePath, remedy) => ({filePath, role: 'record', bytes: 3000, bound: 2048, remedy});
-  const big = `---\ntitle: t\n---\n## Small\n\na\n\n## The calendar\n\n${'x'.repeat(2900)}\n`;
-  const even = `---\ntitle: t\n---\n## A\n\n${'x'.repeat(1500)}\n\n## B\n\n${'x'.repeat(1500)}\n`;
+test('measure: the remedy is lint’s own, and the note is not read', async () => {
+  const move =
+    'split it, then move whole items out of its "The calendar" section into a new "## " section';
+  const row = (name, role, remedy) => ({
+    filePath: `projects/x/${name}.md`,
+    role,
+    bytes: 3000,
+    bound: 2048,
+    remedy
+  });
+  // the server holds none of these notes, so a read of one fails the run
   const server = await serve(
-    {'projects/x/big.md': big, 'projects/x/even.md': even},
+    {},
     {
       sizeBound: [
-        row('projects/x/big.md', 'split'),
-        row('projects/x/even.md', 'split'),
-        row('projects/x/state.md', 'by hand')
+        row('even', 'record', 'split'),
+        row('big', 'record', move),
+        row('learnings', 'lessons', 'split')
       ]
     }
   );
   try {
     const {over} = JSON.parse(await server.run('measure', '--json'));
     assert.deepEqual(
-      over.map(o => [o.path, o.boundKb, o.largestSection]),
+      over.map(o => [o.path, o.boundKb, o.remedy, 'tokens' in o]),
       [
-        ['projects/x/big.md', 2, {heading: 'The calendar', kb: 3}],
-        ['projects/x/even.md', 2, undefined],
-        ['projects/x/state.md', 2, undefined]
+        ['projects/x/even.md', 2, 'split', false],
+        ['projects/x/big.md', 2, move, false],
+        ['projects/x/learnings.md', 2, 'split', true]
       ]
     );
     const text = await server.run('measure');
-    assert.equal(text.match(/then by hand: "The calendar" is 3 KB by itself/g)?.length, 1);
+    assert.ok(text.includes(`projects/x/big.md\n         ${move}\n`), text);
+    assert.match(text, /learnings\.md\n +split; curating: ~/);
   } finally {
     await server.close();
   }
