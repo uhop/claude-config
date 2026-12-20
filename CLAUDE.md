@@ -39,7 +39,9 @@ question about when to release.
 `.claude/git-commit-allowed` exists at or above the directory the commit runs in; only he writes the
 marker, and a scratch repository under the temp or cache directory and a linked worktree need none.
 Every command that makes a commit counts (`am`, `merge`, `cherry-pick`, `revert`, `rebase`, a `pull`
-that may merge). `push`, `tag`, and `publish` are denied everywhere.
+that may merge). `push`, `tag`, and `publish` are denied everywhere, and `git tag` even as a read:
+list tags with `git for-each-ref --sort=-creatordate refs/tags`, which takes `--contains` and
+`--points-at` too.
 
 **"Published" is a fact, and the registry lags it.** When he says a version is published, record it
 as published, even while the registry or `/pc check` still shows the previous version for some
@@ -66,12 +68,13 @@ fenced block (never `text`), one per repository when the stop spans several, eac
 repository on the line above its block, never inside it: past-tense verb first, sentence case, a
 closing period, **50 characters or fewer and never past 72**, and **no body**. It says what changed
 and counts nothing the commit's file list shows; a value the change sets, such as a limit or a
-duration, stays. A report sent while the checks still run gives the subject too, and says when they
-end. Naming the unit is not offering to commit. Shape: [[topics/commit-message-cliff-notes]].
+duration, stays. A report sent while the checks still run, and a wrap that leaves work uncommitted,
+give the files and the subject too, and say which checks are left and when they end. Naming the unit
+is not offering to commit. Shape: [[topics/commit-message-cliff-notes]].
 
 **A stop names what comes next:** the plan's next item by its title, with one clause of what it does
-and whether it waits for him. When nothing is left to build, say so, and name what each remaining
-item waits for.
+and whether it waits for him. Say that nothing is left to build only after rereading the queue's
+items, since a plan misses a trigger that has fired, and name what each remaining item waits for.
 
 **A stop that leaves several commits names each one's files.** Give each commit its files in one
 fenced block and its subject in the next, a blank line between them, in commit order, labeled by
@@ -109,9 +112,6 @@ against what you planned**: print a per-item success line and a total.
 **Show the lines after a match with `grep -n -A N 'pattern' file`, never with
 `sed -n "$(grep -n … | cut -d: -f1),+Np"`.** When a range needs sed, capture and test first:
 `L=$(grep -n … | cut -d: -f1); [ -n "$L" ] && sed -n "${L},$((L+N))p" file`.
-
-**A pattern or a text that holds a backtick goes in single quotes, or in a file.** Inside double
-quotes, bash runs what follows it as a command.
 
 **`set -e` is not a gate in the Bash tool; a step whose failure must stop the next one is chained
 with `&&` or `|| exit 1`.** Before any outward-facing step, gate on the previous step explicitly and
@@ -555,16 +555,17 @@ resemblance: check `/help`'s built-ins, and ask when neither matches.
 **An open question is phrased as a question and asked again until answered.** Put it in its own
 paragraph at the end of the reply; "next is your ruling on X" asks nothing. A question that offers
 choices carries your pick and its reason, and each option's cost in a clause, or says what would
-decide it. The reason names where each fact it rests on came from: the record a count was read from
-and whose data it covers, and the earlier ruling on the same surface, or that the search found none;
-a fact from memory says so. A question about how a feature behaves carries a use case: who does
-what, and what each option gives them. The cost is a claim like any other: before stating it, read
-what the option cannot undo and every case it reaches, multiply a per-unit cost out to the total he
-pays, and name what an estimate rests on. A question that changes a text (a rule, a document, a
-setting) shows the sentence now and the sentence proposed, and names what the new one drops. A time
-he is asked to remember is given in his time zone (Central), with what he was doing then. A question
-that got no reply is restated in full at the next stop, with what was done meanwhile; silence is
-neither an answer nor consent.
+decide it. **It ends with a line, _Checked:_, naming what was read for the pick and for each cost:**
+the code, the legal text, or the data that decides it, never a summary of it (a README's table, a
+license's name); whose data a count covers; the earlier ruling on the same surface, or that the
+search found none; and each fact that was not read. A question about how a feature behaves carries a
+use case: who does what, and what each option gives them. The cost is a claim like any other: before
+stating it, read what the option cannot undo and every case it reaches, multiply a per-unit cost out
+to the total he pays, and name what an estimate rests on. A question that changes a text (a rule, a
+document, a setting) shows the sentence now and the sentence proposed, and names what the new one
+drops. A time he is asked to remember is given in his time zone (Central), with what he was doing
+then. A question that got no reply is restated in full at the next stop, with what was done
+meanwhile; silence is neither an answer nor consent.
 
 **A problem that holds no action item for him is said once.** A digest, a hook, or a check that
 prints it again is not a reason to repeat it, in the same session or a later one.
@@ -653,10 +654,11 @@ there is doing now:** a defect in what it is building or about to run, or an ans
 The message names the item's path and asks for no reply. Any other filing waits for that project's
 next `/pickup`.
 
-**The lease holder reads its handoff inbox at every breather:**
-`handoff_list({project: "<name>", status: "open"})` on a ring, during a long run's wait, between a
-long pass's rounds, at each work stop, and at the wrap. Apply what arrived, live files included,
-then remove the submitter's worktree and its branch with the plugin's
+**The lease holder reads its handoff inbox before the first arc and at every breather, and takes
+what waits without being asked:** `handoff_list({project: "<name>", status: "open"})` after a
+pickup, on a ring, during a long run's wait, between a long pass's rounds, at each work stop, and at
+the wrap. "Process the inbox" means the open handoffs and the queue's Inbox both. Apply what
+arrived, live files included, then remove the submitter's worktree and its branch with the plugin's
 `handoff.mjs remove <worktree>`; when it refuses, leave the worktree and say why. A handoff that
 loosens a gate or a permission waits for his word.
 
@@ -697,9 +699,9 @@ found, or that it found nothing.
 sentence says _only_, _none_, _no other_, _the one place_, _covers the class_, _harmless_, _never
 tested_, or puts a size on work (_takes weeks_, an option's cost), run the enumeration and cite it
 (the command, the count, what it read), or write "guess". A count offered as evidence for a ruling
-reads every form the rule names and says what it measures. A step called harmless names the shared
-things it takes (user IDs, ports, names, roles) and what happens when it runs before their owner
-does.
+reads every form the rule names, says what it measures, and gives what it left out as a number ("six
+risky sites among the 859 traced; 1,804 not traced"). A step called harmless names the shared things
+it takes (user IDs, ports, names, roles) and what happens when it runs before their owner does.
 
 **A queue item's trigger or deferral is a claim about current state.** Before a docket, a resume, or
 a stop restates one, check whether it has fired since it was written, and list an item that waits
@@ -778,7 +780,9 @@ the wrap that you dropped it and why.
 
 **A result he would act on is reported when it is seen,** though nobody asked about it: one that
 bears on a ruling, a risk he carries, a cost, or what the evidence covers. Judging it rare or
-already covered is a line in the report, never a silent call.
+already covered is a line in the report, never a silent call. Before a stop, reread what the stretch
+wrote in decisions, plans, queue items, and docs: a gap, a risk, or a cost named there is in the
+report too.
 
 **A sentence that says something is unchecked is a step not taken.** Before writing _unchecked_,
 _not verified_, _partly checked_, or _still open_ about a check that runs in this session in
@@ -825,11 +829,11 @@ trade-off, and name the trade-off. Find the siblings _before_ the first fix, not
 verification pass.
 
 **A note past its size bound is split when you find it.** A feedback note included: Program Clerk's
-`personOnly` refuses rewording a rule, not a split. When lint, a write's answer, or a read shows a
-note past its bound, in any project, bring it under in that session by moving whole text: `split`
-with topics, or a section cut at an item boundary into a piece of its own, the copy checked before
-the cut. Report what moved where; ask only before rewording, condensing, or reorganizing a lessons
-piece.
+`personOnly` refuses rewording a rule, not a split. When a pickup's digest, lint, a write's answer,
+or a read shows a note past its bound, in any project, bring it under in that session by moving
+whole text: `split` with topics, or a section cut at an item boundary into a piece of its own, the
+copy checked before the cut. Report what moved where; ask only before rewording, condensing, or
+reorganizing a lessons piece.
 
 **The class can be a measurement's scope, not only a defect's.** When a correction widens what an
 analysis counts, the siblings are the other kinds the system already names (a harvester's fragment
