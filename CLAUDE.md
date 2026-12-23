@@ -704,9 +704,9 @@ carried to another setup, it is speculative until measured there.
 
 **A project's record is evidence too.** Before proposing a change to something the project may have
 ruled on (an access grant, a cache key, a negotiation scheme, a schema, a name), a fix included,
-search Program Clerk over the project for that surface — its decisions, design notes, queue items,
-any sibling project that shares the product, and the topics they cite — and say what the search
-found, or that it found nothing.
+search Program Clerk over the project for that surface, with `mixArchive: true` — its decisions,
+design notes, queue items, any sibling project that shares the product, and the topics they cite —
+and say what the search found, or that it found nothing.
 
 **A claim of absence or completeness names what was enumerated, or is marked a guess.** Before a
 sentence says _only_, _none_, _no other_, _the one place_, _covers the class_, _harmless_, _never
