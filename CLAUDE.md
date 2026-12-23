@@ -72,6 +72,10 @@ duration, stays. A report sent while the checks still run, and a wrap that leave
 give the files and the subject too, and say which checks are left and when they end. Naming the unit
 is not offering to commit. Shape: [[topics/commit-message-cliff-notes]].
 
+**Every reply until he acts carries what the stop left with him,** an answer to a peer's message, a
+timer, or a side note included: each commit's files and subject, each open question in full, and
+each step that is his, never "as in my last message".
+
 **A stop names what comes next:** the plan's next item by its title, with one clause of what it does
 and whether it waits for him. Say that nothing is left to build only after rereading the queue's
 items, since a plan misses a trigger that has fired, and name what each remaining item waits for.
@@ -113,6 +117,9 @@ against what you planned**: print a per-item success line and a total.
 `sed -n "$(grep -n … | cut -d: -f1),+Np"`.** When a range needs sed, capture and test first:
 `L=$(grep -n … | cut -d: -f1); [ -n "$L" ] && sed -n "${L},$((L+N))p" file`.
 
+**A pattern or a text that holds a backtick goes in single quotes, or in a file.** Inside double
+quotes, bash runs what follows it as a command.
+
 **`set -e` is not a gate in the Bash tool; a step whose failure must stop the next one is chained
 with `&&` or `|| exit 1`.** Before any outward-facing step, gate on the previous step explicitly and
 print the count it will act on next to the count planned. Use `command ls` where `-t` matters.
@@ -124,6 +131,10 @@ beside it.
 **`$!` after a backgrounded shell function is a subshell's PID, and `env`, `grep`, `find`, and `du`
 are functions here.** Start a process you will signal with `command env … &`, and read
 `/proc/$P/cmdline` before signaling it.
+
+**A REPL script holds no `\u` escape with four digits, in a string, a regex, or text it writes:**
+auto mode refuses the whole script unread. Write `\x1b` or `\u{1b}`, or the character itself when it
+is visible.
 
 ## Scratch files
 
@@ -559,9 +570,11 @@ decide it. **It ends with a line, _Checked:_, naming what was read for the pick 
 the code, the legal text, or the data that decides it, never a summary of it (a README's table, a
 license's name); whose data a count covers; the earlier ruling on the same surface, or that the
 search found none; and each fact that was not read. A question about how a feature behaves carries a
-use case: who does what, and what each option gives them. The cost is a claim like any other: before
-stating it, read what the option cannot undo and every case it reaches, multiply a per-unit cost out
-to the total he pays, and name what an estimate rests on. A question that changes a text (a rule, a
+use case: who does what, and what each option gives them. It shows by an example each input, part,
+or stand-in person he has not named himself, such as `while ((m = re.exec(text)))` run twice over
+the same text for "loops over one string". The cost is a claim like any other: before stating it,
+read what the option cannot undo and every case it reaches, multiply a per-unit cost out to the
+total he pays, and name what an estimate rests on. A question that changes a text (a rule, a
 document, a setting) shows the sentence now and the sentence proposed, and names what the new one
 drops. A time he is asked to remember is given in his time zone (Central), with what he was doing
 then. A question that got no reply is restated in full at the next stop, with what was done
@@ -924,14 +937,18 @@ whether those reasons still hold; mark each historical claim checked or recalled
   reply about a run still going says how far along it is and how long is left. A turn that ends
   waiting on a run starts a background `sleep` that ends at the estimate; when it fires with the run
   still going, say how far along it is and how long is left, or stop the run if the rest is not
-  needed; stop the timer when the run reports first. An investigation he waits on counts: every few
-  minutes, say what you ruled out and what you read next. A dispatch of agents states its tokens
-  too, from the last run of its kind, and its report says what it used. An agent reads its tools and
-  instructions again on every call, from about 6,000 tokens for a short tool list to over 60,000 for
-  every server tool, so a job of one to three items stays in the session. A run that loads the
-  machine (every core, or most of its memory) is announced to the peer sessions `ListAgents` names
-  before it starts, since their timings run beside it; prefer a reproduction that needs no load.
-  Full: [[topics/cpu-load-on-a-shared-fleet-machine]].
+  needed; stop the timer when the run reports first. A turn that ends waiting on a run of more than
+  half an hour says whether a wrap and a restart fit now, and what they would lose; a run dies with
+  its session. An investigation he waits on counts: every few minutes, say what you ruled out and
+  what you read next. A dispatch of agents states its tokens too, from the last run of its kind, and
+  its report says what it used. An agent reads its tools and instructions again on every call, from
+  about 6,000 tokens for a short tool list to over 60,000 for every server tool, so a job of one to
+  three items stays in the session. A timed run claims the lease `host:<name>` in Program Clerk,
+  with `ttlSeconds` near its estimate, starts once the host's load is low, and releases the lease at
+  its end. A run that loads the machine (every core, or most of its memory) reads that lease first,
+  and waits while another session holds it. Neither sends a peer a notice, since each one wakes an
+  idle session and buries its last report. Prefer a reproduction that needs no load. Full:
+  [[topics/cpu-load-on-a-shared-fleet-machine]].
 - **Classifier outage ≠ command failure.** "Nothing ran: auto mode couldn't check it", "gave no
   verdict", and "temporarily unavailable, so auto mode cannot determine the safety of …" mean the
   safety classifier didn't answer. After ~2 spaced retries, switch to work that doesn't need it
