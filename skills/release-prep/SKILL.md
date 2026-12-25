@@ -118,6 +118,9 @@ Avoid version-specific numbers when the bump isn't final. Docs-follow is the
 exception (release uncertain/far-off, or the lead would actively mislead
 published-version users). See [[topics/docs-lead-vs-follow-release]].
 
+Put this version's number in place of each "the next release" on the wiki's
+pages: `command grep -rniE 'next release|unreleased' wiki --include='*.md'`.
+
 ## Step 4 — Raise the dependencies and the lockfile
 
 After every other `package.json` edit, step 2's version bump included, run:

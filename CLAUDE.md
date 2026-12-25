@@ -622,8 +622,8 @@ answer picks the path** (pc-notes skill `references/coordination.md` § Agent co
 - **Unclaimed and clean → side-claim it, edit its working tree directly, release when the burst is
   done, and tell him**: "mods done in `<repo>`: review, commit, push."
   `lease_claim({resource, holder: "<host>/<session-prefix>", attestation: "clean at <sha>"})` → edit
-  → run that repo's gates → `lease_release` with the returned `claimToken`. Clean means no modified,
-  staged, or untracked-unignored files.
+  → run that repo's gates → `lease_release` with the same `holder` and the returned `claimToken`.
+  Clean means no modified, staged, or untracked-unignored files.
 - **Held by someone else → don't race it**: name the holder, work in a disposable worktree
   (`git -C <sibling> worktree add <scratch> -b <topic>`), commit there, file a handoff addressed to
   the role `repo:<…>` with the patch, and ring the bell (below). Name the worktree and branch in the
@@ -915,6 +915,10 @@ whether those reasons still hold; mark each historical claim checked or recalled
   wiki carries `search-index.json`, after the last page edit of a burst and after any formatter, run
   `~/.claude/skills/wiki-index/wiki-index.sh <wiki-dir>` and leave the rebuilt index for his commit.
   Never run the builder directly for a rebuild: it drops the project files the index includes.
+- **A wiki page says what npm doesn't have yet.** A wiki is public at its push, ahead of the
+  release. Before you hand over a wiki commit, compare what it documents with the published version.
+  Mark on the page each feature, option, or example that version lacks or rejects, _(Since the next
+  release)_ while no number is set, and first of all an option that it accepts and ignores.
 - **Outside the project's folder, Read a file before an `Edit` or a `Write`,** with the Read tool
   and a narrow range, since the harness refuses an unread one there. A `Write` over a file that a
   command has changed since needs a new Read too.
@@ -952,10 +956,11 @@ whether those reasons still hold; mark each historical claim checked or recalled
   its report says what it used. An agent reads its tools and instructions again on every call, from
   about 6,000 tokens for a short tool list to over 60,000 for every server tool, so a job of one to
   three items stays in the session. A timed run claims the lease `host:<name>` in Program Clerk,
-  with `ttlSeconds` near its estimate, starts once the host's load is low, and releases the lease at
-  its end. A run that loads the machine (every core, or most of its memory) reads that lease first,
-  and waits while another session holds it. Neither sends a peer a notice, since each one wakes an
-  idle session and buries its last report. Prefer a reproduction that needs no load. Full:
+  with `ttlSeconds` near its estimate, starts once the host's load is low, and releases the lease,
+  by its `holder` and `claimToken`, at its end. A run that loads the machine (every core, or most of
+  its memory) reads that lease first, in the script that starts it, which stops while another
+  session holds it. Neither sends a peer a notice, since each one wakes an idle session and buries
+  its last report. Prefer a reproduction that needs no load. Full:
   [[topics/cpu-load-on-a-shared-fleet-machine]].
 - **Classifier outage ≠ command failure.** "Nothing ran: auto mode couldn't check it", "gave no
   verdict", and "temporarily unavailable, so auto mode cannot determine the safety of …" mean the
