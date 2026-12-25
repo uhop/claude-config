@@ -97,6 +97,14 @@ and a wrap he asks for runs even when "nothing is left".
 is filed to the project's queue and said in one line, no new work starts, and no reply ends with a
 question; an open question goes into the log for the next session.
 
+**Through 2027-01-08, a `/wrap` log's body says how the session's searches turned out,** in one line
+before its `## Open`: `Searches: 7 once, 2 retry, 1 never (wrongWords)`, or `Searches: none`. Count
+questions, the things you looked for in Program Clerk's notes, however many searches each took:
+`once`, the first search answered it, or showed that no such note exists when you were checking for
+one; `retry`, a later search did; `never`, none did, and you went on without it or found it another
+way. Give each `never` a reason: `noSuchNote`, `wrongWords`, `wrongProject`, or `other`. Judge by
+what you did next, never by how good the hits looked.
+
 ## Shell
 
 Many basics (`ls`, `cat`, `grep`, `du`, `mkdir`) are aliased on this machine — bypass with
@@ -302,10 +310,10 @@ and the open notes: what an open queue item or plan cites stays until that item 
   the generator as the fix's measure.
 - **No comments that narrate the code.** Allowed, each as the shortest possible marker: JSDoc when
   requested or required; a reference for a non-trivial algorithm; a non-trivial constraint, the
-  _why_ (`// must precede flush(): drains the queue`). Anything longer, and every decision, goes to
-  `dev-docs/`, the wiki, or a decision note. Skills and tests are code too: no quotes of his, no
-  decision numbers, and no prose the reader doesn't act on. Strip narrating comments in files you
-  already touch; no standalone cleanups. Full: [[topics/no-narrating-comments]].
+  _why_ (`// must precede flush(): drains the queue`). Anything longer goes to the wiki or a Program
+  Clerk note, and every decision to a decision note. Skills and tests are code too: no quotes of
+  his, no decision numbers, and no prose the reader doesn't act on. Strip narrating comments in
+  files you already touch; no standalone cleanups. Full: [[topics/no-narrating-comments]].
 - **Gate condition and guard edits with apodict before shipping,** beside tests and lint. Any
   condition, guard ladder, or value selection you write or change goes through the `apodictum`
   skill's constructive mode, which asks about liveness, minimality, and a value-position `&&` or
