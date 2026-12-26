@@ -5,7 +5,9 @@ the global CLAUDE.md, so a session pays for its wording only when it breaks it.
 An allow comment is an exception a person approves: one the edit adds makes the gate answer `ask`,
 which Claude Code turns into a permission prompt (in auto mode too, and a refusal under
 `claude -p`), and one already in the file stays approved. A rule with `agent_allows` leaves the
-exception to the agent, so its comment passes with no prompt."""
+exception to the agent, so its comment passes with no prompt. A `shipped` rule guards what users run on
+machines we don't know, so a file outside every repository, such as a scratch script, is not read
+for it."""
 
 import json
 import os
@@ -27,12 +29,14 @@ UNSEEN = re.compile(f'[{chr(0)}{HIDDEN}]')
 RULES = [
     {
         'id': 'split-lf',
+        'shipped': True,
         'applies': lambda ext: ext in JS | PY,
         'pattern': re.compile(r"""\.split\(\s*(?:'\\n'|"\\n"|`\\n`|/\\n/)\s*\)"""),
         'rule': "split text into lines on /\\r?\\n/, or with a utility that reads both endings "
                 "(Python's re.split(r'\\r?\\n', text) or str.splitlines(), Node's readline). "
                 "str.splitlines() also splits at a lone \\r, a form feed, and U+2028 and U+2029, "
-                "so it cuts a JSONL record whose string holds one",
+                "so it cuts a JSONL record whose string holds one. The rule is for cross-platform "
+                "code, which users run where we can't know; a file outside a repository passes",
         'why': "a file written or checked out on Windows ends its lines in CRLF, and a split on "
                "'\\n' leaves a \\r on each line, so a test such as line === '---' fails. "
                "A lone \\r was classic Mac OS's separator and is no longer written. Text that is a "
@@ -110,10 +114,23 @@ def tally(rule, text):
     return plain, allowed
 
 
+def in_repository(path):
+    at = os.path.dirname(os.path.realpath(path))
+    while not os.path.exists(os.path.join(at, '.git')):
+        up = os.path.dirname(at)
+        if up == at:
+            return False
+        at = up
+    return True
+
+
 def verdicts(path, old, new):
     ext = os.path.splitext(path)[1].lower()
     refused, asked = [], []
-    for rule in (r for r in RULES if r['applies'](ext)):
+    held = [r for r in RULES if r['applies'](ext)]
+    if any(r.get('shipped') for r in held) and not in_repository(path):
+        held = [r for r in held if not r.get('shipped')]
+    for rule in held:
         old_plain, old_allowed = tally(rule, old)
         new_plain, new_allowed = tally(rule, new)
         if new_plain > old_plain:

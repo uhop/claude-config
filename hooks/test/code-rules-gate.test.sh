@@ -10,8 +10,12 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOOK="$HERE/code-rules-gate.sh"
 command -v jq >/dev/null || { echo "jq required" >&2; exit 2; }
 
+# a repository, since a rule on code we ship passes a file outside one
 W=$(mktemp -d)
-trap 'command rm -rf "${W:?}"' EXIT
+S=$(mktemp -d)
+trap 'command rm -rf "${W:?}" "${S:?}"' EXIT
+git init -q "$W"
+mkdir -p "$W/src/lib"
 
 pass=0 fail=0
 ok()  { ((++pass)); }
@@ -42,6 +46,16 @@ write "$W/a.py"  "lines = re.split(r'\r?\n', text)";          allowed "Python's 
 write "$W/a.sh"  'jq -Rsc '"'"'split("\n")'"'";                allowed 'a shell script'
 write "$W/a.md"  "Never \`text.split('\n')\`.";               allowed 'a Markdown file'
 write "$W/a.mjs" "text.split('\n'); // code-rules: allow lookbehind"; refused 'an allow comment for another rule' split-lf
+
+# ── split-lf holds in a repository alone: code outside one reaches no user ──
+write "$W/src/lib/a.mjs" "text.split('\n');"; refused 'a split deep in a repository' split-lf
+write "$W/src/new/a.mjs" "text.split('\n');"; refused 'a split in a folder the Write makes' split-lf
+write "$S/a.mjs" "text.split('\n');";         allowed 'a split in a scratch script'
+write "$S/a.py" "text.split('\n')";           allowed 'a split in a scratch Python script'
+write "$S/a.mjs" 'const re = /(?<=a)b/;';     refused 'another rule in a scratch script' lookbehind
+git -C "$W" -c user.name=t -c user.email=t@t commit -q --allow-empty -m zero
+git -C "$W" worktree add -q --detach "$S/tree"
+write "$S/tree/a.mjs" "text.split('\n');";    refused 'a split in a worktree under a temp folder' split-lf
 
 # ── an allow comment is his to approve ──
 write "$W/a.mjs" "text.split('\n'); // code-rules: allow split-lf"; asks 'a new line with the allow comment' split-lf

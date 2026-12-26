@@ -249,11 +249,12 @@ and the open notes: what an open queue item or plan cites stays until that item 
   `file -b` or `git diff --numstat`).
 - **A code rule a program can check is enforced, not written here.** `hooks/code-rules-gate.sh`
   refuses an `Edit` or a `Write` that breaks one and shows the rule. It doesn't read what a Bash
-  command writes, so follow them there too: split text into lines on `/\r?\n/`; no regex lookbehind,
-  except on input we control, where its time is known to be bounded; a symbol that leaves its module
-  is a `Symbol.for()` under the project's own prefix (`object-stream.` across the stream-* family),
-  while one used only inside its module may be a plain `Symbol()`; no raw NUL or invisible
-  character. A new checkable rule joins `hooks/lib/code_rules.py`, never this file.
+  command writes, so follow them there too: split text into lines on `/\r?\n/` in cross-platform
+  code, which users run where we can't know (a scratch script may split on `'\n'`); no regex
+  lookbehind, except on input we control, where its time is known to be bounded; a symbol that
+  leaves its module is a `Symbol.for()` under the project's own prefix (`object-stream.` across the
+  stream-* family), while one used only inside its module may be a plain `Symbol()`; no raw NUL or
+  invisible character. A new checkable rule joins `hooks/lib/code_rules.py`, never this file.
 - **No defensive code for unsupported setups.** Don't slow or complicate a supported path to guard
   against misuse the library does not support (mixed versions of itself, files removed from the
   package, calls against its docs). Keep the cheap check (an `instanceof`, a property read) and let
