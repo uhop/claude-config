@@ -335,8 +335,9 @@ and the open notes: what an open queue item or plan cites stays until that item 
 - **A management surface gets the full action set.** Every state an action enters has an action out
   (disable ⇄ enable, create ⇄ delete, lost secret → rotate, submit → cancel), and a tool that
   collects or stores something ships its read verb (`/x show`) with its write verbs.
-- **A page component with state (tabs, a filter, a selection) is a web component that keeps its
-  state in the URL,** usually the hash, so every state is bookmarkable and addressable. House style:
+- **A page component with state is a web component that keeps its state in the URL,** so every state
+  is bookmarkable and addressable: a sort, a filter, the fields shown, and a tab that shows one
+  section of several as query parameters; a selected item usually in the hash. House style:
   [[topics/web-components-house-style]].
 - **A web page is plain HTML styled by default.** Style elements and their states before adding a
   class or attribute, and mark only what nothing native tells apart. An action is a `<form>` read
