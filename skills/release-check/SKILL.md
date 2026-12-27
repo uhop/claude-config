@@ -24,28 +24,38 @@ explicit, separate ask — hand off to `/release-prep`.
 before answering, don't reconstruct it from memory. The four questions below
 are what "are we ready to release?" actually asks.
 
-### 0a — Is there enough material?
+### 0a — Does anything trigger a release?
 
-A release at any tier — even patch — needs **something the user can observe as
-a benefit**: a bugfix, a perf improvement, new functionality, or a corrected
-behavior. Pure internal changes (CI updates, repackaging, dev-dep bumps,
-dependency syncs, fleet-conventions sweeps, internal refactors) accumulate
-**without** triggering a release — downloading the new version would make no
-difference to anyone. Internal-only ≠ patch; internal-only = **no release**.
+Any one of three triggers is enough:
+
+- **Something waits for it:** a change the user can observe as a benefit, such as
+  a bugfix, a perf improvement, new functionality, or a corrected behavior.
+- **The last release was long ago.** A refresh is then a reason of its own, even
+  when new dependencies are all it carries. No length is set for "long ago":
+  report the date, `git.lastTagDate`, and the gap, and leave the judgment to the
+  user.
+- **It is a technical release,** such as a transitional one that the next release
+  needs. The user or the project's notes say so; never infer it from the commits.
+
+Internal changes (CI updates, repackaging, dev-dep bumps, dependency syncs,
+fleet-conventions sweeps, internal refactors) accumulate while the last release
+is recent. They never make a patch by themselves.
 
 The digest's `git.commitsSince` block (step 1) is the change list. Run from a
 package below the repository root, it reads that directory's history since the
 directory's own `<dir>-<version>` tag. If no commit
-is user-observable, the verdict is "nothing to release" — say so and stop; do
-not reach for a patch to justify the run. The note's § Negative form is the
-checklist for this.
+is user-observable, and the user has asked for neither a refresh nor a technical
+release, the verdict is "nothing waits for a release", with the last release's
+date and the gap. Say so and stop; do not reach for a patch to justify the run.
+The note's § Negative form is the checklist for this.
 
 ### 0b — What tier?
 
-Per the note's tier rule: patch = safe-to-downgrade fix; minor = additive
-advertised API; major = "practically a new project". Ask **what the contract
-requires**, not whether *an* argument exists for the higher tier — there always
-is one, so that question ratchets upward every time. Reachability is not API.
+Per the note's tier rule: patch = safe-to-downgrade fix, or a refresh that adds
+no API; minor = additive advertised API; major = "practically a new project".
+Ask **what the contract requires**, not whether *an* argument exists for the
+higher tier — there always is one, so that question ratchets upward every time.
+Reachability is not API.
 
 ### 0c — Is the work finished?
 
@@ -97,7 +107,7 @@ anything needs attention (run it solo or `|| true` in parallel Bash batches).
 `--no-network` skips the `npm outdated` registry call and the read of CI's runs
 and lists both under `summary.unchecked`, so an offline digest is never clean:
 a skipped check is not a pass. The wiki index joins them when npm has no cached
-builder to check it with. It probes: last tag +
+builder to check it with. It probes: last tag, its date, and the
 commits since (step 0's input), `.d.ts` sidecar pairing + `@ts-self-types`
 directives, the retired-artifact removable set (mirrors, uppercase COPILOT,
 `.windsurf/`, promoted-skill `.claude/commands/` copies), AI-docs presence,
@@ -245,8 +255,9 @@ Report:
 - **Ready or not**, in the first line. When 0c found ride-along candidates,
   the first line says so — "ready after you decide on N ride-alongs", never a
   bare "ready".
-- **Recommended tier** and the one-line reason, or "nothing user-observable —
-  no release" when 0a came up empty.
+- **Recommended tier** and the one-line reason, which names the trigger from 0a.
+  When 0a came up empty: "nothing waits for a release", the last release's date,
+  and the gap.
 - **Unchecked checks**, each by name with why ("dependencies: not checked,
   offline"); a verdict over an unchecked digest is not "ready".
 - **Queue state**: what is Active, what in the Backlog is actionable, and for

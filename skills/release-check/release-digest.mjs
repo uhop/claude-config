@@ -124,6 +124,9 @@ const check = (name, value) => (digest.checks[name] = value);
     : ['--exclude', '*-[0-9]*'];
   const tag = run('git', ['describe', '--tags', '--abbrev=0', ...tagFilter]);
   const lastTag = tag.ok ? tag.out : null;
+  const lastTagDate = lastTag
+    ? run('git', ['for-each-ref', '--format=%(creatordate:short)', `refs/tags/${lastTag}`]).out
+    : null;
   const range = lastTag ? [`${lastTag}..HEAD`] : ['HEAD'];
   const log = run('git', ['log', '--format=%h\t%s', ...range, ...scope]);
   const commits =
@@ -132,6 +135,7 @@ const check = (name, value) => (digest.checks[name] = value);
   check('git', {
     status: 'ok',
     lastTag: lastTag,
+    lastTagDate,
     tagIsBareSemver: lastTag === null || /^(?:[a-z0-9-]+-)?\d+\.\d+\.\d+$/.test(lastTag),
     commitsSince: commits.slice(0, 50),
     commitCount: commits.length,

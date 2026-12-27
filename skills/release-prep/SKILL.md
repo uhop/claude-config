@@ -36,8 +36,10 @@ more work before cutting a version. When the ask isn't explicit, run
 
 Run the read-only assessment end to end and take its output as this skill's
 input: the tier, the digest `action` list, the docs-currency findings, and any
-blockers. If the check's verdict is "nothing user-observable — no release",
-stop and report that; do not manufacture a patch to justify the run.
+blockers. If the check's verdict is "nothing waits for a release", go on when the
+user asked for a refresh or a technical release. Otherwise stop, report the last
+release's date and the gap, and ask whether this is one of the two; do not
+manufacture a patch to justify the run.
 
 A blocker the check flagged (failing gate, private-dependency pointer,
 undecided design question, an unfinished phase of a multi-phase change) is

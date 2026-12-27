@@ -68,6 +68,22 @@ test('a sub-package reads its own tag and its own directory', t => {
   assert.equal(g.tagIsBareSemver, true);
 });
 
+test("the last tag's date is the tag's own when it has one, and its commit's when it has none", t => {
+  const {git, digest, dir} = repo(t);
+  assert.equal(digest().lastTagDate, null);
+  const dated = (date, ...args) =>
+    execFileSync(
+      'git',
+      ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args],
+      {cwd: dir, stdio: 'pipe', env: {...process.env, GIT_COMMITTER_DATE: date}}
+    );
+  dated('2026-03-04T12:00:00Z', 'commit', '-q', '--allow-empty', '-m', 'one');
+  git('tag', '1.0.0');
+  assert.equal(digest().lastTagDate, '2026-03-04');
+  dated('2026-05-06T12:00:00Z', 'tag', '-a', '1.1.0', '-m', 'annotated');
+  assert.equal(digest().lastTagDate, '2026-05-06');
+});
+
 test("the root package never takes a sub-package's tag", t => {
   const {git, commit, digest} = repo(t);
   git('tag', '2.0.0');
