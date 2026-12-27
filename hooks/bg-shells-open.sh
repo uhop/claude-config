@@ -59,7 +59,7 @@ lister="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../skills/bg-shells/bg-s
 [[ -f "$lister" ]] || exit 0
 
 live=$(node "$lister" --json --live --session="$transcript" 2>/dev/null |
-  jq -r --arg timer "$TIMER_RE" '.[].shells[] | "\(.shellId)\t\(.launchedThisTurn)\t\(.command | test($timer))\t\(if .description == "" then .command else .description end)\t\(if .kind == "agent" and ((.agentType // "") | IN("design-reader", "program-clerk:sweep")) then "agent-quick" else .kind // "shell" end)"' 2>/dev/null) || exit 0
+  jq -r --arg timer "$TIMER_RE" '.[].shells[] | "\(.shellId)\t\(.launchedThisTurn)\t\(.command | test($timer))\t\(if .description == "" then .command else .description end | gsub("\\s+"; " "))\t\(if .kind == "agent" and ((.agentType // "") | IN("design-reader", "program-clerk:sweep")) then "agent-quick" else .kind // "shell" end)"' 2>/dev/null) || exit 0
 [[ -n "$live" ]] || exit 0
 
 state_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-bg-shells"
@@ -123,7 +123,7 @@ reason=""
 if [[ -n "$new" ]]; then
   printf '%s' "$new" | cut -f1 >>"$marker"
   n=$(printf '%s' "$new" | command grep -c .)
-  list=$(printf '%s' "$new" | awk -F'\t' '{d = substr($2, 1, 70); gsub(/[[:space:]]+/, " ", d); printf "%s%s (%s)", (NR > 1 ? "; " : ""), $1, d}')
+  list=$(printf '%s' "$new" | awk -F'\t' '{printf "%s%s (%s)", (NR > 1 ? "; " : ""), $1, substr($2, 1, 70)}')
   reason="[bg-shells] $n background shell(s) still live: $list. A live shell is not part of a finished turn: TaskStop each one you no longer need (a watcher dies with its producer), or say in one line which one must keep running and why, then finish."
 fi
 if [[ -n "$untimed" ]]; then

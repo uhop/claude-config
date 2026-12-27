@@ -31,7 +31,7 @@ queued() { jq -nc --arg t "$1" '{type: "attachment", attachment: {type: "queued_
 
 # launch <id> [description] [command]: the tool_use and its modern result.
 launch() {
-  jq -nc --arg u "use-$1" --arg d "${2:-Run the long job}" --arg c "${3:-npm run census}" \
+  jq -nc --arg u "use-$1" --arg d "${2-Run the long job}" --arg c "${3:-npm run census}" \
     '{type: "assistant", message: {role: "assistant", content: [{type: "tool_use", id: $u, name: "Bash", input: {command: $c, description: $d}}]}}' >>"$T"
   jq -nc --arg u "use-$1" --arg i "$1" \
     '{type: "user", toolUseResult: {backgroundTaskId: $i}, message: {role: "user", content: [{type: "tool_result", tool_use_id: $u, content: "started"}]}}' >>"$T"
@@ -104,6 +104,18 @@ stop 'Both now.'; raised 'the older one is raised' bshell06
 [[ "$out" != *bshell07* ]] && ok || bad "the one launched this turn stays out (out=$out)"
 user 'next again'; say 'Later.'
 stop 'Later.'; raised 'and the younger at its own later Stop' bshell07
+
+# A shell a REPL script leaves running has no description, so its command stands in.
+several=$'cd census\nnpm run census\tall\necho done'
+fresh; user 'go'; launch bshell24 '' "$several"; say 'Started.'
+stop 'Started.'; quiet 'a command of several lines is quiet in its own turn'
+user 'next'; say 'Later.'
+stop 'Later.'; raised 'a command of several lines is raised at a later Stop' bshell24
+[[ "$out" == *'1 background shell(s)'* ]] && ok || bad "it counts as one shell (out=$out)"
+[[ "$out" == *'cd census npm run census all echo done'* ]] && ok || bad "its command is on one line (out=$out)"
+[[ "$(cat "$XDG_CACHE_HOME/claude-bg-shells/$S.reported")" == bshell24 ]] && ok || bad 'its id alone is recorded'
+fresh; user 'go'; launch bshell25 '' "$several"; timer btimer25; say 'bshell25 keeps running.'
+stop 'bshell25 keeps running.'; quiet 'a command of several lines, named with a timer: no block'
 
 # ── the closing message names it ──
 fresh; user 'go'; launch bshell08; say 'Started.'
