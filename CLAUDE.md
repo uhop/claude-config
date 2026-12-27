@@ -518,7 +518,8 @@ today's before wording its recency at resume.
   `update-export.sh` call `update-host.sh --pool` and `--export`.
 - **No keys in repositories, public ones included.** An SSH public key, a deploy key, a token, or a
   certificate lives in a parameter or secret store (AWS Parameter Store, GitHub's settings) or on
-  the machine; the code reads it from there, and the repository names only where. **Never commit a
+  the machine; the code reads it from there, and the repository names only where. An `.env` file
+  encrypted with `sops` may go into a private repository; the `age` key never does. **Never commit a
   secret, and never hand him a step that can.** A command that makes a key, a token, or a
   certificate makes it in a temporary directory outside any repository, and proves it in one
   subshell block: create the directory with `mktemp -d`, remove it with
