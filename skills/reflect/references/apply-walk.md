@@ -17,17 +17,19 @@ reviews those files at commit. `Edit` the real file under `~/Open/claude-config/
 `git -C ~/Open/claude-config diff -- <file>` in chat under the context, and go on to the next
 proposal without waiting. These files are live on this host through their symlinks, so the edit
 takes effect before his review: when he objects, undo it, and when he wants to discuss it first,
-undo it and park it as "Hang it" does. A proposal with any note write, a long form in a feedback
-note included, takes the question below, since that part never reaches a diff he reads. So does a
-proposal that widens what an agent may do (a host it may use, a permission, a gate loosened), even
-when it writes only to claude-config: the edit is live before his review, as a handoff that loosens
-a gate waits for his word.
+undo it and park it as "Hang it" does. A proposal with a note write takes the question below, since
+that part never reaches a diff he reads; a long form for a rules note goes through `propose_rule`
+with no question, since he reads it on the proposals page. The question is also for a proposal that
+widens what an agent may do (a host it may use, a permission, a gate loosened), even when it writes
+only to claude-config: the edit is live before his review, as a handoff that loosens a gate waits
+for his word.
 
-c. **Every other proposal gets the question.** Put the proposed diff or body whole in chat, directly
-above it. The dialog can cover the chat, so the question also stands alone: it names the file and
-what changes in it, and the first option's description carries the proposed text itself when it is a
-sentence or two, else what it says in one. An option takes a `label` and a `description`, and the
-tool refuses a call with any other field:
+c. **A rule for a rules note was filed with the report** (step 5): name it with its `url`, and go
+on. **Every other proposal gets the question.** Put the proposed diff or body whole in chat,
+directly above it. The dialog can cover the chat, so the question also stands alone: it names the
+file and what changes in it, and the first option's description carries the proposed text itself
+when it is a sentence or two, else what it says in one. An option takes a `label` and a
+`description`, and the tool refuses a call with any other field:
 
 ```
 AskUserQuestion({
