@@ -144,12 +144,11 @@ const file = () => {
     ],
     [0, 1]
   );
-  if (sent.status) {
-    // the same questions filed again, once apodict has taken them
-    if (!sent.stderr.includes('handoffResolved')) fail(1, sent.stderr.trim());
-    return `filed: ${note}\napodict has recorded these questions already`;
-  }
-  const {id} = JSON.parse(sent.stdout);
+  if (sent.status && !sent.stderr.includes('handoffResolved')) fail(1, sent.stderr.trim());
+  // the plugin through 0.10.0 fails on questions that apodict has taken
+  const {id, status, next} = sent.status ? {status: 'done'} : JSON.parse(sent.stdout);
+  if (status === 'done') return `filed: ${note}\napodict has recorded these questions already`;
+  if (next) return `filed: ${note}\nrun-check ${id} is ${status}: ${next}`;
   return `filed: ${note}\nrun-check ${id}${clean ? '' : ', to ring apodict with'}`;
 };
 if (own.file) console.log(file());

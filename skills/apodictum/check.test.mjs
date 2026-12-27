@@ -45,7 +45,7 @@ const send = async ({argv, env, exit, readFileSync, fetch}) => {
     console.error(`h-1 is filed without its patch: the upload was refused: ${env.REFUSED}`);
     exit(1);
   }
-  console.log(JSON.stringify({id: 'h-1'}));
+  console.log(env.ANSWER ?? JSON.stringify({id: 'h-1', status: 'created'}));
 };
 writeFileSync(
   join(work, 'plugin/scripts/handoff.mjs'),
@@ -326,6 +326,28 @@ test(
     assert.match(refused.stderr, /artifactTooLarge/);
   }
 );
+
+test("questions filed again get their handoff's own status, and no ring", {skip}, async () => {
+  const dir = checkout({'a.js': FINDING});
+  const args = [...FILED, '--as-read', '--ring', 'me-1'];
+  const answered = answer =>
+    run(dir, args, {...READ, own: {ANSWER: JSON.stringify({id: 'h-1', ...answer})}});
+  const taken = await answered({
+    status: 'done',
+    result: {summary: 'recorded'},
+    next: 'send no more'
+  });
+  assert.equal(taken.code, 0, taken.stderr);
+  assert.match(taken.stdout, /recorded these questions already/);
+  assert.doesNotMatch(taken.stdout, /to ring/);
+  for (const status of ['rejected', 'returned']) {
+    const {code, stdout} = await answered({status, next: 'read why'});
+    assert.equal(code, 0);
+    assert.match(stdout, new RegExp(`^run-check h-1 is ${status}: read why$`, 'm'));
+  }
+  const open = await answered({status: 'existing'});
+  assert.match(open.stdout, /^run-check h-1, to ring apodict with$/m);
+});
 
 test('a note the server refuses stops the run before its handoff', {skip}, async () => {
   const {code, stderr, handoffs} = await run(checkout({'a.js': CLEAN}), FILED, {
