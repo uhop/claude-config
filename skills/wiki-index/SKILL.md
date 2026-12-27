@@ -24,6 +24,7 @@ The script:
 4. Reads from the index which project files it folds in (`README.md`, through the builder's `--file`) and passes each one on with the branch it links to, from the project's folder. A rebuild from the pages alone drops those sections. The script stops, with the index as it was, when the index is unreadable, a folded file is gone from the project, or the wiki is a standalone clone with no project around it.
 5. Runs `npx -y wiki-search-index@latest` with retries off. Offline, npm serves the builder it cached last; with nothing cached, the run fails in under a second instead of retrying for about 70 seconds. Always `@latest`: a bare `npx wiki-search-index` runs whatever version npm cached, and an older one can write different headings.
 6. Reports whether the index changed.
+7. Names the pages with uncommitted changes when the project's code is ahead of its last tag. The wiki is public at its push, so compare each one with that release and mark what it lacks or rejects, _(Since the next release)_. The script can't tell whether a page needs the mark. A private package and a project with no tag get no reminder.
 
 With `--check`, the script takes the same steps into a temporary file and compares. It exits 0 when the index is current, 3 when it is stale, and 1 when it could not be checked. `/release-check` and `/fleet-fix` read the index this way, since a checkout writes its files in an order of its own and their times say nothing.
 

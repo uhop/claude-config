@@ -114,3 +114,18 @@ if [ "$before" = "$after" ]; then
 else
   echo "wiki-index: $dir/search-index.json rebuilt (uncommitted)"
 fi
+
+# A wiki is public at its push, so its pages can describe what the last release doesn't have.
+[ -n "$project" ] && [ -f "$project/package.json" ] || exit 0
+grep -Eq '"private"[[:space:]]*:[[:space:]]*true' "$project/package.json" && exit 0
+release=$(git -C "$project" describe --tags --abbrev=0 2>/dev/null) || exit 0
+git -C "$project" diff --quiet --ignore-submodules=all "$release" -- \
+  . ':!*.md' ':!llms*.txt' ':!.*' ':!tests' ':!package.json' ':!package-lock.json'
+[ $? -eq 1 ] || exit 0
+pages=$(
+  git -C "$dir" -c core.quotePath=false diff --name-only --diff-filter=d HEAD -- '*.md'
+  git -C "$dir" -c core.quotePath=false ls-files --others --exclude-standard -- '*.md'
+)
+[ -n "$pages" ] || exit 0
+echo "wiki-index: the code is ahead of $release, the last release. Compare each page changed here with $release, and mark what it lacks or rejects _(Since the next release)_:"
+printf '%s\n' "$pages" | sed 's/^/  /'

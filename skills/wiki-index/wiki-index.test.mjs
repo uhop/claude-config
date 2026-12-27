@@ -152,6 +152,65 @@ test('an unreadable index stops the rebuild', () => {
   assert.equal(existsSync(call), false);
 });
 
+const releasedProject = name => {
+  const dir = join(work, name);
+  mkdirSync(join(dir, 'tests'), {recursive: true});
+  git(dir, 'init', '-q');
+  git(dir, 'submodule', '--quiet', 'add', join(work, 'owner/demo.wiki.git'), 'wiki');
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({name, version: '1.2.2'}));
+  writeFileSync(join(dir, 'index.js'), 'export const a = 1;\n');
+  writeFileSync(join(dir, 'tests/test-a.js'), '\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'Release.');
+  git(dir, 'tag', '1.2.2');
+  return dir;
+};
+const editPage = dir => writeFileSync(join(dir, 'wiki/Home.md'), '# Home\n\nA new option.\n');
+const reminder = /ahead of 1\.2\.2/;
+
+test('a rebuild names the changed pages while the code is ahead of the last release', () => {
+  const dir = releasedProject('ahead');
+  editPage(dir);
+  writeFileSync(join(dir, 'wiki/Utility-‐-a.md'), '# A\n');
+  writeFileSync(join(dir, 'index.js'), 'export const a = 2;\n');
+  const uncommitted = run(dir);
+  assert.equal(uncommitted.status, 0, uncommitted.stderr);
+  assert.match(uncommitted.stdout, reminder);
+  assert.match(uncommitted.stdout, /^ {2}Home\.md$/m);
+  assert.match(uncommitted.stdout, /^ {2}Utility-‐-a\.md$/m);
+
+  git(dir, 'commit', '-q', '-m', 'Changed the code.', 'index.js');
+  assert.match(run(dir).stdout, reminder);
+});
+
+test('a rebuild has no reminder when no page can be ahead of the last release', () => {
+  const dir = releasedProject('level');
+  editPage(dir);
+  assert.doesNotMatch(run(dir).stdout, reminder);
+
+  writeFileSync(join(dir, 'README.md'), '# level\n');
+  writeFileSync(join(dir, 'tests/test-a.js'), 'more\n');
+  writeFileSync(join(dir, 'llms.txt'), 'more\n');
+  mkdirSync(join(dir, '.github'));
+  writeFileSync(join(dir, '.github/tests.yml'), 'more\n');
+  git(dir, 'add', '.');
+  assert.doesNotMatch(run(dir).stdout, reminder);
+
+  git(join(dir, 'wiki'), 'checkout', '-q', 'Home.md');
+  writeFileSync(join(dir, 'index.js'), 'export const a = 2;\n');
+  assert.doesNotMatch(run(dir).stdout, reminder);
+
+  editPage(dir);
+  assert.match(run(dir).stdout, reminder);
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({name: 'level', private: true}));
+  assert.doesNotMatch(run(dir).stdout, reminder);
+
+  writeIndex(wiki, 'Home');
+  const untagged = run(project);
+  assert.equal(untagged.status, 0, untagged.stderr);
+  assert.doesNotMatch(untagged.stdout, /ahead of/);
+});
+
 const indexText = () => readFileSync(join(wiki, 'search-index.json'), 'utf8');
 
 test('a check passes an index a rebuild would leave as it is', () => {

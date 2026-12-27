@@ -732,10 +732,15 @@ it takes (user IDs, ports, names, roles) and what happens when it runs before th
 a stop restates one, check whether it has fired since it was written, and list an item that waits
 only on our own work in the backlog. Full: [[topics/stale-vault-narrative-causes-phantoms]].
 
+**A question he types while you work is answered in your next text, before another tool call.**
+Answer from what you know; when a lookup must settle it, say so, and answer again once it has. A
+question such as "60 commands failed: is that normal?" gets "Yes: each was my script checking
+whether the run had ended; no test failed". The report at the stop is never where he first reads the
+answer.
+
 **A message he types while you work is an `attachment` row of type `queued_command`, not a `user`
 row.** Answer each one, record a ruling it carries, and include them in any transcript search for
-his words. A question among them is answered before the work goes on: at once with what you know,
-and again when a lookup settles it. The report at the stop is never where he first reads the answer.
+his words.
 
 **"Is this safe / allowed?" is usually empirical too.** When a standing rule appears to forbid an
 action and the question is checkable, check it: build the artifact, apply the change, rebuild, diff,
@@ -948,24 +953,24 @@ whether those reasons still hold; mark each historical claim checked or recalled
   for those that are not. Never read a check through a `grep` or a `tail` of its output. Run them
   before any git work, staging included. CI only confirms other environments; reproduce and fix a CI
   failure locally ([[topics/ci-scope-convention]]).
-- **State the cost of a long run before starting it.** For a run of more than a few minutes, give
-  its estimated wall time in the message that starts it, and make it print progress. A Stop-hook
-  reply about a run still going says how far along it is and how long is left. A turn that ends
-  waiting on a run starts a background `sleep` that ends at the estimate; when it fires with the run
-  still going, say how far along it is and how long is left, or stop the run if the rest is not
-  needed; stop the timer when the run reports first. A turn that ends waiting on a run of more than
-  half an hour says whether a wrap and a restart fit now, and what they would lose; a run dies with
-  its session. An investigation he waits on counts: every few minutes, say what you ruled out and
-  what you read next. A dispatch of agents states its tokens too, from the last run of its kind, and
-  its report says what it used. An agent reads its tools and instructions again on every call, from
-  about 6,000 tokens for a short tool list to over 60,000 for every server tool, so a job of one to
-  three items stays in the session. A timed run claims the lease `host:<name>` in Program Clerk,
-  with `ttlSeconds` near its estimate, starts once the host's load is low, and releases the lease,
-  by its `holder` and `claimToken`, at its end. A run that loads the machine (every core, or most of
-  its memory) reads that lease first, in the script that starts it, which stops while another
-  session holds it. Neither sends a peer a notice, since each one wakes an idle session and buries
-  its last report. Prefer a reproduction that needs no load. Full:
-  [[topics/cpu-load-on-a-shared-fleet-machine]].
+- **State the cost of a long run or a long wait before starting it.** When one will take more than a
+  few minutes, say in the message that starts it what runs or what you wait for, with its estimated
+  wall time, and make a run print progress. A Stop-hook reply about a run still going says how far
+  along it is and how long is left. A turn that ends waiting on a run starts a background `sleep`
+  that ends at the estimate; when it fires with the run still going, say how far along it is and how
+  long is left, or stop the run if the rest is not needed; stop the timer when the run reports
+  first. A turn that ends waiting on a run of more than half an hour says whether a wrap and a
+  restart fit now, and what they would lose; a run dies with its session. An investigation he waits
+  on counts: every few minutes, say what you ruled out and what you read next. A dispatch of agents
+  states its tokens too, from the last run of its kind, and its report says what it used. An agent
+  reads its tools and instructions again on every call, from about 6,000 tokens for a short tool
+  list to over 60,000 for every server tool, so a job of one to three items stays in the session. A
+  timed run claims the lease `host:<name>` in Program Clerk, with `ttlSeconds` near its estimate,
+  starts once the host's load is low, and releases the lease, by its `holder` and `claimToken`, at
+  its end. A run that loads the machine (every core, or most of its memory) reads that lease first,
+  in the script that starts it, which stops while another session holds it. Neither sends a peer a
+  notice, since each one wakes an idle session and buries its last report. Prefer a reproduction
+  that needs no load. Full: [[topics/cpu-load-on-a-shared-fleet-machine]].
 - **Classifier outage ≠ command failure.** "Nothing ran: auto mode couldn't check it", "gave no
   verdict", and "temporarily unavailable, so auto mode cannot determine the safety of …" mean the
   safety classifier didn't answer. After ~2 spaced retries, switch to work that doesn't need it
