@@ -154,39 +154,46 @@ Cheap runs deserve short notes — three sections filled honestly beat seven
 padded ones; only Source, Queries, Outcome, and Improvement signal are
 mandatory.
 
-For a gate run, draft the note and the run-check handoff's body with the script,
-after recording the batch:
-`node ~/.cache/apodict/pinned/current/bin/corpus-note.js "$WORK/batch.json" --store <the store you recorded into> --note "$WORK/corpus.md" --handoff "$WORK/handoff.md" --ring <your ListAgents name>`.
-It writes the summary block, Summary, Source with the files the gate did not
-read, Provenance, Queries as a row per question with its record's hash (the
-record holds the request JSON verbatim), and Outcome. It reads the gate's sites
-from `batch.sites.json`, which the gate writes beside its `--out`: keep the two
-together, and never add a request to `batch.json`, since a batch whose sites
-file is missing or labels another batch is refused (exit 2). Requests you asked
-by hand go in a file of their own, recorded into the same store, and in with
-`--hand "$WORK/hand.json"` (repeatable): each gets a row marked "by hand" with
-its answer and record, and with `--handoff` the script also writes
-`$WORK/handoff.batch.json`, the gate's requests then the hand ones. A run that
-asked only by hand leaves out the batch and passes
-`--repo <the checkout's folder>`. Write the Improvement signal from what the
-findings and your own reading past the gate show: an all-fine draft states only
-what the run saw ("None from the run: …"), so add what your reading found, or
-that it found nothing, and file the note.
+**A gate run is filed by `check.mjs`** (§ Consumption modes, Constructive): it
+writes every section above from the run, with your reading as the Improvement
+signal. A run that asked only by hand is recorded with
+`node ~/.cache/apodict/pinned/current/bin/ledger.js record --store "$WORK/<repo>.json" "$WORK/hand.json"`,
+drafted with
+`node ~/.cache/apodict/pinned/current/bin/corpus-note.js --hand "$WORK/hand.json" --repo <the checkout's folder> --store "$WORK/<repo>.json" --reading "$WORK/reading.md" --fm "$WORK/fm.json" --note "$WORK/note.md" --handoff "$WORK/handoff.md"`,
+and filed with `pc-put.mjs` and the plugin's `handoff.mjs send`, whose body is
+`handoff.md` unchanged and whose file is `handoff.batch.json`.
 
 ## Consumption modes
 
 - **Constructive** — gate your own edit. **Run the gate from the pinned copy,
   never from `~/Open/apodict`**: `~/.cache/apodict/pinned/current` is apodict's
   last push, the commit the service serves, while the checkout may carry an arc
-  in progress. A host without it publishes it with
-  `node ~/Open/apodict/service/snapshot.js --harvester` (after
+  in progress. A host without it, or with one older than `check.mjs` needs,
+  publishes it with `node ~/Open/apodict/service/snapshot.js --harvester` (after
   `git -C ~/Open/apodict pull --ff-only` if the clone has no
   `service/snapshot.js` yet). For a diff, start mechanically: from the
-  repository root,
-  `node ~/.cache/apodict/pinned/current/bin/gate.js --out "$WORK/batch.json"`
-  writes every request the change owes — each condition of two or more atoms as
-  `simplify` with `certify`, each guard of a ladder and branch of an if-chain as
-  `guardStatus`, named files added and asked whole — and asks each
+  repository root, `node ~/.claude/skills/apodictum/check.mjs` runs the gate,
+  answers it, and prints the lines that need you, a `fine` finding counted on
+  the closing line alone. Gate arguments go after it (files to ask whole,
+  `--base REV`). When the change is done, file the run in the same call:
+
+  ```bash
+  node ~/.claude/skills/apodictum/check.mjs --file <slug> --reading - <<'EOF'
+  What your own reading of the diff found past the gate, or that it found nothing.
+  EOF
+  ```
+
+  Read the diff before that call, not after it: most clean runs' readings name
+  something the gate could not see. A run with a finding, a listed site, unread
+  code, or a request asked by hand (`--hand FILE`) is not filed until you have
+  read what it printed: fix the code, or run it again with
+  `--as-read --ring <your ListAgents name>` and a reading that says what you made
+  of each. Then ring apodict's session with the id it prints. A clean run rings
+  nobody.
+
+  The gate writes every request the change owes — each condition of two or
+  more atoms as `simplify` with `certify`, each guard of a ladder and branch of
+  an if-chain as `guardStatus`, named files added and asked whole — and asks each
   value-position composite the §15 check its consumer owes, as `valueEquivalent`
   (a member read: can it be nullish?; `?.` or a JSX child: can it be falsy but
   not nullish?; a call, an iteration, a template hole: can it be falsy?). A
@@ -198,15 +205,10 @@ that it found nothing, and file the note.
   or keeps them in `apodictum.json` at its root (`{"headers": "c"}`). The gate
   reads that file as the base commits it, so an edit to it applies from the next
   change, and a flag on the command line wins. The listing's first line names
-  the settings a run took, and from where. Answer through the service, with the
-  host's `APODICTUM_API_URL` and `APODICTUM_API_TOKEN` from `~/.env`:
-  `APODICTUM_API_KEY="$APODICTUM_API_TOKEN" node ~/.cache/apodict/pinned/current/bin/query.js --summary --url "$APODICTUM_API_URL" "$WORK/batch.json"`,
-  and keep the records with
-  `APODICTUM_API_KEY="$APODICTUM_API_TOKEN" node ~/.cache/apodict/pinned/current/bin/ledger.js record --url "$APODICTUM_API_URL" --store ~/Open/apodict/dev-docs/campaign/records/<repo>.json "$WORK/batch.json"`.
-  The key rides in the environment, never on the command line; with no
-  `APODICTUM_API_URL` the pinned copy answers in-process, the same commit. A
-  finding of kind `if`, in JavaScript, TypeScript, Python, C, and C++, prints as
-  code a simpler form of the `if`s the change touched, in Eugene's style, with
+  the settings a run took, and from where. The answers come from the service
+  when `APODICTUM_API_URL` and `APODICTUM_API_TOKEN` are set (`~/.env`), and
+  from the pinned copy otherwise, the same commit. A finding of kind `if`, in
+  JavaScript, TypeScript, Python, C, and C++, prints as code a simpler form of the `if`s the change touched, in Eugene's style, with
   its tactics and the post that teaches them. It is a `clarify (mechanical)`,
   never a bug: take it unless the code is clearer as it stands, then run the
   tests. `[assumed]` marks a premise the summary states once; for a reversed `>`
@@ -226,20 +228,10 @@ that it found nothing, and file the note.
   opening with `#!`, a parse failure, a named file not there) or from
   `--summary` (a question left undecided or declined) means the run is no pass:
   report what it left unchecked, never that the change is clean. A hook edit in
-  shell is such a run until the gate reads shell. **That store is inside
-  apodict's working tree**, so the global § Cross-repo work rules apply to it.
-  From a session that doesn't hold the apodict lease, record into a scratch
-  store (`--store "$WORK/<repo>.json"`) so the corpus note can cite the hashes,
-  then file a `run-check` handoff to `repo:github.com/apodictum/ctf` (project
-  `apodict`) with `batch.json` attached, or `handoff.batch.json` when you passed
-  `--hand` (the body's sha256 is that file's): the owner runs the same
-  `ledger.js record` into the real store, and the records come out with the same
-  hashes. The artifact route takes only `ext: patch` or `bundle`, so attach the
-  batch as `handoff_put_artifact`'s default `patch` (a JSON batch goes through
-  with its sha256 intact) and put its sha256 in the body. Never write into the
-  checkout from outside. For one restructuring, verify the hand pair
-  (`equivalent` + `licenseDelta` — verdict first, then license) or let
-  `simplify` propose with a trail.
+  shell is such a run until the gate reads shell. Never write into apodict's
+  checkout from outside: its lease holder records each run-check. For one
+  restructuring, verify the hand pair (`equivalent` + `licenseDelta` — verdict
+  first, then license) or let `simplify` propose with a trail.
 - **Forensic** — invoked cleanup/audit of a gnarly file: conditions,
   guard liveness (`guardStatus`), cover exhaustiveness, exit
   distinguishability, loop invariants.
