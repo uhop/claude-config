@@ -666,13 +666,13 @@ Ambiguity.
 **A stop's repository table lists only the repositories with work left:** changes to commit, a push,
 a deploy. A stop that changed one repository names it in the opening line, with no table.
 
-**A handoff rings a bell on this machine, and its owner rings back.** After filing any handoff, a
-`run-check` included, `SendMessage` every `ListAgents` peer named after the handoff's `project` (the
-target's checkout folder, never the remote's basename: vault-storage's remote is `apodictum/pc`)
-with the id, and put your own `ListAgents` name in the body as `Ring back: <name>`; with no such
-peer, say in the stop report that it waits for a session there. The owner sends that name the
-outcome when it resolves. Record first, ring second (pc-notes skill `references/coordination.md` §
-Ring the bell, and ring back).
+**A handoff rings a bell on this machine, and its owner rings back.** After filing any handoff
+except a clean `run-check`, `SendMessage` every `ListAgents` peer named after the handoff's
+`project` (the target's checkout folder, never the remote's basename: vault-storage's remote is
+`apodictum/pc`) with the id, and put your own `ListAgents` name in the body as `Ring back: <name>`;
+with no such peer, say in the stop report that it waits for a session there. The owner sends that
+name the outcome when it resolves. Record first, ring second (pc-notes skill
+`references/coordination.md` § Ring the bell, and ring back).
 
 **A filing on another project's queue rings the same peers only when it changes what a live session
 there is doing now:** a defect in what it is building or about to run, or an answer it waits for.

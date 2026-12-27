@@ -80,7 +80,8 @@ holds only what this fleet adds.
   apply it without staging, keep the patch file until the commit is in `git log`, and leave a
   handoff that loosens a gate or a permission (a `settings.json` `permissions` change, a gate made
   to allow what it refused) for his word.
-- **Ring the bell, and ring back.** Every handoff rings, a `run-check` and a question included; the
+- **Ring the bell, and ring back.** Every handoff rings, a question included, except a clean
+  `run-check`, which apodict's session takes at its next stop; the
   steps are the plugin's (`send.md` § 4, `receive.md` § 5). In this fleet `ListAgents` names a
   peer `<cwd-basename>-<xx> [<ref>]`, never by its holder id, so send to every peer named after the
   target's checkout folder, which is the handoff's `project`, never after the remote's basename:
