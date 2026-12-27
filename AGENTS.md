@@ -97,4 +97,6 @@ holds an installed copy, and only the pin holds a later install to the same code
 ## Where the work is tracked
 
 The queue, decisions, and learnings live in Program Clerk under `projects/claude-config/`, and the
-same project's `feedback.md` holds the rules for working here.
+same project's `feedback.md` holds the rules for working here. When Program Clerk files "Review
+claude-config's rules for `<model>`" in the Inbox, review the global `CLAUDE.md` and the hooks for
+that model too.

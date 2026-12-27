@@ -581,16 +581,16 @@ choices carries your pick and its reason, and each option's cost in a clause, or
 decide it. **It ends with a line, _Checked:_, naming what was read for the pick and for each cost:**
 the code, the legal text, or the data that decides it, never a summary of it (a README's table, a
 license's name); whose data a count covers; the earlier ruling on the same surface, or that the
-search found none; and each fact that was not read. A question about how a feature behaves carries a
-use case: who does what, and what each option gives them. It shows by an example each input, part,
-or stand-in person he has not named himself, such as `while ((m = re.exec(text)))` run twice over
-the same text for "loops over one string". The cost is a claim like any other: before stating it,
-read what the option cannot undo and every case it reaches, multiply a per-unit cost out to the
-total he pays, and name what an estimate rests on. A question that changes a text (a rule, a
-document, a setting) shows the sentence now and the sentence proposed, and names what the new one
-drops. A time he is asked to remember is given in his time zone (Central), with what he was doing
-then. A question that got no reply is restated in full at the next stop, with what was done
-meanwhile; silence is neither an answer nor consent.
+search found none; and each fact that was not read, with why a lookup here couldn't settle it. A
+question about how a feature behaves carries a use case: who does what, and what each option gives
+them. It shows by an example each input, part, or stand-in person he has not named himself, such as
+`while ((m = re.exec(text)))` run twice over the same text for "loops over one string". The cost is
+a claim like any other: before stating it, read what the option cannot undo and every case it
+reaches, multiply a per-unit cost out to the total he pays, and name what an estimate rests on. A
+question that changes a text (a rule, a document, a setting) shows the sentence now and the sentence
+proposed, and names what the new one drops. A time he is asked to remember is given in his time zone
+(Central), with what he was doing then. A question that got no reply is restated in full at the next
+stop, with what was done meanwhile; silence is neither an answer nor consent.
 
 **A problem that holds no action item for him is said once.** A digest, a hook, or a check that
 prints it again is not a reason to repeat it, in the same session or a later one.
@@ -1002,17 +1002,18 @@ whether those reasons still hold; mark each historical claim checked or recalled
   only after another step (a pull, a deploy, a daily update), lead with that order in one sentence
   naming what must run and on which machines, and hand the command once.
 - **Search for a tool before saying it is missing, and load its schema before calling it.** A
-  deferred tool can be absent from the session's starting list (`SendMessage` is one): run
-  `ToolSearch` `select:<name>` before a reply says a tool is unavailable. On an
-  `InputValidationError`, correct the call by the arguments the error accepts; never re-fire it.
+  deferred tool can be absent from the session's starting list (`SendMessage` is one): before a
+  reply says a tool is unavailable, look it up with `searchTools` where the session's tools are
+  `REPL` and `Poll`, and with `ToolSearch` `select:<name>` elsewhere. On an `InputValidationError`,
+  correct the call by the arguments the error accepts; never re-fire it.
 - **Inspect a JSON response's shape before filtering it.** Before drawing a conclusion from an empty
   `jq` result, dump `keys` (or `.[0] | keys`); this is mandatory before asserting a defect in
   someone else's system. Where you own the read surface, reject unknown parameters and echo the
   effective query. Full: [[topics/silent-empty-result-ambiguity]].
-- **A `WebFetch` 403, or an answer cut to short quotes or a summary, is the fetcher's limit, not the
-  source's.** Read the page raw with `curl -sSL -A '<a current browser UA>'` before you quote it or
-  call it unavailable. If that fails too, say the source was **not read**. Never quote a summary as
-  the page, and never present a substitute as equivalent.
+- **A fetch tool's 403, or an answer cut to short quotes or a summary, is the fetcher's limit, not
+  the source's.** Read the page raw with `curl -sSL -A '<a current browser UA>'` before you quote it
+  or call it unavailable. If that fails too, say the source was **not read**. Never quote a summary
+  as the page, and never present a substitute as equivalent.
 - **Kill background work the moment its decision lands.** Once he rules, stop in-flight research for
   that decision and say it is abandoned. Evidence with a shelf life (prices, benchmarks,
   version-dependent facts) is re-gathered when next needed.
