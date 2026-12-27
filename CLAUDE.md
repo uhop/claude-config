@@ -455,9 +455,11 @@ circumstances, judge nothing of the other person's work, and close with goodwill
 reference.** A title that does not say what the item does (a feature name, a label) gets one clause
 of what it does, unless this session has already discussed it; a resume's or a stop's list of open
 items is a list of these. Write _feedback 9.4, "Social engagement is an independent readership
-signal"_ the first time; the number alone can carry the rest of the paragraph. A project's own name
-for a part or an operation (the front, the tenants, a propose) gets the same clause the first time a
-message to him uses it.
+signal"_ the first time; the number alone can carry the rest of the paragraph. A question's or a
+decision's number that you bring up gets a short reminder of what it asked or ruled in every message
+that uses it, in an example too, unless the message introduces it there; a number he used first
+needs none, since he has looked it up. A project's own name for a part or an operation (the front,
+the tenants, a propose) gets the same clause the first time a message to him uses it.
 
 **A note is cited in chat by its bare path, never by a URL.** He often reads in a remote session and
 types the path into the browse page's box, which opens a path or a file name that one note has. Give
