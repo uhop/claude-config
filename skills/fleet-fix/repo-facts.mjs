@@ -57,10 +57,11 @@ const submodules = [
 ].map(m => ({path: m[1].trim(), url: m[2].trim(), initialized: isInitialized(m[1].trim())}));
 
 // --- context (the shared detector) -------------------------------------------
+const {repository} = pkg;
 const rawRepoUrl =
-  pkg.repository?.url ??
-  (typeof pkg.repository === 'string' ? pkg.repository : null) ??
-  run('git', ['remote', 'get-url', 'origin']);
+  (typeof repository === 'string' ? repository : repository?.url) ||
+  run('git', ['remote', 'get-url', 'origin']) ||
+  null;
 const ownerRepo =
   rawRepoUrl
     ?.replace(/^git\+/, '')
@@ -79,7 +80,7 @@ const context = {
   name: pkg.name ?? null,
   version: pkg.version ?? null,
   ownerRepo: ownerRepo,
-  repoUrlRaw: rawRepoUrl ?? null,
+  repoUrlRaw: rawRepoUrl,
   defaultBranch: defaultBranch ?? null,
   wikiDir: wikiDir,
   wikiInitialized: wikiInitialized,

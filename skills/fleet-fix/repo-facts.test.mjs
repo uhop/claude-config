@@ -86,6 +86,25 @@ test('a repository with a package.json reads its surfaces', t => {
   assert.equal(facts.context.version, '1.2.3');
 });
 
+test('the repository is the one package.json names, and the remote where it names none', t => {
+  const named = repository => {
+    const repo = repoAt(join(scratch(t), 'repo'), {
+      'package.json': JSON.stringify({name: 'p', repository})
+    });
+    git(repo, 'remote', 'add', 'origin', 'git@github.com:remote/r.git');
+    return factsOf(repo, '--context').ownerRepo;
+  };
+  assert.equal(named({url: 'git+https://github.com/object/r.git'}), 'object/r');
+  assert.equal(named('https://github.com/string/r'), 'string/r');
+  assert.equal(named(undefined), 'remote/r');
+  assert.equal(named({url: ''}), 'remote/r');
+  assert.equal(named(''), 'remote/r');
+
+  const bare = repoAt(join(scratch(t), 'repo'), {'package.json': '{"name": "p"}'});
+  const {ownerRepo, repoUrlRaw} = factsOf(bare, '--context');
+  assert.deepEqual({ownerRepo, repoUrlRaw}, {ownerRepo: null, repoUrlRaw: null});
+});
+
 const withWikiSubmodule = t => {
   const root = scratch(t);
   const wiki = repoAt(join(root, 'wiki-source'), {
