@@ -13,17 +13,18 @@ const DAY = 864e5;
 export const OURS = 'ours@example.com';
 
 /**
- * Serves `packages`, {name: {by?, latest?, versions: {version: {days, dependencies?}}}}, and
+ * Serves `packages`, {name: {by?, latest?, versions: {version: {days, dependencies?,
+ * peerDependencies?}}}}, and
  * `advisories`, {name: {range, severity?}}. Answers {project, env, close}.
  */
 export const standInRegistry = async (t, {packages, advisories = {}}) => {
   const home = mkdtempSync(path.join(tmpdir(), 'registry-'));
   const tarballs = new Map();
   for (const [name, {versions}] of Object.entries(packages))
-    for (const [version, {dependencies = {}}] of Object.entries(versions)) {
+    for (const [version, {dependencies = {}, peerDependencies}] of Object.entries(versions)) {
       const dir = path.join(home, name, version);
       mkdirSync(path.join(dir, 'package'), {recursive: true});
-      const manifest = {name, version, main: 'index.js', dependencies};
+      const manifest = {name, version, main: 'index.js', dependencies, peerDependencies};
       writeFileSync(path.join(dir, 'package/package.json'), JSON.stringify(manifest));
       writeFileSync(path.join(dir, 'package/index.js'), '');
       tarballs.set(
@@ -49,11 +50,18 @@ export const standInRegistry = async (t, {packages, advisories = {}}) => {
           const file = `/${name}/${version}.tgz`;
           const integrity =
             'sha512-' + createHash('sha512').update(tarballs.get(file)).digest('base64');
-          const {dependencies = {}} = versions[version];
+          const {dependencies = {}, peerDependencies} = versions[version];
           const dist = {tarball: base + file, integrity};
           return [
             version,
-            {name, version, dependencies, dist, maintainers: [{name: by, email: by}]}
+            {
+              name,
+              version,
+              dependencies,
+              peerDependencies,
+              dist,
+              maintainers: [{name: by, email: by}]
+            }
           ];
         })
       )

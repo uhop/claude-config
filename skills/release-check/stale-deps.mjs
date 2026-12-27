@@ -30,11 +30,28 @@ export const isOurs = (run, name) => {
   return !!email && run('npm', ['view', name, 'maintainers', '--json']).out.includes(`<${email}>`);
 };
 
+const viewed = (run, spec, field) => {
+  try {
+    return JSON.parse(run('npm', ['view', spec, field, '--json']).out || '{}');
+  } catch {
+    return {error: {}};
+  }
+};
+
+// Undefined when the registry gives no answer: npm's own install then decides.
+const versionsIn = (run, name, range) => {
+  const found = viewed(run, `${name}@${range}`, 'version');
+  if (!found.error) return [found].flat();
+  return found.error.code === 'E404' ? [] : undefined;
+};
+
 /**
- * {items, held, ours}, or {error}, with `missing` when packages are not installed. An item is a dependency to raise: `installedBehind` when the tree
- * lags, `declaredFloorBehind` when only its range does, which npm outdated never reports. `held` are
- * newer versions still too young, and `ours` our own packages among the items. `run(command, args)`
- * answers {out, err}; `exempt` names packages that do not wait.
+ * {items, held, ours}, or {error}, with `missing` when packages are not installed. An item is a
+ * dependency to raise: `installedBehind` when the tree lags, `declaredFloorBehind` when only its
+ * range does, which npm outdated never reports. `held` are newer versions still too young, or, with
+ * `refusedBy`, outside the peer range of a package this project declares; the item then goes to the
+ * newest version every such range accepts. `ours` are our own packages among the items.
+ * `run(command, args)` answers {out, err}; `exempt` names packages that do not wait.
  */
 export const staleDeps = ({root, pkg, run, exempt = []}) => {
   const outdated = flags => {
@@ -47,14 +64,16 @@ export const staleDeps = ({root, pkg, run, exempt = []}) => {
       return {error: err?.slice(0, 300) || 'unparseable npm outdated output'};
     }
   };
-  const installed = name => {
+  const manifestOf = name => {
     try {
-      return JSON.parse(readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8'))
-        .version;
+      return JSON.parse(
+        readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8')
+      );
     } catch {
       return undefined;
     }
   };
+  const installed = name => manifestOf(name)?.version;
 
   // npm outdated leaves out a development dependency that is not installed, which would read as fresh.
   const missing = Object.keys({...pkg.dependencies, ...pkg.devDependencies}).filter(
@@ -69,12 +88,27 @@ export const staleDeps = ({root, pkg, run, exempt = []}) => {
 
   const declared = {...pkg.dependencies, ...pkg.devDependencies, ...pkg.optionalDependencies};
   const held = [],
-    ours = [],
-    items = [];
-  for (const [name, range] of Object.entries(declared)) {
+    ours = [];
+  let items = [];
+  const itemOf = (name, latest, wanted) => {
     const current = installed(name),
-      floor = floorOf(range),
-      known = current ?? floor;
+      floor = floorOf(declared[name]);
+    const behind = !current || isNewer(latest, current);
+    if (!behind && (!floor || !isNewer(latest, floor))) return null;
+    return {
+      name,
+      declared: declared[name],
+      current,
+      wanted,
+      latest,
+      dev: name in (pkg.devDependencies ?? {}),
+      major:
+        latest.split('.')[0] !== (behind && current ? current : (floor ?? latest)).split('.')[0],
+      reason: behind ? 'installedBehind' : 'declaredFloorBehind'
+    };
+  };
+  for (const [name, range] of Object.entries(declared)) {
+    const known = installed(name) ?? floorOf(range);
     let {latest, wanted} = aged.list.get(name) ?? {latest: known, wanted: known};
     const top = newest.list.get(name);
     if (top && latest && isNewer(top.latest, latest)) {
@@ -83,20 +117,41 @@ export const staleDeps = ({root, pkg, run, exempt = []}) => {
         ({latest, wanted} = top);
       } else held.push({name, latest: top.latest});
     }
-    if (!latest) continue;
-    const behind = !current || isNewer(latest, current);
-    if (!behind && (!floor || !isNewer(latest, floor))) continue;
-    items.push({
-      name,
-      declared: range,
-      current,
-      wanted,
-      latest,
-      dev: name in (pkg.devDependencies ?? {}),
-      major:
-        latest.split('.')[0] !== (behind && current ? current : (floor ?? latest)).split('.')[0],
-      reason: behind ? 'installedBehind' : 'declaredFloorBehind'
-    });
+    const item = latest && itemOf(name, latest, wanted);
+    if (item) items.push(item);
   }
+
+  // A range the sweep does not write keeps its package within it.
+  const target = new Map(
+    items.map(({name, latest, wanted}) => [name, floorOf(declared[name]) ? latest : wanted])
+  );
+  const peerRange = (by, name) => {
+    const now = manifestOf(by);
+    if (!now?.peerDependencies?.[name]) return undefined;
+    const to = target.get(by) ?? now.version;
+    if (to === now.version) return now.peerDependencies[name];
+    return viewed(run, `${by}@${to}`, 'peerDependencies')[name];
+  };
+  const isOldEnough = (name, version, times) =>
+    exempt.includes(name) ||
+    ours.includes(name) ||
+    Date.parse(times[version]) <= Date.now() - MIN_AGE_DAYS * 864e5;
+  items = items.flatMap(item => {
+    const {name, latest, wanted} = item;
+    const refusals = Object.keys(declared).flatMap(by => {
+      const range = by === name ? undefined : peerRange(by, name);
+      const accepted = range && versionsIn(run, name, range);
+      if (!accepted || accepted.includes(latest)) return [];
+      return [{by: {name: by, version: target.get(by) ?? installed(by), range}, accepted}];
+    });
+    if (!refusals.length) return [item];
+    held.push({name, latest, refusedBy: refusals.map(({by}) => by)});
+    const times = viewed(run, name, 'time');
+    const newest = refusals[0].accepted
+      .filter(version => refusals.every(({accepted}) => accepted.includes(version)))
+      .filter(version => isOldEnough(name, version, times))
+      .reduce((best, version) => (best && !isNewer(version, best) ? best : version), undefined);
+    return (newest && itemOf(name, newest, wanted)) || [];
+  });
   return {items, held, ours};
 };

@@ -119,8 +119,9 @@ it (`wiki-index.sh --check`, which reads the project files it folds in too),
 dependency freshness (`depsOutdated`: an installed version behind, and a declared
 range floor behind, which `npm outdated` structurally cannot see — each item
 carries `reason: "installedBehind" | "declaredFloorBehind"` and the `declared`
-range; `held` names newer versions under three days old, which wait, and are no
-reason to hold a release; an `error` that names packages not installed wants
+range; `held` names newer versions that wait, under three days old or, with
+`refusedBy`, outside the peer range of a package named there, and are no reason to
+hold a release; an `error` that names packages not installed wants
 `npm ci` first; see [[topics/dep-version-freshness]]),
 lockfile-version sync, which test gates exist, what a push to this branch fires
 and what CI says of the pushed commit (`ci`), what changed for users since the

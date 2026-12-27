@@ -145,7 +145,9 @@ Read its answer:
   run it again.
 - `young`: versions under three days old that `package.json` already asked for.
   `security`: versions taken early for a fix. Name both in the report, with
-  `held`, the newer versions still waiting.
+  `held`, the newer versions still waiting. One with `refusedBy` waits for a
+  release of each package named there whose peer range accepts it; the refresh
+  took the newest version they accept now.
 - `backwards`: packages whose locked version went down. Say why in the report.
 - `audit.after`: anything left has no fix it could install. `null` means the
   registry gave no audit: run `npm audit` again later.

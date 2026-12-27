@@ -261,6 +261,97 @@ test('the digest asks for what the refresh does, and is clean after it', async t
   assert.deepEqual(after.held, [{name: 'young', latest: '1.2.0'}]);
 });
 
+const peerOnOld = (range, days) => ({days, peerDependencies: {old: range}});
+
+test("a version an installed package's peer range refuses is held, and the rest goes on", async t => {
+  const registry = await standInRegistry(t, {
+    packages: {...PACKAGES, kit: {versions: {'1.0.0': peerOnOld('^1.0.0', 90)}}}
+  });
+  const project = registry.project({
+    dependencies: {old: '^1.0.0', young: '^1.0.0'},
+    devDependencies: {kit: '^1.0.0'}
+  });
+  const refused = {
+    name: 'old',
+    latest: '2.0.0',
+    refusedBy: [{name: 'kit', version: '1.0.0', range: '^1.0.0'}]
+  };
+  await install(registry, project);
+  const asked = await depsOf(registry, project);
+  assert.deepEqual(
+    asked.items.map(({name, latest, major}) => [name, latest, major]),
+    [
+      ['old', '1.2.0', false],
+      ['young', '1.1.0', false]
+    ]
+  );
+  const result = await refresh(registry, project);
+  assert.equal(result.code, 0, result.error);
+  assert.deepEqual(manifest(project).dependencies, {old: '^1.2.0', young: '^1.1.0'});
+  assert.deepEqual(project.lock(), {kit: '1.0.0', old: '1.2.0', young: '1.1.0'});
+  assert.deepEqual(result.held, [{name: 'young', latest: '1.2.0'}, refused]);
+  const after = await depsOf(registry, project);
+  assert.equal(after.status, 'ok');
+  assert.deepEqual(after.held, [{name: 'young', latest: '1.2.0'}, refused]);
+});
+
+test('a version goes in with the release of the refusing package that accepts it', async t => {
+  const registry = await standInRegistry(t, {
+    packages: {
+      ...PACKAGES,
+      kit: {
+        versions: {'1.0.0': peerOnOld('^1.0.0', 90), '1.1.0': peerOnOld('^1.0.0 || ^2.0.0', 20)}
+      }
+    }
+  });
+  const project = registry.project({dependencies: {old: '^1.0.0', kit: '^1.0.0'}});
+  const result = await refresh(registry, project);
+  assert.equal(result.code, 0, result.error);
+  assert.deepEqual(project.lock(), {kit: '1.1.0', old: '2.0.0'});
+  assert.deepEqual(result.held, []);
+});
+
+test('a refusing package whose range the refresh does not write is read where it stays', async t => {
+  const registry = await standInRegistry(t, {
+    packages: {
+      ...PACKAGES,
+      kit: {versions: {'1.0.0': peerOnOld('^1.0.0', 90), '1.1.0': peerOnOld('^2.0.0', 20)}}
+    }
+  });
+  const project = registry.project({dependencies: {old: '^1.0.0', kit: '>=1.0.0 <1.1.0'}});
+  const result = await refresh(registry, project);
+  assert.equal(result.code, 0, result.error);
+  assert.deepEqual(project.lock(), {kit: '1.0.0', old: '1.2.0'});
+  assert.deepEqual(result.left, [{name: 'kit', range: '>=1.0.0 <1.1.0', latest: '1.1.0'}]);
+});
+
+test('the newest version every range accepts goes in, once it is old enough', async t => {
+  const registry = await standInRegistry(t, {
+    packages: {
+      old: {
+        versions: {
+          '1.0.0': {days: 90},
+          '1.1.0': {days: 60},
+          '1.2.0': {days: 40},
+          '1.2.1': {days: 1},
+          '1.3.0': {days: 30},
+          '2.0.0': {days: 10}
+        }
+      },
+      kit: {versions: {'1.0.0': peerOnOld('^1.0.0', 90)}},
+      rig: {versions: {'1.0.0': peerOnOld('<1.3.0', 90)}}
+    }
+  });
+  const project = registry.project({dependencies: {old: '^1.0.0', kit: '^1.0.0', rig: '^1.0.0'}});
+  const result = await refresh(registry, project);
+  assert.equal(result.code, 0, result.error);
+  assert.equal(project.lock().old, '1.2.0');
+  assert.deepEqual(
+    result.held.map(({name, latest, refusedBy}) => [name, latest, refusedBy.map(r => r.name)]),
+    [['old', '2.0.0', ['kit', 'rig']]]
+  );
+});
+
 test('the digest names what is not installed, since npm would pass it', async t => {
   const registry = await standInRegistry(t, {packages: PACKAGES});
   const project = registry.project({devDependencies: {young: '^1.0.0'}});
