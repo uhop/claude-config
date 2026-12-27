@@ -224,14 +224,16 @@ and filed with `pc-put.mjs` and the plugin's `handoff.mjs send`, whose body is
   type says it is one. In C and C++ the two values are of one type, since `?:`
   converts them first. The gate's last line says how many of the files given it
   read, and each file it did not read is listed with why. Exit 3 from the gate
-  (code went unread: a shell or other script it has no reader for, a file
-  opening with `#!`, a parse failure, a named file not there) or from
+  (code went unread: a script it has no reader for, such as one with no `.sh` or
+  `.bash` in its name, a parse failure, a named file not there) or from
   `--summary` (a question left undecided or declined) means the run is no pass:
-  report what it left unchecked, never that the change is clean. A hook edit in
-  shell is such a run until the gate reads shell. Never write into apodict's
-  checkout from outside: its lease holder records each run-check. For one
-  restructuring, verify the hand pair (`equivalent` + `licenseDelta` — verdict
-  first, then license) or let `simplify` propose with a trail.
+  report what it left unchecked, never that the change is clean. The gate reads
+  Bash and POSIX `sh`, but not a program inside the script, such as one for
+  `jq`, `awk`, or `node -e`, or in a heredoc, and it doesn't say so: read a
+  change to one yourself. Never write into apodict's checkout from outside: its
+  lease holder records each run-check. For one restructuring, verify the hand
+  pair (`equivalent` + `licenseDelta` — verdict first, then license) or let
+  `simplify` propose with a trail.
 - **Forensic** — invoked cleanup/audit of a gnarly file: conditions,
   guard liveness (`guardStatus`), cover exhaustiveness, exit
   distinguishability, loop invariants.
