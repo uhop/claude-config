@@ -36,8 +36,11 @@ Per repository, all read-only through `gh api`:
 Not tracked: commits and pushes (`git` and `/pc check` cover them), GitHub's "Used by" list, and the
 names of dependents. No API serves the last two; don't scrape the pages.
 
-**Private repositories** are collected only when a project declares one in its `trackers:`. Its
-advisories are not read.
+**Private repositories** are collected only when an admin of the account opted one in, by its address
+under `private_repositories` in `projects/<project>/_admin/settings.md`, since every member reads
+what a collection stores. Its advisories are not read. The same list opens what a public repository
+shows to its own people alone, such as an advisory not yet published. A project's `trackers:` says
+what to collect, and opens nothing.
 
 ## Invocation
 
@@ -51,8 +54,8 @@ WORK=$(mktemp -d)
 "$S" collect --fleet --out "$WORK/github.json"                # every public repository, plus the declared ones
 ```
 
-- `--cwd` and `--repo` write `{skipped: true, reason}` and exit `0` for a private repository the
-  project's `trackers:` does not name, and `--cwd` also for a folder with no github.com remote.
+- `--cwd` and `--repo` write `{skipped: true, reason}` and exit `0` for a private repository no
+  admin opted in, and `--cwd` also for a folder with no github.com remote.
 - `--cwd` takes the project the plugin finds by the repository's address, never the folder's name,
   and `--repo` the one whose `trackers:` names the repository, else the repository's name.
   `--project NAME` overrides either.
@@ -102,12 +105,13 @@ Fleet movement since 2026-08-28 20:42 — 51 repositories, 3 with movement
 2. Read the digest **without the snapshots**, which are the baseline material:
 
    ```bash
-   jq 'if .skipped then {skipped, reason, repo} else {totals, packageErrors, repos: [.repos[] | {repo, project, firstRun, replacedBaseline, summary, errors, events}]} end' "$WORK/github.json"
+   jq 'if .skipped then {skipped, reason, repo} else {totals, packageErrors, repos: [.repos[] | {repo, project, firstRun, replacedBaseline, withheld, summary, errors, events}]} end' "$WORK/github.json"
    ```
 
    A repository with `error` set could not be read at all (renamed, deleted, or unreachable);
    `errors` lists partial failures inside an otherwise good read, and `packageErrors` those of the
-   packages pass. Report all three.
+   packages pass. Report all three. `withheld` names what a public repository shows to its own people
+   alone and no admin opted in: report its `what` and its `url`, and file nothing of it.
 3. For a `firstRun: true` repository, report the snapshot summary in one line (open items, stars,
    forks, published advisories without a CVE) and file nothing. With `replacedBaseline` set, say
    which repository the project moved from.

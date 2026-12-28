@@ -24,9 +24,11 @@
 // Collection runs only for github.com repositories — --cwd
 // on any other host, or with no remote, prints {skipped: true} and exits 0.
 // --fleet enumerates public, non-archived, non-fork repositories of the
-// authenticated account. A private repository is collected only when a
-// project's `trackers:` names it, and --fleet adds every
-// repository a declaration names, under the declaring project. Every GitHub call is a
+// authenticated account, and adds every repository a project's `trackers:` names,
+// under the declaring project. A private repository, and what a public one shows to
+// its own people alone, is collected only when an admin of the account listed it
+// under `private_repositories`, since any key can write a declaration and every
+// member reads what is stored. Every GitHub call is a
 // read; the GraphQL query is fixed text and asserted mutation-free. A missing or
 // expired `gh` login is reported to the operator (exit 3), never a silent empty
 // result. Stars are count-only unless --star-logins; forks always carry logins.
@@ -293,6 +295,7 @@ const api = async (route, {method = 'GET', body, contentType} = {}) => {
 // writes are the Program Clerk plugin's, which every fleet host installs;
 // this script keeps the fleet's enumeration, the packages, and the stored views.
 const collector = await pluginModule('lib/github.mjs').catch(err => fail(2, err.message));
+const {addressOf} = await pluginModule('lib/checkout.mjs').catch(err => fail(2, err.message));
 
 // Arrays of scalars on one line: a weekly series or a history point stays one
 // line instead of one line per number. Names, dates, and versions never hold
@@ -341,8 +344,7 @@ const readBaseline = async project => {
 
 const sameRepo = (a, b) => a?.toLowerCase() === b?.toLowerCase();
 
-// The GitHub repositories a project's `trackers:` declares:
-// the only private ones collected.
+// The GitHub repositories a project's `trackers:` declares.
 const PROJECT_NAME_RE = /^[a-z0-9][a-z0-9.-]*$/;
 const trackedReposOf = async project => {
   if (!PROJECT_NAME_RE.test(project)) return [];
@@ -354,8 +356,19 @@ const trackedReposOf = async project => {
     .map(([repo, owner, name]) => ({owner, name, repo, project}));
 };
 
-const isTrackedBy = async (project, repo) =>
-  (await trackedReposOf(project)).some(t => sameRepo(t.repo, repo));
+// Whether an admin opted a repository in for a project, by its path on github.com.
+const optInOf = async project => {
+  if (!PROJECT_NAME_RE.test(project)) return () => false;
+  const folder = `projects/${project}/_admin`;
+  const r = await pcFetch('/notes/query', {method: 'POST', body: {folder, limit: 50}});
+  if (!isOk(r)) throw new Error(`query ${folder}: ${r.status}`);
+  const listed = JSON.parse(r.text).items.find(n => n.path === `${folder}/settings.md`)?.frontmatter
+    .private_repositories;
+  const addresses = Array.isArray(listed)
+    ? listed.filter(address => typeof address === 'string').map(address => addressOf(address))
+    : [];
+  return repo => addresses.includes(addressOf(`github.com/${repo}`));
+};
 
 // Every declaration in Program Clerk, in project order: one read per project.
 const trackedRepos = async () => {
@@ -408,7 +421,7 @@ const listFleet = owner => {
   if (!r.ok) fail(1, `gh repo list ${owner} failed: ${r.err || r.out}`);
   return JSON.parse(r.out)
     .filter(x => !x.isArchived && !x.isFork && !x.isPrivate)
-    .map(x => ({owner, name: x.name, project: x.name}))
+    .map(x => ({owner, name: x.name, project: x.name, isPublic: true}))
     .sort((a, b) => a.name.localeCompare(b.name));
 };
 
@@ -421,16 +434,11 @@ const countBy = (list, key) =>
     return m;
   }, {});
 
-// --packages-only still honors the private-repository gate; --fleet already
-// applied it at enumeration, so it skips the read.
-const probeRepo = async ({owner, name, project, tracked}, enumerated) => {
+// --packages-only still honors the private-repository gate; one that --fleet
+// enumerated is public, so it skips the read.
+const probeRepo = async ({owner, name, project, isPublic = false}, isOptedIn) => {
   const repo = `${owner}/${name}`;
-  if (
-    !enumerated &&
-    !tracked &&
-    (await ghApi(`repos/${repo}`)).private &&
-    !(await isTrackedBy(project, repo))
-  )
+  if (!isPublic && !isOptedIn(repo) && (await ghApi(`repos/${repo}`)).private)
     return {repo, project, skipped: true, reason: 'private', events: [], summary: {events: 0}};
   return {repo, project, events: [], summary: {events: 0}, errors: []};
 };
@@ -1136,8 +1144,7 @@ const collect = async () => {
       {
         owner: m[1],
         name: m[2],
-        project: opts.project ?? declared?.project ?? m[2],
-        tracked: Boolean(declared)
+        project: opts.project ?? declared?.project ?? m[2]
       }
     ];
   }
@@ -1149,14 +1156,13 @@ const collect = async () => {
     // A project holds one GitHub baseline, so a declaration whose
     // project already collects a repository is reported and left out.
     for (const t of await trackedRepos()) {
-      const listed = targets.find(x => sameRepo(`${x.owner}/${x.name}`, t.repo));
+      if (targets.some(x => sameRepo(`${x.owner}/${x.name}`, t.repo))) continue;
       const taken = targets.find(x => x.project === t.project);
-      if (listed) listed.tracked = true;
-      else if (taken)
+      if (taken)
         console.error(
           `${t.repo}: not collected — project ${t.project} already collects ${taken.owner}/${taken.name}`
         );
-      else targets.push({owner: t.owner, name: t.name, project: t.project, tracked: true});
+      else targets.push({owner: t.owner, name: t.name, project: t.project});
     }
   }
 
@@ -1180,13 +1186,14 @@ const collect = async () => {
       packageBaselines.set(t.project, packages);
       let entry;
       try {
+        const isOptedIn = await optInOf(t.project);
         entry = packagesOnly
-          ? await probeRepo(t, mode === 'fleet')
+          ? await probeRepo(t, isOptedIn)
           : await collector.collectRepo({
               ...t,
-              tracked:
-                t.tracked ||
-                (mode !== 'fleet' && (await isTrackedBy(t.project, `${t.owner}/${t.name}`))),
+              isOptedIn,
+              // for the plugin up to 0.10.0, which asks by no address
+              tracked: isOptedIn(`${t.owner}/${t.name}`),
               baseline,
               sinceDays,
               starLogins,
@@ -1203,7 +1210,8 @@ const collect = async () => {
       }
       results[i] = entry;
       if (entry.skipped) {
-        if (mode === 'fleet') console.error(`${entry.repo}: skipped (${entry.reason})`);
+        if (mode === 'fleet')
+          console.error(`${entry.repo}: skipped (${entry.reason}, and no admin opted it in)`);
         continue;
       }
       if (packagesOnly && !entry.error) continue;
@@ -1311,7 +1319,17 @@ const collect = async () => {
   }
   if (opts.show) console.log(renderDigest(digest));
   if (opts.brief) console.log(collector.renderBrief(digest));
+  if (opts.show || opts.brief) sayLeftOut(digest);
   if (!opts.show && !opts.brief && !opts.out) console.log(out);
+};
+
+// Said on the screen and in the file `collect` wrote, never in what `commit` stores.
+const sayLeftOut = digest => {
+  for (const {repo, withheld} of digest.repos ?? [])
+    if (withheld)
+      console.log(
+        `- ${repo}: left out ${withheld.what}, which GitHub shows to its own people alone: see ${withheld.url}`
+      );
 };
 
 // Each baseline written whole to its data file; one whose text would not change is left.
@@ -1752,6 +1770,7 @@ const show = async () => {
   if (file) {
     const digest = JSON.parse(readFileSync(file, 'utf8'));
     console.log(opts.brief ? collector.renderBrief(digest) : renderDigest(digest));
+    sayLeftOut(digest);
     return;
   }
   requireVault();
