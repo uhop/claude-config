@@ -77,8 +77,10 @@ timer, or a side note included: each commit's files and subject, each open quest
 each step that is his, never "as in my last message".
 
 **A stop names what comes next:** the plan's next item by its title, with one clause of what it does
-and whether it waits for him. Say that nothing is left to build only after rereading the queue's
-items, since a plan misses a trigger that has fired, and name what each remaining item waits for.
+and whether it waits for him. A short reply that confirms a push, a deploy, or his own check, and
+leaves nothing to do, is such a stop too. Say that nothing is left to build only after rereading the
+queue's items, since a plan misses a trigger that has fired, and name what each remaining item waits
+for.
 
 **A stop that leaves several commits names each one's files.** Give each commit its files in one
 fenced block and its subject in the next, a blank line between them, in commit order, labeled by
