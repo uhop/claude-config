@@ -311,6 +311,11 @@ and the open notes: what an open queue item or plan cites stays until that item 
   otherwise** (an input mix, a lowered `-s`/`-m`, a busy machine, a core count). A wall time
   compares only with runs on the same machine, cores, and load; state a distribution-free claim
   (dominance) when one exists, and never let a degraded run overturn a clean one.
+- **A change to a hot loop is benchmarked before it is judged, however small.** Such a loop is
+  already optimized, and one `if` that rarely fires can slow every user down. When a pull request,
+  an issue, or your own fix touches one, or suggests it, measure the change with `nano-bench` on
+  ordinary input that lacks the new case, and give the cost as a number before you call it free,
+  wanted, or ready. A few percent is a lot where users process large data.
 - **A token saving is measured over whole tasks.** Compare the answers, the turns, and all the
   tokens of real tasks before and after, counting re-asks, retries, and repeated reads, long
   sessions included; check real sessions again after it ships.
