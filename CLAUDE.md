@@ -270,6 +270,12 @@ and the open notes: what an open queue item or plan cites stays until that item 
   check, a parse, an option, or a dependency, name the reader or writer that needs it today; with
   none, cut it. Data the system does not need to understand is an opaque text snippet. Function
   before polish. Ask "whether" before "which", and put each question in the picture of the goal.
+- **A project is ready when it can be used; demand orders the rest.** Call it ready once most
+  realistic uses work without hitting a bug or a restriction, and add what is left as people need
+  it, optimization and tuning included. In a published project, a proposed feature needs demand:
+  people ask for it on their own, over time, or use in numbers a project that does it for the same
+  purpose. "It is possible" is no demand. Users don't pay for what they don't use: a feature that
+  slows everyone is declined, or gets an implementation of its own.
 - **A bug is weighed by how many users it reaches and what share of them; a security defect, by
   everyone an attacker can target.** A fix, a check, or a README line earns its cost by that rate; a
   rare case goes to the wiki or to "don't do that". Weigh users as the project does (a commercial
