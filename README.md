@@ -126,9 +126,13 @@ Both need Node.js 22 or later.
   session, pointing at the worktree and handoff path instead. Linked worktrees are never blocked,
   since they are that path. It only reads: the Program Clerk plugin claims, renews, and releases the
   leases and gates the edit tools, and this hook stays until the question of gating shell writes at
-  all is settled. It keys a lease by the remote alone, the repository mode of Eugene's account.
-  **Fails open on every unknown**, a refused lookup included. A 10-second per-repository cache keeps
-  a burst of commands to one request.
+  all is settled. It keys a lease by the remote alone, the repository mode of Eugene's account. It
+  also refuses a command that loads every core, a whole test suite or a build (`npm test`,
+  `npm run test:*` and `build`, `tape6`, `node --test`, `node-gyp`, `make`, `docker build`), while
+  another session holds `host:<name>` with a note that starts with `timed:`, since the load would
+  spoil that session's timing. A few named test files, a suite that runs one test at a time, a
+  command pinned by `taskset`, and one sent over `ssh` pass. **Fails open on every unknown**, a
+  refused lookup included. A 10-second cache per lease keeps a burst of commands to one request.
 - `agent-aliases.sh` — a `SessionStart` hook: drops the dotfiles' `cp`, `mv`, `ln`, and `rm`
   aliases, which ask before they act, from the Bash tool's shell, where nobody can answer. It writes
   one `unalias` line to the file `CLAUDE_ENV_FILE` names, which Claude Code runs before each Bash

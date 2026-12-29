@@ -33,7 +33,8 @@ the root documents (`AGENTS.md`, this file, `README.md`) stay out of it.
 
 - **PreToolUse:** `destructive-op-gate.sh` and `git-commit-gate.sh` gate commands;
   `rm-guard-gate.sh` refuses an `rm` whose path starts with an unguarded variable;
-  `pc-lease-gate.sh` blocks a Bash write into a repository another session holds.
+  `pc-lease-gate.sh` blocks a Bash write into a repository another session holds, and a whole test
+  suite or a build while another session holds the machine for a timed run.
 - **SessionStart:** `fleet-brief.sh` prints the brief's fleet-only lines; `agent-aliases.sh` drops
   the aliases that ask first from the Bash tool's shell; `session-title.sh` titles a session after
   its folder, so other sessions can find it by project; the `herdr-*` hooks label the terminal

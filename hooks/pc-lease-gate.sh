@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # pc-lease-gate.sh — PreToolUse for Bash: block a write-shaped command into a checkout whose
-# lease another holder has, and point at the worktree and the handoff instead.
+# lease another holder has, and point at the worktree and the handoff instead; and block a whole test
+# suite or a build while another session holds `host:<name>` for a timed run, which it would spoil.
+#
+# A hold is for a timed run when its note, the lease's attestation, starts with `timed:`. `heavy_command`
+# in hooks/lib/shell_segments.py says which commands load every core.
 #
 # The Program Clerk plugin owns the leases: it claims the
 # session's checkout at start, renews it after each tool call, releases it at the end, and gates
@@ -49,7 +53,7 @@ here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 # `$'\x63p'` are read.
 cmd=$(jq -r '.tool_input.command // ""' <<<"$payload" 2>/dev/null)
 [[ -n "$cmd" ]] || exit 0
-[[ "$cmd" == *"\$'"* || "${cmd//[\'\"\\]/}" =~ (sed[[:space:]]+-|>|tee|cp[[:space:]]|mv[[:space:]]|rm[[:space:]]|rmdir|mkdir|touch|chmod|chown|truncate|ln[[:space:]]|rsync|install|prettier|npm[[:space:]]|pnpm[[:space:]]|yarn[[:space:]]|git[[:space:]]|--store|--out|[[:space:]]-o[[:space:]=]) ]] || exit 0
+[[ "$cmd" == *"\$'"* || "${cmd//[\'\"\\]/}" =~ (sed[[:space:]]+-|>|tee|cp[[:space:]]|mv[[:space:]]|rm[[:space:]]|rmdir|mkdir|touch|chmod|chown|truncate|ln[[:space:]]|rsync|install|prettier|npm[[:space:]]|pnpm[[:space:]]|yarn[[:space:]]|bun[[:space:]]|tape6|--test|node-gyp|make|docker|podman|git[[:space:]]|--store|--out|[[:space:]]-o[[:space:]=]) ]] || exit 0
 key=$(pc_key)
 [[ -n $key ]] || exit 0
 
@@ -83,18 +87,26 @@ resource_of() {
   fi
 }
 
-# Sets holder and kind; an empty holder is "not held". A short-lived cache makes a burst of
+# A lookup's answer, a field a line: when it was read, the holder and its kind, the time the lease
+# ends, and its note.
+read_hold() {
+  read -r stamp
+  read -r holder
+  read -r kind
+  read -r ends
+  read -r note
+}
+
+# Sets what read_hold reads; an empty holder is "not held". A short-lived cache makes a burst of
 # commands cost one request. Returns 1 on any trouble, and the caller allows.
 lookup() {
-  local resource=$1 cf stamp=0 raw code resp parsed
-  holder=""
-  kind=""
+  local resource=$1 cf stamp raw code resp parsed
+  read_hold </dev/null
   cf="$cache_dir/$(printf '%s' "$resource" | cksum | tr -d ' ')"
   if [[ -f "$cf" ]]; then
-    { read -r stamp; read -r holder; read -r kind; } <"$cf" 2>/dev/null || true
+    read_hold <"$cf" 2>/dev/null
     if [[ ${stamp:-0} =~ ^[0-9]+$ ]] && ((now - stamp < TTL)); then return 0; fi
-    holder=""
-    kind=""
+    read_hold </dev/null
   fi
   raw=$(pc_retry -s --connect-timeout 1 --max-time 2 -H "Authorization: Bearer $key" \
     --get --data-urlencode "resource=$resource" -w $'\n%{http_code}' "$PROGRAM_CLERK_URL/leases") ||
@@ -102,12 +114,12 @@ lookup() {
   code=${raw##*$'\n'}
   resp=${raw%$'\n'*}
   [[ $code == 200 ]] || return 1
-  parsed=$(jq -r '(.items[0] // {}) | "\(.holder // "")\n\(.holderKind // "")"' \
-    <<<"$resp" 2>/dev/null) || return 1
-  holder=$(head -n1 <<<"$parsed")
-  kind=$(tail -n1 <<<"$parsed")
+  parsed=$(jq -r '(.items[0] // {}) | (.holder // ""), (.holderKind // ""),
+    ((.expiresAt // "") | try (sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601 | strflocaltime("%H:%M")) catch ""),
+    ((.attestation // "") | gsub("[\r\n]+"; " "))' <<<"$resp" 2>/dev/null) || return 1
+  read_hold <<<"$now"$'\n'"$parsed"
   if mkdir -p "$cache_dir" 2>/dev/null; then
-    printf '%s\n%s\n%s\n' "$now" "$holder" "$kind" >"$cf" 2>/dev/null || true
+    printf '%s\n%s\n' "$now" "$parsed" >"$cf" 2>/dev/null || true
   fi
   return 0
 }
@@ -146,17 +158,34 @@ EOF
   exit 2
 }
 
+block_load() {
+  cat >&2 <<EOF
+Heavy command (\`$1\`) blocked: $2 is held by $holder for a timed run${ends:+, until $ends at the latest}.
+
+Its note: $note
+
+A whole test suite or a build on this machine would spoil that timing. Do one of these instead:
+  - run it on another machine whose host:<name> lease is free
+  - name the test files you need, six at most
+  - pin it to two processors: taskset -c 0,1 <command>
+  - do other work until lease_list({resource: "$2"}) shows it released
+EOF
+  exit 2
+}
+
 lib="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib"
 
 # A function, since Bash 3.2 can fail to parse a heredoc inside `$( … )` (hook-syntax.test.mjs).
-write_roots() {
+read_command() { # the heavy command, or an empty line, then the checkouts the command writes to
   CMD="$cmd" PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 - "$cwd" "$lib" <<'PY' 2>/dev/null
 import os, sys
 sys.path.insert(0, sys.argv[2])
-from shell_segments import write_targets, checkout_of
+from shell_segments import heavy_command, write_targets, checkout_of
 
 base = sys.argv[1] if len(sys.argv) > 1 else os.getcwd()
-targets = [path for _, path in write_targets(os.environ.get('CMD', ''), base)]
+cmd = os.environ.get('CMD', '')
+print(' '.join(heavy_command(cmd).split()))
+targets = [path for _, path in write_targets(cmd, base)]
 
 # Targets to main checkouts: a linked worktree is allowed by protocol, a submodule is its own root.
 seen = []
@@ -169,7 +198,15 @@ for t in targets:
 print('\n'.join(seen))
 PY
 }
-roots=$(write_roots) || exit 0
+reading=$(read_command) || exit 0
+heavy=$(head -n1 <<<"$reading")
+roots=$(tail -n +2 <<<"$reading")
+
+# A session names its own hold <holder> or <holder>-<what for>.
+host="host:${me%%/*}"
+if [[ -n "$heavy" ]] && lookup "$host" && [[ "$holder" != "$me"* && "$note" == [Tt]imed:* ]]; then
+  block_load "$heavy" "$host"
+fi
 [[ -n "$roots" ]] || exit 0
 
 excerpt=$(head -c 80 <<<"${cmd//$'\n'/ }")

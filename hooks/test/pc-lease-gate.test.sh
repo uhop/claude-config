@@ -34,12 +34,14 @@ RES="repo:github.com/uhop/zz-lease-hook-test"
 S1=aaaa1111beef; S2=bbbb2222beef
 ME1="$(hostname -s)/${S1:0:8}"
 
-# The server: every lookup of $RES answers the holder in $work/holder ("<holder>\t<kind>"), other
-# resources nothing; a status in $work/status, when present, answers every request instead.
+# The server: every lookup of $RES answers the holder in $work/holder ("<holder>\t<kind>"), one of this
+# host's lease the hold in $work/host ("<holder>\t<note>"), other resources nothing; a status in
+# $work/status, when present, answers every request instead.
 cat >"$work/server.mjs" <<'JS'
 import http from 'node:http';
 import {existsSync, readFileSync, appendFileSync, writeFileSync} from 'node:fs';
-const [dir, res] = process.argv.slice(2);
+const [dir, res, host] = process.argv.slice(2);
+const read = name => (existsSync(`${dir}/${name}`) ? readFileSync(`${dir}/${name}`, 'utf8') : '').replace(/\r?\n$/, '').split('\t');
 const server = http.createServer((req, out) => {
   req.resume();
   req.on('end', () => {
@@ -51,9 +53,13 @@ const server = http.createServer((req, out) => {
       return out.end('{"code":"tooManyRequests"}');
     }
     const url = new URL(req.url, 'http://x');
-    const [holder, kind] = readFileSync(`${dir}/holder`, 'utf8').replace(/\r?\n$/, '').split('\t');
-    const items = url.pathname === '/leases' && url.searchParams.get('resource') === res && holder
-      ? [{resource: res, holder, holderKind: kind}] : [];
+    const asked = url.pathname === '/leases' ? url.searchParams.get('resource') : null;
+    const [holder, kind] = read('holder');
+    const [busy, attestation] = read('host');
+    const items = asked === res && holder ? [{resource: res, holder, holderKind: kind}]
+      : asked === host && busy
+        ? [{resource: host, holder: busy, holderKind: 'agent', attestation, expiresAt: '2026-12-29T06:12:26.100Z'}]
+        : [];
     out.writeHead(200, {'content-type': 'application/json'});
     out.end(JSON.stringify({count: items.length, items}));
   });
@@ -61,7 +67,8 @@ const server = http.createServer((req, out) => {
 server.listen(0, '127.0.0.1', () => process.stdout.write(`${server.address().port}\n`));
 JS
 printf '%s\tagent\n' "$ME1" >"$work/holder"
-node "$work/server.mjs" "$work" "$RES" >"$work/port" 2>/dev/null &
+HOST="host:$(hostname -s)"
+node "$work/server.mjs" "$work" "$RES" "$HOST" >"$work/port" 2>/dev/null &
 server=$!
 for _ in $(seq 50); do [[ -s $work/port ]] && break; sleep 0.1; done
 export PROGRAM_CLERK_URL="http://127.0.0.1:$(cat "$work/port")"
@@ -218,6 +225,57 @@ WT="$work/wt"
 git -C "$W" worktree add -q "$WT" -b wt-test 2>/dev/null
 bashrun "command sed -i 's/a/b/' $WT/a.txt" /tmp "$S2"
 [[ $rc -eq 0 ]] && ok || bad "bash: a write inside a linked worktree must pass (rc=$rc)"
+
+# ── a command that loads every core, while the host is held for a timed run ──
+hold() { printf '%s\t%s\n' "$1" "$2" >"$work/host"; fresh; }
+heavy() { # <want-rc> <command>
+  bashrun "$2" /tmp "$S1"
+  [[ $rc -eq $1 ]] && ok || bad "timed hold: want rc=$1, got $rc: ${2//$'\n'/⏎}"
+}
+OTHER="$(hostname -s)/cccc3333"
+hold "$OTHER" "timed: a growth check, about 15 minutes"
+for c in 'npm test' 'npm run test' 'npm run test:bun' 'npm run build' 'npm run build:ui' 'npm rebuild' 'yarn test' 'bun test' \
+         'cd /tmp && npm test 2>&1 | tail -3' 'bash -c "npm test"' 'x=$(npm test)' 'nice -n 19 npm test' 'timeout 600 npm test' \
+         'npx tape6 --flags FO' 'npx -y tape6' 'npx tape6-proc tests/test-*.js' 'node --test' 'node --test $(git ls-files "*.test.mjs")' \
+         'npx node-gyp build -j 8' './node_modules/.bin/node-gyp rebuild' 'make -j8' 'docker build -t x .' 'docker buildx build .' \
+         'npm test -- a.js b.js c.js d.js e.js f.js g.js' $'bash <<\'EOF\'\nnpm test\nEOF'; do
+  heavy 2 "$c"
+done
+for c in 'npm run lint' 'npm run ts-check' 'npm install' 'npm view test' 'npm run test:seq' 'npm run test:seq:bun' 'npx tape6-server' \
+         'npx tape6 --flags F tests/test-one.js' 'npx tape6-proc a.js b.js c.js d.js e.js f.js' 'npm run test:pg -- tests/pg/test-one.ts' 'npm test -- tests/test-one.js' 'node --test a.test.mjs' 'node --test --test-concurrency=1' \
+         'node script.js --tests' 'taskset -c 0,1 npm test' 'taskset -c 0,1 bash -c "npm test"' 'ssh host1 "npm test"' 'echo "npm test"' \
+         'npx tape6 --help' 'bun test --help' 'npx tape6 --par 1 --flags FO' 'npx tape6 --par=1' \
+         $'ssh host1 bash -l -s -- /tmp/x <<\'EOF\'\nnpm test\nEOF' $'cat <<\'EOF\' | ssh host1 bash\nnpm test\nEOF' \
+         'grep -rn "npm test" .' 'node-gyp configure' 'docker ps' 'git commit-tree make' $'cat > n.md <<\'EOF\'\nnpm test\nEOF'; do
+  heavy 0 "$c"
+done
+bashrun 'npm run -s test:deno -- --flags FO' /tmp "$S1"
+[[ $rc -eq 2 && "$err" == *"\`npm run test:deno\`"* && "$err" == *"$HOST"* && "$err" == *"$OTHER"* && "$err" == *"a growth check"* && "$err" == *taskset* ]] && ok ||
+  bad "the refusal names the command, the host, the holder, its note, and a way on (rc=$rc err=$err)"
+grep -qE ', until [0-2][0-9]:[0-5][0-9] at the latest' <<<"$err" && ok || bad "the refusal says when the hold ends (err=$err)"
+: >"$work/requests"
+bashrun 'npm run test:bun' /tmp "$S1"
+[[ $rc -eq 2 && ! -s "$work/requests" && "$err" == *"a growth check"* ]] && ok || bad "a second command answers from the cache, its note included (rc=$rc)"
+hold "$OTHER" "vault-storage's suites, about ten minutes"
+heavy 0 'npm test'
+hold "$OTHER" ""
+heavy 0 'npm test'
+hold "$ME1" "timed: mine"
+heavy 0 'npm test'
+hold "$ME1-growth" "timed: mine, under a name with a suffix"
+heavy 0 'npm test'
+hold "$OTHER" "Timed: a capital"
+heavy 2 'npm test'
+printf '429' >"$work/status"; fresh
+heavy 0 'npm test'
+rm -f "$work/status" "$work/host"; fresh
+heavy 0 'npm test'
+printf '%s\ttimed: x\n' "$OTHER" >"$work/host"; fresh
+bashrun "npm test && command sed -i 's/a/b/' $W/a.txt" /tmp "$S2"
+[[ $rc -eq 2 && "$err" == *"$HOST"* ]] && ok || bad "a heavy command that also writes is refused for the load first (rc=$rc)"
+rm -f "$work/host"; fresh
+bashrun "npm test && command sed -i 's/a/b/' $W/a.txt" /tmp "$S2"
+[[ $rc -eq 2 && "$err" == *"$RES"* ]] && ok || bad "with the host free, the write into a held checkout still blocks (rc=$rc)"
 
 kill "$server" 2>/dev/null
 wait "$server" 2>/dev/null

@@ -934,6 +934,64 @@ def write_targets(cmd, base):
     walk(cmd, base, 0)
     return targets
 
+
+SUITE_RUNNERS = {'tape6', 'tape6-bun', 'tape6-deno', 'tape6-node', 'tape6-proc', 'tape6-playwright', 'tape6-puppeteer'}
+SUITE_SCRIPT = re.compile(r'^(test|build|rebuild)(:|$)')
+FILE_WORD = re.compile(r'^[\w./@+-]+\.\w+$')
+# Named one by one, this many test files leave another session's timing nearly as it was.
+FEW_FILES = 6
+
+
+def _whole_run(toks):
+    """A command's leading words when it runs a whole test suite or a build; '' otherwise."""
+    name, args = os.path.basename(toks[0]), toks[1:]
+    if name == 'npx':
+        name, *args = _past_options(toks) or ['']
+        name = name.split('@')[0]
+    words = [a for a in args if not a.startswith('-')]
+    if '--help' in args:
+        return ''
+    if name in ('npm', 'pnpm', 'yarn', 'bun'):
+        ran = words[:2] if words[:1] in (['run'], ['run-script']) else words[:1]
+        whole = bool(ran and SUITE_SCRIPT.match(ran[-1]) and ':seq' not in ran[-1])
+    elif name == 'node':
+        ran, whole = ['--test'], '--test' in args and '--test-concurrency=1' not in args
+    elif name in ('node-gyp', 'docker', 'podman'):
+        built = words[:1] in (['build'], ['rebuild']) or words[:2] == ['buildx', 'build']
+        return ' '.join([name, *words[:1]]) if built else ''
+    else:
+        one = '--par=1' in args or ('--par', '1') in zip(args, args[1:])
+        ran, whole = [], name == 'make' or (name in SUITE_RUNNERS and not one)
+    pattern = any(ch in w for w in words for ch in '*?[{$`')
+    few = 0 < sum(bool(FILE_WORD.match(w)) for w in words) <= FEW_FILES
+    return ' '.join([name, *ran]) if whole and (pattern or not few) else ''
+
+
+def heavy_command(cmd, depth=0):
+    """The first command of a line that loads every core of this machine, a whole test suite or a build, as its
+    leading words; '' when there is none. A command pinned by `taskset`, one behind `ssh`, a suite that runs one
+    test at a time, and a few named test files are none."""
+    if depth > DEPTH:
+        return ''
+    text, bodies = parse_heredocs(cmd)
+    inner = list(substitutions(text))
+    for prefix, body, quoted, rest in bodies:
+        remote = any(command_name(s) == 'ssh' for s in segments(prefix)[-1:] + segments(rest)[1:])
+        if heredoc_runs(prefix, rest, text) and not remote:
+            inner.append(body)
+        elif not quoted:
+            inner += substitutions(body, quotes=False)
+    for seg in segments(text):
+        toks = run_tokens(seg)
+        if not toks or re.search(r'(^|\s)taskset\s', seg):
+            continue
+        if os.path.basename(toks[0]) in SHELLS:
+            inner += [a for a in toks[1:] if not a.startswith('-')]
+        elif run := _whole_run(toks):
+            return run
+    return next(filter(None, (heavy_command(c, depth + 1) for c in inner)), '')
+
+
 def in_scratch_place(path):
     """Under the temp or the cache directory, where a repository or a marker is a fixture."""
     places = (os.environ.get('TMPDIR'), '/tmp', os.environ.get('XDG_CACHE_HOME') or os.path.join(HOME, '.cache'))
