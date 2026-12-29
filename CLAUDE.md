@@ -279,8 +279,11 @@ and the open notes: what an open queue item or plan cites stays until that item 
 - **A bug is weighed by how many users it reaches and what share of them; a security defect, by
   everyone an attacker can target.** A fix, a check, or a README line earns its cost by that rate; a
   rare case goes to the wiki or to "don't do that". Weigh users as the project does (a commercial
-  project's customers first). Don't count complaints: "nobody complained" usually means few users
-  are affected and they have a workaround. Fix a security defect however rare it is in honest use.
+  project's customers first). "Nobody complained" usually means few users are affected and they have
+  a workaround, so a fix that users pay for, in speed or in changed behavior, waits for reports from
+  people who hit the bug. A small fix that costs no user anything needs no report. A defect that by
+  its nature reaches most users, such as a wrong sign in a result, is fixed at once: its first
+  report is the front of a wave. Fix a security defect however rare it is in honest use.
 - **Repeated code is not automatically duplication: repetition is sometimes deliberate inlining for
   speed.** Copies are duplicates when they encode the same knowledge, so a change to one has to
   reach the other. An unrolled hot path, a per-branch copy that avoids a call, and copies that
