@@ -72,6 +72,7 @@ check ALLOW $'cat <<\\EOF\nrm -rf $W/x\nEOF'
 check ALLOW $'cat > a.sh <<\'A\'\nls\nA\ncat > n.md <<\'B\'\nrm -rf $W/x\nB\nbash a.sh'
 check DENY 'printf "%s\n" a | xargs rm -f $W/z'
 check DENY 'sudo rm -rf $TMPDIR/x'
+check DENY 'nice -n 5 rm -rf $TMPDIR/x'
 
 # a substitution inside a double-quoted string has quotes of its own, so it hides nothing after it
 check DENY 'echo "$(echo "a # b")"; rm -rf "$W"/x'

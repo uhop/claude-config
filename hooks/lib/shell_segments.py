@@ -43,7 +43,23 @@ RUNNER_VALUE_OPTS = {
 SSH_VALUE_OPTS = {'-i', '-p', '-o', '-l', '-J', '-F', '-L', '-R', '-D', '-b', '-c', '-E', '-m', '-O', '-S', '-w', '-W'}
 EXEC_FLAGS = {'-exec', '-execdir', '-ok', '-okdir'}
 _fresh = itertools.count()
-PREFIX = {'command', 'nice', 'time', 'exec', 'sudo', 'doas', 'builtin', 'nohup'}
+PREFIX = {'command', 'nice', 'time', 'exec', 'sudo', 'doas', 'builtin', 'nohup', 'env', 'timeout',
+          'taskset', 'ionice', 'stdbuf', 'setsid', 'chrt'}
+# The options of a wrapper that take the next word as their value, and the wrappers whose first word of
+# their own is no option: a duration, a mask or a list of processors, a priority.
+WRAPPER_VALUE_OPTS = {
+    'nice': {'-n', '--adjustment'},
+    'timeout': {'-k', '--kill-after', '-s', '--signal'},
+    'time': {'-f', '--format', '-o', '--output'},
+    'exec': {'-a'},
+    'sudo': {'-u', '--user', '-g', '--group', '-h', '--host', '-p', '--prompt', '-C', '--close-from', '-D', '--chdir',
+             '-R', '--chroot', '-T', '--command-timeout', '-U', '--other-user', '-r', '--role', '-t', '--type'},
+    'doas': {'-u', '-C'},
+    'env': {'-u', '--unset', '-C', '--chdir'},
+    'ionice': {'-c', '--class', '-n', '--classdata'},
+    'stdbuf': {'-i', '--input', '-o', '--output', '-e', '--error'},
+}
+WRAPPER_ARGUMENT = {'timeout', 'taskset', 'chrt'}
 SHELLS = {'bash', 'sh', 'zsh', 'dash', 'ksh', 'eval'}
 # How deep the gates follow code inside code: twice the deepest of 74,995 recorded commands (4, 8p).
 DEPTH = 8
@@ -398,7 +414,9 @@ def _past_wrappers(toks):
         if value.startswith('$(') and ')' not in value and value[2:]:
             # A substitution the split cut open: `FP=$(node x` runs `node`.
             toks = [value[2:]] + toks[1:]
-        elif ASSIGN.match(t) or t in PREFIX or t in KEYWORDS or t.endswith('()') or CASE_ARM.match(t):
+        elif t in PREFIX:
+            toks = _past_options(toks)
+        elif ASSIGN.match(t) or t in KEYWORDS or t.endswith('()') or CASE_ARM.match(t):
             toks = toks[1:]
         elif t == 'function' or toks[1:2] == ['()']:
             toks = toks[2:]
@@ -406,13 +424,18 @@ def _past_wrappers(toks):
             toks = toks[3:]
         else:
             break
-    if toks and toks[0] == 'timeout':
-        toks = toks[2:]
-    if toks and toks[0] == 'env':
-        toks = toks[1:]
-        while toks and (ASSIGN.match(toks[0]) or toks[0].startswith('-')):
-            toks = toks[1:]
     return toks
+
+
+def _past_options(toks):
+    """The words after a wrapper, its options, and what they take: `git push` of `nice -n 5 git push`.
+    `command -v` names a command and runs none."""
+    name, k = toks[0], 1
+    while k < len(toks) and toks[k].startswith('-'):
+        if name == 'command' and toks[k] in ('-v', '-V'):
+            return []
+        k += 2 if toks[k] in WRAPPER_VALUE_OPTS.get(name, ()) else 1
+    return toks[k + (name in WRAPPER_ARGUMENT):]
 
 
 def run_tokens(seg, redirects=False):

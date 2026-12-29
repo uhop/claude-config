@@ -39,6 +39,14 @@ check DENY  "git -c user.name=x commit -m x"
 check DENY  "command $V -m x"
 check DENY  "GIT_AUTHOR_DATE=2026-01-01 $V -m x"
 check DENY  "/usr/bin/$V -m x"
+# a wrapper's own options, and the values they take, stand before the command it runs
+for w in 'nice -n 5' 'nice -5' 'timeout 60' 'timeout -k 5 60' 'timeout --signal=KILL 60' 'timeout 60 nice -n 5' \
+         'time -p' 'command -p' 'exec -a x' 'sudo -n' 'sudo -u x' 'doas -u x' 'env -i A=1' 'env -u X' 'env -u X nice -n 5' \
+         'taskset -c 0-3' 'taskset 0x3' 'ionice -c 3' 'stdbuf -oL' 'stdbuf -o L' 'setsid -w' 'chrt -b 0'; do
+  check DENY  "$w $V -m x"
+done
+check ALLOW "command -v git commit"
+check ALLOW "nice -n 5 git status"
 check DENY  "echo \$($V -m x)"
 check DENY  "bash -c '$V -m x'"
 check DENY  "eval \"$V -m x\""
