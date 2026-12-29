@@ -32,7 +32,14 @@ Exit `2` means that a read failed, and the message names it. Report it, and don'
 - **Outside threads** and download counts are as old as the last GitHub collection, which the first
   lines date.
 
-## 3. Check the shortlist
+## 3. Look up the releases
+
+The script reads what an item says, never npm or GitHub. For each line under "Watching items that
+wait on a release", look up whether that release is out and holds what the item names, with
+`npm view <package> version` or a read-only `gh` call. A wait that ended makes the item a candidate,
+and the reply says so, since the item doesn't yet.
+
+## 4. Check the shortlist
 
 Pick about twice as many candidates as the reply needs. For each one, read the item's text, and the
 plan when the digest names one. This lists a project's items with their paths:
@@ -44,12 +51,12 @@ plan when the digest names one. This lists a project's items with their paths:
 Take a candidate off the list when its next step can't start today, or when it waits for somebody
 other than Eugene.
 
-## 4. Rank
+## 5. Rank
 
 Pivots and infrastructure come first (the global `CLAUDE.md` § Preferences). Then weigh who waits
 and for how long, a date that is near, how many people use the project, and what the work unblocks.
 
-## 5. Reply
+## 6. Reply
 
 Give as many projects as Eugene asked for, or five. For each one, give the item's title and what it
 does, why it comes now, and what it needs from Eugene, or that it can run without them. Then, a line

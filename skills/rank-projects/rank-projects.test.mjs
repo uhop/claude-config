@@ -14,6 +14,7 @@ import {
   datesIn,
   firedIn,
   postsIn,
+  releaseWaitIn,
   shiftDay,
   unansweredIn
 } from './rank-projects.mjs';
@@ -81,6 +82,28 @@ test('an ended wait is found, and one still to end is not', () => {
     'Hold-and-wait over a pool'
   ])
     assert.equal(firedIn(text), null, text);
+});
+
+test('a wait on a release or an outside issue is found, and no other wait', () => {
+  for (const text of [
+    'Waits for: a Koa v4 pre-release that ships its own types.',
+    '**Trigger:** a chezmoi release that closes the issue.',
+    'Waits for: a jest 30 and a c8 above 9 with no open advisory.',
+    'when a/b-c#2097 closes',
+    'Until\nhttps://github.com/a/b/issues/53 is fixed'
+  ])
+    assert.ok(releaseWaitIn(text), text);
+  for (const text of [
+    'once GitHub has Macs again, and run the suite before each release',
+    'Waits for a second stall. The release went out.',
+    'when the plan is past 2026-12-30',
+    'Released in 2.0, after a long wait'
+  ])
+    assert.equal(releaseWaitIn(text), null, text);
+  assert.equal(
+    releaseWaitIn('Before each release, test. Waits for: a Deno release. More.'),
+    'Waits for: a Deno release.'
+  );
 });
 
 test('the calendar gives the posts of the window that are not published', () => {
@@ -209,12 +232,14 @@ const items = [
   item('alpha', 'First'),
   item('alpha', 'Taken'),
   item('alpha', 'Watched', {section: 'watching'}),
-  item('busy', 'Held item'),
+  item('alpha', 'Pinned', {section: 'watching'}),
+  item('busy', 'Held item', {section: 'watching'}),
   item('bare', 'Only')
 ];
 const text = {
   Watched: `The trigger has fired: 2.0 is out. The check is due ${soon}.`,
-  'Held item': 'Nothing dated.'
+  'Held item': 'Waits for: a Koa release.',
+  Pinned: 'Waits for: a Deno release.'
 };
 const notes = items.map(({path: filePath, title}) => ({filePath, body: text[title] ?? 'Text.'}));
 const ROUTES = {
@@ -294,6 +319,9 @@ test('the digest holds what a ranking needs, over every page of the notes', () =
   has(`- ${soon}: alpha (watching), "Watched": The check is due ${soon}.`);
   has('- alpha (watching), "Watched": The trigger has fired: 2.0 is out.');
   assert.match(stdout, /^- alpha PR #7 by ann, .*"Fix it" https:\/\/github\.com\/a\/b\/pull\/7$/m);
+
+  has('- alpha, "Pinned": Waits for: a Deno release.');
+  assert.doesNotMatch(stdout, /Koa/);
 
   has('### alpha (this session)');
   has('alpha-pkg 1.5K downloads a week; backlog 3, 2 ready; watching 1');

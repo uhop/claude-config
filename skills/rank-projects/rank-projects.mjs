@@ -66,6 +66,18 @@ export const firedIn = text => {
   return null;
 };
 
+const RELEASE_WAIT =
+  /\b(?:wait(?:s|ing)?\s+(?:for|on)|triggers?|when|once|until)\b(?:(?!\.\s|\n\s*\n)[\s\S]){0,140}?(?:\b(?:pre-)?releases?\b|\b(?:above|past|newer than)\s+v?\d+(?![\d-])|\b[\w.-]+\/[\w.-]+#\d+|\/issues\/\d+)/gi;
+const EACH_RELEASE = /\b(?:each|every)\s+release$/i;
+
+/** The sentence that says an item waits on a release or on an outside issue, or null. */
+export const releaseWaitIn = text => {
+  for (const {0: wait, index} of text.matchAll(RELEASE_WAIT)) {
+    if (!EACH_RELEASE.test(wait)) return sentenceAt(text, index);
+  }
+  return null;
+};
+
 /** The unpublished posts of a calendar table from the day before `today` to the window's end. */
 export const postsIn = (table, today, days = WINDOW_DAYS) =>
   table.split(/\r?\n/).flatMap(line => {
@@ -178,6 +190,14 @@ export const digestOf = ({now, today, collected, projects, posts, unread}) => {
       )
   );
 
+  const releases = free.flatMap(p =>
+    p.items
+      .filter(({section}) => section === 'watching')
+      .map(({title, text}) => ({title, said: releaseWaitIn(`${title}.\n${text}`)}))
+      .filter(({said}) => said !== null)
+      .map(({title, said}) => `- ${p.project}, "${clip(title, 90)}": ${said}`)
+  );
+
   const threads = projects
     .flatMap(p => p.unanswered.map(t => ({...t, project: p.project})))
     .sort((a, b) => b.day.localeCompare(a.day));
@@ -212,6 +232,7 @@ export const digestOf = ({now, today, collected, projects, posts, unread}) => {
       dates.map(({day, line}) => `- ${day}${day > today ? '' : ' (come)'}: ${line}`)
     ),
     ...part('Items whose text says that their wait ended', fired),
+    ...part('Free projects’ Watching items that wait on a release', releases),
     ...part('Outside threads whose last word is not the maintainer’s', [
       ...recent.map(
         t =>
