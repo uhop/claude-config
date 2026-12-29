@@ -57,13 +57,17 @@ node install.mjs --apply   # symlink into ~/.claude/
 
 ## Gates
 
-Run these after the last edit, and read each command's exit status instead of filtering its output:
+Run this after the last edit, and read its exit status instead of filtering its output:
 
 ```bash
-npx prettier --check .
-node --test $(git ls-files --cached --others --exclude-standard '*.test.mjs')
-for t in hooks/test/*.test.sh; do bash "$t" || echo "FAILED: $t"; done
+./checks.mjs
 ```
+
+It runs Prettier, the script tests, and the hook tests side by side, the script tests again without
+git's global settings, and both kinds of tests again as CI runs them, in a clean environment. A
+change to how `.github/workflows/tests.yml` sets up its runner goes into `checks.mjs` too. Exit `3`
+means that another session holds this machine for a timed run: run the checks on another machine, or
+wait. Run one check alone with `node --test <file>` or `bash <file>`.
 
 The hook tests are plain Bash with no framework. Some read the scripts installed under `~/.claude/`
 or make commits, so a clean machine needs the installer's `--apply` and a git identity first;
