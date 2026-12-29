@@ -26,6 +26,8 @@ command mkdir dir      # runs original mkdir, not mkdir -pv
 > **AI agents:** Prefer `command cmd` — it is the POSIX-standard alias bypass and works in **every** tool-based command runner.
 >
 > The backslash form (`\cp`, `\cat`, …) works in **Claude Code's Bash tool** (verified — `\ls`, `\mkdir -pv`, `\cp -f` all complete cleanly) but **hangs forever in Windsurf** (the Cascade command runner fails to detect process completion). If you're not certain which tool you're running under, use `command cmd`. Note that `\cmd` only bypasses *aliases* — it does **not** bypass the harness-injected *functions* below; `command cmd` bypasses both.
+>
+> After a program that starts another one (`xargs`, `env`, `timeout`, `nohup`, `find -exec`), name the program alone, as in `xargs grep`. No alias or function reaches it there, and `command` is a shell builtin, so `xargs command grep` fails with `No such file or directory`, which a `2>/dev/null` hides.
 
 ## Claude Code tool-shell layer (harness-injected)
 

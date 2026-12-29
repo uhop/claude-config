@@ -82,6 +82,9 @@ leaves nothing to do, is such a stop too. Say that nothing is left to build only
 queue's items, since a plan misses a trigger that has fired, and name what each remaining item waits
 for.
 
+**When a plan splits its items between models, the stop that finishes this model's says so,** names
+the model the next item is for, and says that it is time to `/wrap`.
+
 **A stop that leaves several commits names each one's files.** Give each commit its files in one
 fenced block and its subject in the next, a blank line between them, in commit order, labeled by
 repository. A file that must not go in yet is named above the first block.
@@ -111,8 +114,9 @@ what you did next, never by how good the hits looked.
 
 Many basics (`ls`, `cat`, `grep`, `du`, `mkdir`) are aliased on this machine — bypass with
 `command cmd`. `hooks/agent-aliases.sh` drops the `cp`, `mv`, `ln`, and `rm` aliases from the Bash
-tool's shell; his terminal keeps them, and they ask before overwriting. Full table: skill
-`shell-env`.
+tool's shell; his terminal keeps them, and they ask before overwriting. After `xargs`, `env`,
+`timeout`, `nohup`, or `find -exec`, name the program alone (`xargs grep`): no alias reaches it
+there, and they can't start `command`, a builtin. Full table: skill `shell-env`.
 
 **PyYAML is installed** on the system python (`/usr/bin/python3`), not on brew's `python3` that
 shadows it on `$PATH`. A brew-python `ModuleNotFoundError: No module named 'yaml'` does not mean
@@ -979,18 +983,19 @@ whether those reasons still hold; mark each historical claim checked or recalled
   first. A turn that ends waiting on a run of more than half an hour says whether a wrap and a
   restart fit now, and what they would lose; a run dies with its session. An investigation he waits
   on counts: every few minutes, say what you ruled out and what you read next. A dispatch of agents
-  states its tokens too, from the last run of its kind, and its report says what it used. An agent
-  reads its tools and instructions again on every call, from about 6,000 tokens for a short tool
-  list to over 60,000 for every server tool, so a job of one to three items stays in the session. A
-  timed run claims the lease `host:<name>` in Program Clerk, for its timed part alone, with
-  `ttlSeconds` near its estimate and an `attestation` that starts with `timed:`, starts once the
-  host's load is low, and releases the lease, by its `holder` and `claimToken`, at its end. A run
-  that loads the machine (every core, or most of its memory) reads that lease first, in the script
-  that starts it, which stops while another session holds it for a timed run; a hold without the
-  mark stops nobody. `hooks/pc-lease-gate.sh` refuses the whole test suites and the builds it can
-  read; a heavy script with a name of its own is yours to check. Neither sends a peer a notice,
-  since each one wakes an idle session and buries its last report. Prefer a reproduction that needs
-  no load. Full: [[topics/cpu-load-on-a-shared-fleet-machine]].
+  states its tokens too, from the last run of its kind as its transcripts count it, and its report
+  says what it used. With no such run, multiply the model calls you expect by the context each one
+  reads again. An agent reads its tools and instructions again on every call, from about 6,000
+  tokens for a short tool list to over 60,000 for every server tool, so a job of one to three items
+  stays in the session. A timed run claims the lease `host:<name>` in Program Clerk, for its timed
+  part alone, with `ttlSeconds` near its estimate and an `attestation` that starts with `timed:`,
+  starts once the host's load is low, and releases the lease, by its `holder` and `claimToken`, at
+  its end. A run that loads the machine (every core, or most of its memory) reads that lease first,
+  in the script that starts it, which stops while another session holds it for a timed run; a hold
+  without the mark stops nobody. `hooks/pc-lease-gate.sh` refuses the whole test suites and the
+  builds it can read; a heavy script with a name of its own is yours to check. Neither sends a peer
+  a notice, since each one wakes an idle session and buries its last report. Prefer a reproduction
+  that needs no load. Full: [[topics/cpu-load-on-a-shared-fleet-machine]].
 - **Classifier outage ≠ command failure.** "Nothing ran: auto mode couldn't check it", "gave no
   verdict", and "temporarily unavailable, so auto mode cannot determine the safety of …" mean the
   safety classifier didn't answer. After ~2 spaced retries, switch to work that doesn't need it
@@ -1005,13 +1010,15 @@ whether those reasons still hold; mark each historical claim checked or recalled
   value.** A console step names the product and its URL, or the menu path from a named start page; a
   command comes in its own fenced block; a sign-in names the identity when several are in play; a
   value to send back says which field shows it. Restate the step in full each time you ask for it,
-  and look up what you don't know first. A handed command carries no placeholder the session can
-  fill (`hooks/handed-command-check.sh` sends back a `<word>` or a scratch path): look the value up,
-  or, when only he can know it, have the block read it, for a terminal of his own, since a `!`
-  command gets no keyboard input, or say on its first line where it comes from. A command written
-  into a document for him (a cheatsheet, `OPERATIONS.md`) names beside each placeholder what the
-  value is and where he finds it. A tool the work needs and the machine lacks is such a step: ask
-  him to install it, naming the packages, before working around its absence.
+  and look up what you don't know first. In a list of what waits for him, a pointer such as "the six
+  rulings" is no step: read each one, then write it out with how he answers it. Name the project
+  that asks and why. A handed command carries no placeholder the session can fill
+  (`hooks/handed-command-check.sh` sends back a `<word>` or a scratch path): look the value up, or,
+  when only he can know it, have the block read it, for a terminal of his own, since a `!` command
+  gets no keyboard input, or say on its first line where it comes from. A command written into a
+  document for him (a cheatsheet, `OPERATIONS.md`) names beside each placeholder what the value is
+  and where he finds it. A tool the work needs and the machine lacks is such a step: ask him to
+  install it, naming the packages, before working around its absence.
 - **A deploy is such a step.** The stop whose commits need one names each host or stage in order,
   with its command in a block that runs from any folder; a stop whose commits need none says so. A
   `!` command that could stop at a prompt carries the flag that answers it, checked before it is
