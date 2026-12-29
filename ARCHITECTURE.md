@@ -65,7 +65,8 @@ a compact digest. The larger families:
   skill's `SKILL.md` holds the rules a session needs most and a table, and `references/` holds the
   rest, read on demand.
 - **Fleet checks:** `fleet-fix`, `fleet-status`, `release-check`, `release-prep`, and
-  `ai-docs-update` read and audit the other repositories.
+  `ai-docs-update` read and audit the other repositories. `rank-projects` reads every project's
+  queue, dates, and last log in Program Clerk, for a ranking of what to work on next.
 - **Retrospectives:** `reflect`, `clarify`, `process-review`, and `transcript-profile` read session
   transcripts and git history. `process-review` and `transcript-profile` are also installed one
   folder at a time (`README.md` § Two skills on their own), so each holds all it runs, and
