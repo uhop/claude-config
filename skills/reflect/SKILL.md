@@ -57,37 +57,9 @@ Read all three to dedupe; write only to Program Clerk + claude-config.
 
    `state_watermark_iso` is what step 9 records as the last run — **not** the scan time. It equals `end_iso` on a clean run, but clamps back to the earliest row of any live session the scanner skipped. Pass it through verbatim; see step 9.
 
-   The script writes JSON to stdout AND to the `--out` path. `Read` that path — captured from the `scan written: …` line above (CLAUDE.md § "Scratch files": reuse the literal `mktemp -d` dir across calls, don't re-`mktemp`) — to consume. Output shape:
+   The script writes JSON to stdout AND to the `--out` path. `Read` that path — captured from the `scan written: …` line above (CLAUDE.md § "Scratch files": reuse the literal `mktemp -d` dir across calls, don't re-`mktemp`) — to consume.
 
-   ```json
-   {
-     "scan_window": {"since": "...", "start_iso": "...", "end_iso": "...", "earliest_row_iso": "..."},
-     "totals": {"corrections": N, "confirmations": N, "stuck_loops": N, "repeated_failures": N, "surprises": N, "multi_release": N, "release_alerts": N, "side_notes": N, "gate_gaps": N, "hook_firings": N},
-     "sessions_scanned": N,
-     "automated": {"count": N, "included": false, "sessions": [{project, session_id, entrypoint, rows, first_turn}]},
-     "transcripts_seen": N,
-     "prior_report": "[[projects/agent-workflow/reports/<name>]] — this host's previous report, null on a first run",
-     "live_sessions": [{project, session_id, path, mtime_iso, age_seconds, first_row_iso}],
-     "state_watermark_iso": "...",
-     "session_git": [{project, session_id, start_iso, end_iso, first_turn, repo, commits, correction_driven_commits, shas, releases: [{package, version, ts_iso, sha, tag}], npm: {<package>: "ok" | "unpublished" | "not checked"}}],
-     "user_turns": [{project, session_id, ts, ts_iso, first_line, chars, pasted?, answer?, picked?, side_note?, addendum?, queued?, adjacent?, correction?, withheld?, after_api_error?}],
-     "gate_gap_scan": {"commands": N, "error": null},
-     "signals": {
-       "corrections":       [{kind, project, session_id, ts, ts_iso, matched_text, excerpt, unlanded?, scope_extension?}, ...],
-       "confirmations":     [{...}],
-       "stuck_loops":       [{kind, project, session_id, ts, ts_iso, tool, repetitions, excerpt}],
-       "repeated_failures": [{kind, occurrences, sessions, tool, project, session_id, ts, ts_iso, error_text, excerpt}],
-       "surprises":         [{...}],
-       "multi_release":     [{kind, project, session_id, sessions, repo, package, count, span_min, releases: [{version, session_id, sha, subject, npm_iso, tag, driver}], note}],
-       "release_alerts":    [{kind, project, session_id, repo, package, version, ts, ts_iso, tag_expected?, unrecorded?}],
-       "side_notes":        [{kind, project, session_id, ts, ts_iso, title, heads_up, note, addendum?, queued?}],
-       "gate_gaps":         [{kind, item, title, shape, project, session_id, ts, ts_iso, matched, command}],
-       "hook_firings":      [{kind, project, session_id, ts, ts_iso, hook, first_line}]
-     }
-   }
-   ```
-
-   **Read `references/scan-fields.md` before using the scan:** what each signal means and how the report treats it, from the git correlation and `release_alerts` through `user_turns`, `side_notes`, reader agents, Jev, and `repeated_failures`. What it must not lose: read `matched_text`, not `excerpt`, to see what fired; read every turn in `user_turns`, the `queued: true` ones first; give each side note a row in the report; list each of `release_alerts` as an alert, not a proposal; and count a repeated failure's sessions across the host before sizing it.
+   **Read `references/scan-fields.md` before using the scan:** its JSON shape, what each signal means, and how the report treats it, from the git correlation and `release_alerts` through `user_turns`, `side_notes`, reader agents, Jev, and `repeated_failures`. What it must not lose: read `matched_text`, not `excerpt`, to see what fired; read every turn in `user_turns`, the `queued: true` ones first; give each side note a row in the report; list each of `release_alerts` as an alert, not a proposal; and count a repeated failure's sessions across the host before sizing it.
 
 3. **Dedupe against existing memory.** For each candidate signal, check whether the rule is already captured. Read in parallel:
    - `~/Open/claude-config/CLAUDE.md` (global rules)

@@ -3,6 +3,38 @@
 What `/reflect` step 2 reads before it uses `scan.json`: what each signal means and how the report
 treats it. Step numbers are `SKILL.md`'s.
 
+**The shape of `scan.json`.** A `?` after a name marks a field that a row carries only when it
+applies.
+
+```json
+{
+  "scan_window": {"since": "...", "start_iso": "...", "end_iso": "...", "earliest_row_iso": "..."},
+  "filters": {"project": null, "include_sidechain": false, "include_automated": false},
+  "totals": {"corrections": N, "confirmations": N, "stuck_loops": N, "repeated_failures": N, "surprises": N, "multi_release": N, "release_alerts": N, "side_notes": N, "gate_gaps": N, "hook_firings": N},
+  "sessions_scanned": N,
+  "automated": {"count": N, "included": false, "sessions": [{project, session_id, entrypoint, rows, first_turn}]},
+  "transcripts_seen": N,
+  "prior_report": "[[projects/agent-workflow/reports/<name>]] — this host's previous report, null on a first run",
+  "live_sessions": [{project, session_id, path, mtime_iso, age_seconds, first_row_iso}],
+  "state_watermark_iso": "...",
+  "session_git": [{project, session_id, start_iso, end_iso, first_turn, repo, commits, correction_driven_commits, shas, releases: [{package, version, ts_iso, sha, tag}], npm: {<package>: "ok" | "unpublished" | "not checked"}}],
+  "user_turns": [{project, session_id, ts, ts_iso, first_line, chars, pasted?, answer?, picked?, side_note?, addendum?, queued?, adjacent?, correction?, withheld?, after_api_error?}],
+  "gate_gap_scan": {"commands": N, "error": null},
+  "signals": {
+    "corrections":       [{kind, project, session_id, ts, ts_iso, matched_text, excerpt, queued?, unlanded?, scope_extension?}],
+    "confirmations":     [{kind, project, session_id, ts, ts_iso, matched_text, excerpt, queued?}],
+    "stuck_loops":       [{kind, project, session_id, ts, ts_iso, tool, repetitions, excerpt}],
+    "repeated_failures": [{kind, occurrences, sessions, tool, project, session_id, ts, ts_iso, error_text, excerpt}],
+    "surprises":         [{kind, project, session_id, ts, ts_iso, matched_text, excerpt, queued?}],
+    "multi_release":     [{kind, project, session_id, ts, ts_iso, sessions, repo, package, count, span_min, releases: [{version, session_id, sha, subject, npm_iso, tag, driver}], note}],
+    "release_alerts":    [{kind, project, session_id, repo, package, version, ts, ts_iso, tag_expected?, unrecorded?}],
+    "side_notes":        [{kind, project, session_id, ts, ts_iso, title, heads_up, note, addendum?, queued?}],
+    "gate_gaps":         [{kind, item, title, shape, project, session_id, ts, ts_iso, matched, command}],
+    "hook_firings":      [{kind, project, session_id, ts, ts_iso, hook, first_line}]
+  }
+}
+```
+
 **Pass 4 — git correlation (`session_git`, `multi_release`).** Transcripts say what was asked; git
 says what landed. The scanner joins them per session via the shared correlator
 `skills/process-review/git-correlate.mjs`: the project dir maps to a repo path, the session's row

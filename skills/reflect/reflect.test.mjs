@@ -7,8 +7,8 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -31,8 +31,51 @@ import {
   promptOf,
   USER_TURN_LINE_MAX
 } from './reflect-lib.mjs';
+import {projectDirForRepo} from '../process-review/git-correlate.mjs';
 
 const fires = (text, family) => classifyUserTurn(text)[family];
+
+const [, shape] = readFileSync(new URL('references/scan-fields.md', import.meta.url), 'utf8').match(
+  /```json\n([\s\S]*?)\n```/
+);
+const documented = new Map(
+  [...shape.matchAll(/^ +"(\w+)": +(.*?),?$/gm)].map(([, name, entry]) => [name, entry])
+);
+
+const fieldsOf = entry => {
+  let flat = entry.replace(/^\[?\{/, '').replace(/\}\]?$/, '');
+  for (let next; (next = flat.replace(/\{[^{}]*\}|\[[^[\]]*\]/g, '')) !== flat;) flat = next;
+  return flat.split(',').map(field => {
+    const [, name, optional] = field.match(/(\w+)(\?)?/);
+    return {name, optional: optional === '?'};
+  });
+};
+
+// Every scan a test reads is held to the shape the skill's reader is given.
+const readScan = r => {
+  const scan = JSON.parse(r.stdout);
+  const entries = Object.entries({...scan, ...scan.signals});
+  assert.deepEqual([...documented.keys()].sort(), entries.map(([name]) => name).sort());
+  for (const [name, value] of entries.filter(([name]) => name !== 'signals')) {
+    const rows = [value].flat().filter(row => Object(row) === row);
+    for (const row of rows) {
+      const fields = fieldsOf(documented.get(name));
+      const names = fields.map(f => f.name);
+      const required = fields.filter(f => !f.optional).map(f => f.name);
+      assert.deepEqual(
+        Object.keys(row).filter(key => !names.includes(key)),
+        [],
+        `${name}: fields scan-fields.md leaves out`
+      );
+      assert.deepEqual(
+        required.filter(key => !Object.hasOwn(row, key)),
+        [],
+        `${name}: fields the scan lacks`
+      );
+    }
+  }
+  return scan;
+};
 
 test('why-cue: every negated auxiliary spelling fires observational', () => {
   const turns = [
@@ -356,7 +399,7 @@ test('three commands hung at one kind of prompt are a repeated failure, though n
     encoding: 'utf8',
     env: {...process.env, HOME: home}
   });
-  const {totals, signals} = JSON.parse(r.stdout);
+  const {totals, signals} = readScan(r);
   assert.equal(totals.repeated_failures, 1);
   const [failure] = signals.repeated_failures;
   assert.equal(failure.occurrences, 3);
@@ -636,7 +679,7 @@ const scanOf = (t, ageDays, since, olderDays = null) => {
     encoding: 'utf8',
     env: {...process.env, HOME: home}
   });
-  return {scan: JSON.parse(r.stdout), stderr: r.stderr, at: at.toISOString()};
+  return {scan: readScan(r), stderr: r.stderr, at: at.toISOString()};
 };
 
 test('a window wider than the transcripts on disk says so', t => {
@@ -654,6 +697,92 @@ test('a window the rows fill stays quiet', t => {
   const {scan, stderr, at} = scanOf(t, 6.5, '7d');
   assert.equal(scan.scan_window.earliest_row_iso, at);
   assert.doesNotMatch(stderr, /earliest row/);
+});
+
+test('a scan emits each kind of row in the shape its reader is given', t => {
+  const home = mkdtempSync(path.join(tmpdir(), 'reflect-shape-'));
+  t.after(() => rmSync(home, {recursive: true, force: true}));
+  const repo = path.join(home, 'repo');
+  const dir = path.join(home, '.claude/projects', projectDirForRepo(repo));
+  mkdirSync(repo);
+  mkdirSync(dir, {recursive: true});
+  const base = Date.now() - 3600e3;
+  const at = i => new Date(base + i * 1000).toISOString();
+  const git = (i, ...args) =>
+    execFileSync('git', ['-C', repo, ...args], {
+      env: {
+        ...process.env,
+        GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_AUTHOR_NAME: 'x',
+        GIT_AUTHOR_EMAIL: 'x@example.com',
+        GIT_AUTHOR_DATE: at(i),
+        GIT_COMMITTER_NAME: 'x',
+        GIT_COMMITTER_EMAIL: 'x@example.com',
+        GIT_COMMITTER_DATE: at(i)
+      }
+    });
+  git(0, 'init', '-q');
+  ['0.1.0', '0.2.0', '0.3.0'].forEach((version, i) => {
+    writeFileSync(
+      path.join(repo, 'package.json'),
+      `${JSON.stringify({name: 'fixture', private: true, version}, null, 2)}\n`
+    );
+    git(i + 1, 'add', 'package.json');
+    git(i + 1, 'commit', '-q', '-m', `New version: ${version}.`);
+  });
+  let clock = 0;
+  const row = fields => ({
+    timestamp: at(clock++),
+    sessionId: 's',
+    cwd: repo,
+    entrypoint: 'cli',
+    ...fields
+  });
+  const said = (role, content) => row({type: role, message: {role, content}});
+  const queued = prompt =>
+    row({type: 'attachment', attachment: {type: 'queued_command', commandMode: 'prompt', prompt}});
+  const failed = id => [
+    said('assistant', [{type: 'tool_use', id, name: 'Bash', input: {command: 'make'}}]),
+    said('user', [
+      {type: 'tool_result', tool_use_id: id, is_error: true, content: 'make: *** No rule. Stop.'}
+    ])
+  ];
+  const rows = [
+    said('user', 'Start the audit.'),
+    ...['a', 'b', 'c'].flatMap(failed),
+    said('assistant', [{type: 'text', text: 'API Error: 529 Overloaded.'}]),
+    said('user', 'Fix the trailer too.'),
+    queued('You still use the old name.'),
+    queued('yes, exactly'),
+    queued('TIL node --check executes nothing'),
+    queued(
+      'Here is a note offered by a side agent:\n\n> Heads up · Two runs differ.\n\nLook at it.'
+    )
+  ];
+  const text = rows.map(r => `${JSON.stringify(r)}\n`).join('');
+  writeFileSync(path.join(dir, 's.jsonl'), text);
+  utimesSync(path.join(dir, 's.jsonl'), new Date(base), new Date(base));
+  // written just now, so the scan lists it as live
+  writeFileSync(path.join(dir, 'live.jsonl'), text);
+  const script = new URL('reflect.mjs', import.meta.url).pathname;
+  const r = spawnSync('node', [script, '--since=1d'], {
+    encoding: 'utf8',
+    env: {...process.env, HOME: home}
+  });
+  const {totals, live_sessions} = readScan(r);
+  assert.equal(live_sessions.length, 1);
+  assert.deepEqual(totals, {
+    corrections: 2,
+    confirmations: 1,
+    stuck_loops: 1,
+    repeated_failures: 1,
+    surprises: 1,
+    multi_release: 1,
+    release_alerts: 2,
+    side_notes: 1,
+    gate_gaps: 0,
+    hook_firings: 0
+  });
 });
 
 test('a marker reads a turn that answers a reply, whatever row sits between them', t => {
@@ -689,7 +818,7 @@ test('a marker reads a turn that answers a reply, whatever row sits between them
     env: {...process.env, HOME: home}
   });
   const marks = Object.fromEntries(
-    JSON.parse(r.stdout).user_turns.map(u => [u.first_line, u.withheld === true])
+    readScan(r).user_turns.map(u => [u.first_line, u.withheld === true])
   );
   assert.deepEqual(marks, {'what is 1a?': false, 'what is 4f?': true, 'what is 5g?': true});
 });
@@ -805,7 +934,7 @@ test('an AskUserQuestion answer in his words is his turn, a pick is listed uncla
     encoding: 'utf8',
     env: {...process.env, HOME: home}
   });
-  const scan = JSON.parse(r.stdout);
+  const scan = readScan(r);
   // A gate's firings are counted apart, so a week of them can be judged.
   assert.deepEqual(
     scan.signals.hook_firings.map(h => [h.hook, h.first_line]),
@@ -970,7 +1099,7 @@ test('a scan lists a bare paste by its text, marked, and takes no correction fro
     encoding: 'utf8',
     env: {...process.env, HOME: home}
   });
-  const scan = JSON.parse(r.stdout);
+  const scan = readScan(r);
   assert.deepEqual(
     scan.user_turns.map(u => [u.first_line, u.pasted === true, u.correction === true]),
     [
@@ -1011,7 +1140,7 @@ test('a scan reports a waiting gate spelling a session wrote, and how many comma
     encoding: 'utf8',
     env: {...process.env, HOME: home}
   });
-  const scan = JSON.parse(r.stdout);
+  const scan = readScan(r);
   assert.deepEqual(scan.gate_gap_scan, {commands: 2, error: null});
   assert.equal(scan.totals.gate_gaps, 1);
   const [gap] = scan.signals.gate_gaps;
@@ -1067,7 +1196,7 @@ test('the gate-gap watcher reads the sub-agent and headless sessions the rest of
     encoding: 'utf8',
     env: {...process.env, HOME: home}
   });
-  const scan = JSON.parse(r.stdout);
+  const scan = readScan(r);
   assert.equal(scan.sessions_scanned, 1);
   assert.equal(scan.automated.count, 1);
   assert.equal(scan.transcripts_seen, 2);
