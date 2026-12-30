@@ -508,11 +508,12 @@ today's before wording its recency at resume.
 - **No micro-packages for small utilities.** A helper too small for its own project goes into an
   existing library of his (`waitFor` → time-queues, `withTempDir` → dollar-shell).
 - **Dependency updates: all of them, majors included, to the latest version at least three days
-  old.** Our own packages and a security fix don't wait. A "bump dep X" or "update the lockfile"
-  task runs `~/.claude/skills/release-prep/refresh-deps.mjs`, which raises every `dependencies` and
-  `devDependencies` range across majors and reinstalls from nothing, never a plain `npm install`.
-  Then run the test, lint, and type-check matrix; report breakage from a major bump instead of
-  avoiding it. Full: [[topics/dep-version-freshness]].
+  old.** Our own packages and a security fix don't wait. Always update a dependency on one of our
+  own fleet projects, unless there is an explicit reason to use a previous version. A "bump dep X"
+  or "update the lockfile" task runs `~/.claude/skills/release-prep/refresh-deps.mjs`, which raises
+  every `dependencies` and `devDependencies` range across majors and reinstalls from nothing, never
+  a plain `npm install`. Then run the test, lint, and type-check matrix; report breakage from a
+  major bump instead of avoiding it. Full: [[topics/dep-version-freshness]].
 - **Experiments, tests, and benchmarks belong to phases:** experiments while finding a shape, tests
   once it exists, benchmarks when the shape is right and the speed is not. Match the proposal to the
   phase.
