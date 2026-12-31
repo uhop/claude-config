@@ -249,6 +249,7 @@ for c in 'npm run lint' 'npm run ts-check' 'npm install' 'npm view test' 'npm ru
          'grep -rn "npm test" .' 'node-gyp configure' 'docker ps' 'git commit-tree make' $'cat > n.md <<\'EOF\'\nnpm test\nEOF'; do
   heavy 0 "$c"
 done
+fresh
 bashrun 'npm run -s test:deno -- --flags FO' /tmp "$S1"
 [[ $rc -eq 2 && "$err" == *"\`npm run test:deno\`"* && "$err" == *"$HOST"* && "$err" == *"$OTHER"* && "$err" == *"a growth check"* && "$err" == *taskset* ]] && ok ||
   bad "the refusal names the command, the host, the holder, its note, and a way on (rc=$rc err=$err)"
