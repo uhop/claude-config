@@ -86,8 +86,17 @@ echo '{"op": "equivalent", "a": ["and", "p", "q"], "b": ["and", "q", "p"]}' |
 Via MCP the same query is `apodictum_query` with
 `{"request": {"op": "equivalent", "a": …, "b": …}}`, and `apodictum_ops` lists
 every op with its parameters. Registering the server (once per machine, if it
-is missing) is Eugene's call:
-`claude mcp add --scope user apodictum -- node ~/Open/apodict/bin/mcp.js`.
+is missing) is Eugene's call. This command registers service mode, with the
+address and the key that `~/.env` sets:
+
+```bash
+claude mcp add --scope user apodictum \
+  -e APODICTUM_URL="${APODICTUM_API_URL:?}" -e APODICTUM_API_KEY="${APODICTUM_API_TOKEN:?}" \
+  -- node ~/Open/apodict/bin/mcp.js
+```
+
+Without `APODICTUM_URL` it would register process mode, which answers from the
+checkout's own code.
 
 - A request is `{"op": "<name>", ...parameters}`; op names mirror the library
   exports (`equivalent`, `implies`, `tautology`, `counterexample`,
