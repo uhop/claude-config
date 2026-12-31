@@ -134,19 +134,13 @@ const file = () => {
   }
   const send = pluginScript('handoff.mjs');
   run(pcPut, [note, '--fm', at('fm.json'), '--body', at('note.md')]);
-  const sent = run(
-    send,
-    [
-      'send',
-      join(homedir(), 'Open/apodict'),
-      ...['--kind', 'run-check', '--body-file', at('handoff.md'), '--json'],
-      ...['--file', hand.length ? at('handoff.batch.json') : batch]
-    ],
-    [0, 1]
-  );
-  if (sent.status && !sent.stderr.includes('handoffResolved')) fail(1, sent.stderr.trim());
-  // the plugin through 0.10.0 fails on questions that apodict has taken
-  const {id, status, next} = sent.status ? {status: 'done'} : JSON.parse(sent.stdout);
+  const sent = run(send, [
+    'send',
+    join(homedir(), 'Open/apodict'),
+    ...['--kind', 'run-check', '--body-file', at('handoff.md'), '--json'],
+    ...['--file', hand.length ? at('handoff.batch.json') : batch]
+  ]);
+  const {id, status, next} = JSON.parse(sent.stdout);
   if (status === 'done') return `filed: ${note}\napodict has recorded these questions already`;
   if (next) return `filed: ${note}\nrun-check ${id} is ${status}: ${next}`;
   return `filed: ${note}\nrun-check ${id}${clean ? '' : ', to ring apodict with'}`;

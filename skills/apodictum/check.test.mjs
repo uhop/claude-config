@@ -309,23 +309,14 @@ test(
   }
 );
 
-test(
-  'questions apodict has recorded are said to be, and another refusal is an error',
-  {skip},
-  async () => {
-    const dir = checkout({'a.js': CLEAN});
-    const again = await run(dir, FILED, {
-      ...READ,
-      own: {REFUSED: 'HTTP 409 handoffResolved: h-1 is done'}
-    });
-    assert.equal(again.code, 0, again.stderr);
-    assert.equal(again.notes.length, 1);
-    assert.match(again.stdout, /recorded these questions already/);
-    const refused = await run(dir, FILED, {...READ, own: {REFUSED: 'HTTP 413 artifactTooLarge'}});
-    assert.equal(refused.code, 1);
-    assert.match(refused.stderr, /artifactTooLarge/);
-  }
-);
+test('a handoff the server refuses is an error', {skip}, async () => {
+  const {code, stderr} = await run(checkout({'a.js': CLEAN}), FILED, {
+    ...READ,
+    own: {REFUSED: 'HTTP 413 artifactTooLarge'}
+  });
+  assert.equal(code, 1);
+  assert.match(stderr, /artifactTooLarge/);
+});
 
 test("questions filed again get their handoff's own status, and no ring", {skip}, async () => {
   const dir = checkout({'a.js': FINDING});
