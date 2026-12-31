@@ -131,9 +131,6 @@ against what you planned**: print a per-item success line and a total.
 `sed -n "$(grep -n … | cut -d: -f1),+Np"`.** When a range needs sed, capture and test first:
 `L=$(grep -n … | cut -d: -f1); [ -n "$L" ] && sed -n "${L},$((L+N))p" file`.
 
-**A pattern or a text that holds a backtick goes in single quotes, or in a file.** Inside double
-quotes, bash runs what follows it as a command.
-
 **`set -e` is not a gate in the Bash tool; a step whose failure must stop the next one is chained
 with `&&` or `|| exit 1`.** Before any outward-facing step, gate on the previous step explicitly and
 print the count it will act on next to the count planned. Use `command ls` where `-t` matters.
@@ -145,10 +142,6 @@ beside it.
 **`$!` after a backgrounded shell function is a subshell's PID, and `env`, `grep`, `find`, and `du`
 are functions here.** Start a process you will signal with `command env … &`, and read
 `/proc/$P/cmdline` before signaling it.
-
-**A REPL script holds no `\u` escape with four digits, in a string, a regex, or text it writes:**
-auto mode refuses the whole script unread. Write `\x1b` or `\u{1b}`, or the character itself when it
-is visible.
 
 ## Scratch files
 
@@ -1006,12 +999,11 @@ whether those reasons still hold; mark each historical claim checked or recalled
   stays in the session. A timed run claims the lease `host:<name>` in Program Clerk, for its timed
   part alone, with `ttlSeconds` near its estimate and an `attestation` that starts with `timed:`,
   starts once the host's load is low, and releases the lease, by its `holder` and `claimToken`, at
-  its end. A run that loads the machine (every core, or most of its memory) reads that lease first,
-  in the script that starts it, which stops while another session holds it for a timed run; a hold
-  without the mark stops nobody. `hooks/pc-lease-gate.sh` refuses the whole test suites and the
-  builds it can read; a heavy script with a name of its own is yours to check. Neither sends a peer
-  a notice, since each one wakes an idle session and buries its last report. Prefer a reproduction
-  that needs no load. Full: [[topics/cpu-load-on-a-shared-fleet-machine]].
+  its end. While another session's `timed:` hold stands, `hooks/pc-lease-gate.sh` refuses a whole
+  test suite or a build; a heavy script with a name of its own (every core, or most of the memory)
+  reads the lease itself and stops. Neither sends a peer a notice, since each one wakes an idle
+  session and buries its last report. Prefer a reproduction that needs no load. Full:
+  [[topics/cpu-load-on-a-shared-fleet-machine]].
 - **Classifier outage ≠ command failure.** "Nothing ran: auto mode couldn't check it", "gave no
   verdict", and "temporarily unavailable, so auto mode cannot determine the safety of …" mean the
   safety classifier didn't answer. After ~2 spaced retries, switch to work that doesn't need it
