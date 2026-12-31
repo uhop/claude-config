@@ -207,6 +207,11 @@ and the open notes: what an open queue item or plan cites stays until that item 
   throws, keep only the classes a caller distinguishes.
 - **An error response is a unified JSON envelope, never a blob; a client's decode option shapes
   successes only.**
+- **A web service's error message is its own:** it says what the reader can do, and never passes on
+  an underlying error's text, which goes to the log under an incident ID.
+- **His paper is the reference for web API and URL design:** read the matching sections of
+  `~/Open/articles/design/web-apps-client-server-api-design.md` first, build to them, and say where
+  the paper is silent or a ruling contradicts it.
 - **Every API we build names its JSON fields and codes in camelCase**, a format of our own included
   (a collector's stored records, a payload). Names a standard fixes (OAuth's, RFC 9728's) and the
   keys inside data a caller writes keep their spelling. A sweep for leftovers greps every `_` in
@@ -220,6 +225,10 @@ and the open notes: what an open queue item or plan cites stays until that item 
   such a passage looks wrong, look for the intent in his words and the project's decisions, ask him
   when they don't say, and fix the code and the docs together. Full:
   [[topics/ai-written-tests-can-encode-bugs]].
+- **Developers decide how they use what we publish.** Before you fix a surprising behavior of a
+  published API, look for a correct use that depends on it; when there is one, keep the behavior and
+  document the better way. A `typeof` check also refuses an object that stands for a number or a
+  string (`valueOf`, `toString`, `Symbol.toPrimitive`): in many cases, leave the check out.
 - **A timeout caps a runaway; a state machine drives the logic.** Sequence work by the events it
   waits for. A timeout, anchored at an event, stops a process that never reaches its next event and
   never stands in for one. A step that reaches the network or another process expects stalls: cap it
@@ -323,6 +332,8 @@ and the open notes: what an open queue item or plan cites stays until that item 
 - **A token saving is measured over whole tasks.** Compare the answers, the turns, and all the
   tokens of real tasks before and after, counting re-asks, retries, and repeated reads, long
   sessions included; check real sessions again after it ships.
+- **A test of chunked input splits it at every character,** and expects the same result from each
+  split; a few chosen split points are no test of it.
 - **A test asserts behavior; a resource reading is a test only where it was shown consistent.**
   Assert peak memory or a timing only on platforms where it was measured to agree; elsewhere it is a
   measurement.
@@ -467,6 +478,9 @@ when it changes what the agent does: an environment fact the instruction depends
 when, the incident, the evidence, and persuasion go to Program Clerk: the section's origins note, or
 the project's feedback or decisions.
 
+**No legal disclaimers,** such as "not legal advice" or "consult an attorney": give the rule, its
+source, and its strength, and mark what is your reading.
+
 **A polite decline gives his circumstances and encourages the other person.** When he asks for a
 polite answer declining an offer, his blunt reasons are the brief: state them as his present
 circumstances, judge nothing of the other person's work, and close with goodwill.
@@ -578,8 +592,9 @@ never the surface.
 **"In this project" names the cwd project, and a best practice stated there is fleet-wide.** The
 referent is the repository the session runs in, never a project the sentence mentions in passing. A
 coding or process practice he states in one session is a fleet rule unless he scopes it; only a fact
-about that repository stays in its own notes. A fleet rule gets a line in this file, with any long
-form in a topic, or proposed for [[projects/agent-workflow/feedback]] with `propose_rule`.
+about that repository stays in its own notes. A fleet rule gets a line in this file, or in his own
+rules or the team's through `propose_rule`: every session loads those three. A topic or
+[[projects/agent-workflow/feedback]] holds only its long form.
 
 **An anecdote in design talk is context, not an instruction.** A past-tense story about a system he
 worked on or saw informs the design; a current action turns it into an instruction ("In the past I
