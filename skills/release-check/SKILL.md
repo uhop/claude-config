@@ -109,7 +109,9 @@ and lists both under `summary.unchecked`, so an offline digest is never clean:
 a skipped check is not a pass. The wiki index joins them when npm has no cached
 builder to check it with. It probes: last tag, its date, and the
 commits since (step 0's input), `.d.ts` sidecar pairing + `@ts-self-types`
-directives, the retired-artifact removable set (mirrors, uppercase COPILOT,
+directives, the names each module exports against the names its sidecar declares
+(`sidecarExports`, read by the project's own `tsc`, so no module runs), the
+retired-artifact removable set (mirrors, uppercase COPILOT,
 `.windsurf/`, promoted-skill `.claude/commands/` copies), AI-docs presence,
 `package.json` `files` / `exports` / `bin` modes, project metadata
 (`description`, `keywords`, and the npm-link fields `repository` / `homepage` /
@@ -174,8 +176,17 @@ digest and each is yours to judge:
   reader's own project, so judge each: a stale one is a docs-currency finding,
   and an example needs nothing.
 
-**Report every `action` as a finding**, with three judgment notes:
+**Report every `action` as a finding**, with four judgment notes:
 
+- `sidecarExports` lists what a TypeScript user meets. An `undeclared` name is
+  one they can't import, though JavaScript users can: declare it, or stop
+  exporting a private one that no release has carried. An `unexported` name
+  compiles and then fails when the module loads: export it, or take it out of the
+  sidecar. A sidecar with no `export {}` exports each of its top-level
+  declarations, so a private helper there is listed too, and adding `export {};`
+  settles it. Each fix is a ride-along. An `error` with `unread` names an
+  `export *` that does not resolve, which hides names from the comparison: run
+  `npm ci`, or fix the import.
 - `pkgExports.flagged` entries may be documented project deviations — check
   `decisions.md` before calling one a problem.
 - `ci` reads the pushed commit: name every entry in `head.notGreen`, and say a

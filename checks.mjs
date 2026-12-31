@@ -10,9 +10,17 @@
 
 import process from 'node:process';
 import {execFileSync, spawn} from 'node:child_process';
-import {cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync} from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync
+} from 'node:fs';
 import {availableParallelism, hostname, tmpdir} from 'node:os';
-import {dirname, join} from 'node:path';
+import {delimiter, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {isOk, pcConnection, statusOf} from './skills/pc-notes/pc-connection.mjs';
@@ -61,12 +69,17 @@ const machineLease = async () => {
   return timedByOther(JSON.parse(answer.text).items, id ? holderOf(id) : null);
 };
 
-/** Homes as `.github/workflows/tests.yml` sets one up: the installer's links and a git identity. */
+const tscOnPath = () =>
+  process.env.PATH.split(delimiter)
+    .map(dir => join(dir, 'tsc'))
+    .find(existsSync);
+
+/** Homes as `.github/workflows/tests.yml` sets one up: the installer's links, git's, and tsc. */
 const cleanHomes = work => {
   const env = home => ({
     HOME: home,
     TMPDIR: join(home, 'temp'),
-    PATH: `${dirname(process.execPath)}:/usr/bin:/bin`
+    PATH: `${join(home, 'bin')}:${dirname(process.execPath)}:/usr/bin:/bin`
   });
   const model = join(work, 'model');
   mkdirSync(model);
@@ -75,6 +88,11 @@ const cleanHomes = work => {
   inModel('node', 'install.mjs', '--apply');
   inModel('git', 'config', '--global', 'user.name', 'ci');
   inModel('git', 'config', '--global', 'user.email', 'ci@example.invalid');
+  const tsc = tscOnPath();
+  if (tsc) {
+    mkdirSync(join(model, 'bin'));
+    symlinkSync(tsc, join(model, 'bin/tsc'));
+  }
   let n = 0;
   return () => {
     const home = join(work, `home-${++n}`);

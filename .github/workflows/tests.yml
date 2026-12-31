@@ -25,6 +25,8 @@ jobs:
         run: git config --global user.name ci
       - name: Set the git email the hook tests commit under
         run: git config --global user.email ci@example.invalid
+      - name: Install the TypeScript compiler a test of the release digest runs
+        run: npm install --global typescript
       - name: Put the temporary folder behind a symlink, as macOS has it
         run: |
           mkdir "$RUNNER_TEMP/real"

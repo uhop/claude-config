@@ -70,11 +70,11 @@ means that another session holds this machine for a timed run: run the checks on
 wait. Run one check alone with `node --test <file>` or `bash <file>`.
 
 The hook tests are plain Bash with no framework. Some read the scripts installed under `~/.claude/`
-or make commits, so a clean machine needs the installer's `--apply` and a git identity first;
-`.github/workflows/tests.yml` sets up both. No test reaches a real server: a script test runs
-against a local stand-in server with a stand-in plugin folder in `PROGRAM_CLERK_PLUGIN_ROOT`, and a
-hook test sets `XDG_STATE_HOME` to a scratch folder, so neither reads this machine's key file. Keep
-both in a new test.
+or make commits, so a clean machine needs the installer's `--apply` and a git identity first, and a
+test of the release digest needs `tsc` on `PATH`; `.github/workflows/tests.yml` sets up all three.
+No test reaches a real server: a script test runs against a local stand-in server with a stand-in
+plugin folder in `PROGRAM_CLERK_PLUGIN_ROOT`, and a hook test sets `XDG_STATE_HOME` to a scratch
+folder, so neither reads this machine's key file. Keep both in a new test.
 
 ## Code style
 

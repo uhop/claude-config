@@ -28,6 +28,7 @@ import {
   unmovedLines
 } from '../process-review/test-assertions.mjs';
 import {gatesOf} from './gates.mjs';
+import {sidecarExports} from './sidecar-exports.mjs';
 import {staleDeps} from './stale-deps.mjs';
 
 const WIKI_INDEX = fileURLToPath(new URL('../wiki-index/wiki-index.sh', import.meta.url));
@@ -145,12 +146,12 @@ const check = (name, value) => (digest.checks[name] = value);
 
 // --- type sidecars: every src .js paired with .d.ts + @ts-self-types --------
 {
-  const srcDir = path.join(root, 'src');
-  if (!existsSync(srcDir)) check('sidecars', {status: 'skip', reason: 'no src/'});
+  const files = exists('src') ? walk(path.join(root, 'src')).map(p => path.relative(root, p)) : [];
+  const js = files.filter(f => f.endsWith('.js'));
+  const dts = new Set(files.filter(f => f.endsWith('.d.ts')));
+  const paired = js.filter(f => dts.has(f.replace(/\.js$/, '.d.ts'))).sort();
+  if (!exists('src')) check('sidecars', {status: 'skip', reason: 'no src/'});
   else {
-    const files = walk(srcDir).map(p => path.relative(root, p));
-    const js = files.filter(f => f.endsWith('.js'));
-    const dts = new Set(files.filter(f => f.endsWith('.d.ts')));
     if (!dts.size)
       check('sidecars', {
         status: 'skip',
@@ -172,10 +173,25 @@ const check = (name, value) => (digest.checks[name] = value);
       check('sidecars', {
         status: missingSidecar.length || missingDirective.length ? 'action' : 'ok',
         jsFiles: js.length,
-        paired: js.length - missingSidecar.length,
+        paired: paired.length,
         missingSidecar: missingSidecar,
         missingDirective: missingDirective,
         orphanDts: orphans
+      });
+    }
+  }
+
+  if (!paired.length)
+    check('sidecarExports', {status: 'skip', reason: 'no module in src/ with a .d.ts sidecar'});
+  else {
+    const {error, ...found} = sidecarExports({root, modules: paired, run});
+    if (error) check('sidecarExports', {status: 'error', message: error});
+    else {
+      const differs = found.undeclared.length || found.unexported.length;
+      check('sidecarExports', {
+        status: found.unread.length ? 'error' : differs ? 'action' : 'ok',
+        compared: paired.length,
+        ...found
       });
     }
   }
