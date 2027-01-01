@@ -697,12 +697,12 @@ Ambiguity.
 a deploy. A stop that changed one repository names it in the opening line, with no table.
 
 **A handoff rings a bell on this machine, and its owner rings back.** After filing any handoff
-except a clean `run-check`, `SendMessage` every `ListAgents` peer named after the handoff's
-`project` (the target's checkout folder, never the remote's basename: vault-storage's remote is
-`apodictum/pc`) with the id, and put your own `ListAgents` name in the body as `Ring back: <name>`;
-with no such peer, say in the stop report that it waits for a session there. The owner sends that
-name the outcome when it resolves. Record first, ring second (pc-notes skill
-`references/coordination.md` § Ring the bell, and ring back).
+except a clean `run-check`, `SendMessage` every `ListAgents` peer named after the target's checkout
+folder, which can differ from the handoff's `project` (`pc` for the project `vault-storage`), with
+the id, and put your own `ListAgents` name in the body as `Ring back: <name>`; with no such peer,
+say in the stop report that it waits for a session there. The owner sends that name the outcome when
+it resolves. Record first, ring second (pc-notes skill `references/coordination.md` § Ring the bell,
+and ring back).
 
 **A filing on another project's queue rings the same peers only when it changes what a live session
 there is doing now:** a defect in what it is building or about to run, or an answer it waits for.
@@ -789,11 +789,11 @@ timestamp per named step, a stall detector, off by default) and ask him for its 
 **An HTML artifact is served, never opened.** He often works from another machine: hand a URL, never
 a file path. A desktop with `~/servers/nginx` serves files over the LAN: hand him
 `http://<host>.lan:<port>/<prefix>/<repo>/<path>`, with the port and the prefix that serves `~/Open`
-from that folder's `README.md`, and `<host>` from `hostname`; a machine without `~/servers/nginx`
-has no server. A page outside `~/Open` needs a `volumes:` line in that stack first. A sample that
-sits in a repository so the server reaches it goes into `.git/info/exclude` first, so `git status`
-shows only what he commits. Fleet names live in `~/.config/playbash/inventory.json`, never in this
-public file.
+or `~/Work` from that folder's `README.md`, and `<host>` from `hostname`; a machine without
+`~/servers/nginx` has no server. A page outside both needs a `volumes:` line in that stack first. A
+sample that sits in a repository so the server reaches it goes into `.git/info/exclude` first, so
+`git status` shows only what he commits. Fleet names live in `~/.config/playbash/inventory.json`,
+never in this public file.
 
 **Captures keep provenance.** A durable record says who proposed and who endorsed: an agent proposal
 stays unverified until he verifies it, silence is not endorsement, a recorded position without a

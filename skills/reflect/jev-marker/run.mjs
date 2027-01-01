@@ -444,7 +444,7 @@ const score = () => {
         p: r.p[f],
         label: r.lab?.label ?? null,
         withheld: r.lab?.withheld ?? null,
-        at: `${r.project.replace('-home-eugene-Open-', '')} ${r.session} ${r.ts_iso.slice(0, 16)}`,
+        at: `${r.project.replace(/^-home-eugene-(?:Open|Work-apodictum)-/, '')} ${r.session} ${r.ts_iso.slice(0, 16)}`,
         ts: r.ts,
         text: r.state.message.slice(0, 160)
       }));
@@ -452,7 +452,7 @@ const score = () => {
     .filter(r => any(r) < 0.5)
     .map(r => ({
       p: r.p,
-      at: `${r.project.replace('-home-eugene-Open-', '')} ${r.session} ${r.ts_iso.slice(0, 16)}`,
+      at: `${r.project.replace(/^-home-eugene-(?:Open|Work-apodictum)-/, '')} ${r.session} ${r.ts_iso.slice(0, 16)}`,
       ts: r.ts,
       kind: r.lab.kind,
       text: r.state.message.slice(0, 160)

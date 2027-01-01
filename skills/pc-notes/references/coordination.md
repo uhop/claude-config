@@ -84,6 +84,6 @@ holds only what this fleet adds.
   `run-check`, which apodict's session takes at its next stop; the
   steps are the plugin's (`send.md` § 4, `receive.md` § 5). In this fleet `ListAgents` names a
   peer `<cwd-basename>-<xx> [<ref>]`, never by its holder id, so send to every peer named after the
-  target's checkout folder, which is the handoff's `project`, never after the remote's basename:
-  vault-storage's remote is `github.com/apodictum/pc`, and its sessions are `vault-storage-<xx>`.
+  target's checkout folder, which can differ from the handoff's `project`: the project
+  `vault-storage` is checked out in `~/Work/apodictum/pc`, and its sessions are `pc-<xx>`.
   With no such peer, say in the stop report that the handoff waits for a session there.

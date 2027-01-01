@@ -58,6 +58,7 @@ if (!import.meta.main)
 const PIECE_KB = 20; // the folder bound `write` puts in _about.md
 const SHARD_KB = 110;
 const ATOMIZED = 'Atomized from `';
+const CHECKOUTS = ['Open', 'Work/apodictum']; // under the home directory
 
 const fail = (code, message) => {
   console.error(message);
@@ -122,6 +123,15 @@ const api = async (method, apiPath, body, headers = {}) => {
       cause: {status: answer.status, code: answer.json?.code ?? 'httpError', details: answer.json}
     });
   return answer.json ?? answer.text;
+};
+
+/** Where `project` is checked out: a folder takes the project's name or its repository's. */
+const checkoutOf = async project => {
+  const {items} = await api('GET', '/projects/addresses');
+  const repositories = items.filter(({name}) => name === project);
+  const names = [project, ...repositories.map(({identity}) => basename(identity))];
+  const places = names.flatMap(name => CHECKOUTS.map(folder => join(homedir(), folder, name)));
+  return places.find(place => existsSync(place)) ?? places[0];
 };
 
 const pool = async (jobs, width = 6) => {
@@ -243,7 +253,7 @@ const prepare = async () => {
   for (const shard of shards)
     writeFileSync(join(dir, 'shards', `${shard.name}.md`), shardText(shard.rows, unit));
   const bytes = split.rows.reduce((sum, r) => sum + r.bytes, 0);
-  const repo = opts.repo ?? join(homedir(), 'Open', project);
+  const repo = opts.repo ?? (await checkoutOf(project));
   // The note as planned, which `write` fences its supersede on.
   const units = {
     path,

@@ -37,13 +37,15 @@ copyFileSync(
 const ARCHIVED = 'projects/x/archive/2026/learnings-2026-12-11.md';
 
 /** A server holding `notes` by path; `writes` keeps each supersede and PUT as it arrived. */
-const serve = async (notes, {sizeBound = [], refuse} = {}) => {
+const serve = async (notes, {sizeBound = [], refuse, home} = {}) => {
   const writes = [];
   const answer = (req, url, body) => {
     const path = decodeURIComponent(url.pathname);
     if (path === '/system/lint')
       return {ok: true, totalIssues: 0, checks: {sizeBound: {samples: sizeBound}}};
     if (path === '/leases/claim') return {held: [], claimToken: 't'};
+    if (path === '/projects/addresses')
+      return {items: [{identity: 'github.com/o/short', name: 'renamed'}]};
     if (path === '/sections') {
       const prefix = url.searchParams.get('filePrefix');
       const held = Object.keys(notes).filter(p => p.startsWith(prefix));
@@ -73,6 +75,7 @@ const serve = async (notes, {sizeBound = [], refuse} = {}) => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const env = {
     ...process.env,
+    ...(home && {HOME: home}),
     PROGRAM_CLERK_PLUGIN_ROOT: join(work, 'plugin'),
     PROGRAM_CLERK_URL: `http://127.0.0.1:${server.address().port}`,
     PROGRAM_CLERK_KEY: 'k'
@@ -262,6 +265,42 @@ test('measure: the remedy is lint’s own, and the note is not read', async () =
     const text = await server.run('measure');
     assert.ok(text.includes(`projects/x/big.md\n         ${move}\n`), text);
     assert.match(text, /learnings\.md\n +split; curating: ~/);
+  } finally {
+    await server.close();
+  }
+});
+
+test('prepare finds the checkout by either name in either folder, and names ~/Open when there is none', async () => {
+  const home = mkdtempSync(join(work, 'home-'));
+  for (const at of [
+    'Open/a',
+    'Open/both',
+    'Work/apodictum/b',
+    'Work/apodictum/both',
+    'Work/apodictum/short'
+  ])
+    mkdirSync(join(home, at), {recursive: true});
+  const expected = {
+    a: 'Open/a',
+    b: 'Work/apodictum/b',
+    both: 'Open/both',
+    renamed: 'Work/apodictum/short',
+    none: 'Open/none'
+  };
+  const notes = Object.fromEntries(
+    Object.keys(expected).map(name => [
+      `projects/${name}/learnings.md`,
+      '---\ntitle: L\n---\n## 2026-12-01\n\n- **One.** Text.\n'
+    ])
+  );
+  const server = await serve(notes, {home});
+  try {
+    for (const [name, at] of Object.entries(expected)) {
+      const dir = mkdtempSync(join(work, 'run-'));
+      await server.run('prepare', `projects/${name}/learnings.md`, `--out-dir=${dir}`);
+      const {repo} = JSON.parse(readFileSync(join(dir, 'units.json'), 'utf8'));
+      assert.equal(repo, join(home, at));
+    }
   } finally {
     await server.close();
   }
