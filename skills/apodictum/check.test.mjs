@@ -208,7 +208,7 @@ test('a clean run is filed whole in one call, and rings nobody', {skip}, async (
   const [{artifact, body, ...sent}] = handoffs;
   assert.deepEqual(sent, {
     command: 'send',
-    target: join(homedir(), 'Open/apodict'),
+    target: join(homedir(), 'Work/apodictum/ctf'),
     kind: 'run-check',
     json: true
   });
@@ -302,7 +302,7 @@ test(
     const unknown = await run(dir, ['--nope']);
     assert.equal(unknown.code, 2);
     assert.match(unknown.stderr, /--nope/);
-    const home = await run(checkout({'a.js': CLEAN}, 'apodict'), FILED, READ);
+    const home = await run(checkout({'a.js': CLEAN}, 'ctf'), FILED, READ);
     assert.equal(home.code, 2);
     assert.match(home.stderr, /keeps its own records/);
     assert.equal([empty, unknown, home].flatMap(r => [...r.notes, ...r.handoffs]).length, 0);

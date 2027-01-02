@@ -31,7 +31,7 @@ Exit codes: 0 done · 1 a step failed · 2 usage · 3 the run is no pass, or is 
 
 const engine = process.env.APODICTUM_PINNED || join(homedir(), '.cache/apodict/pinned/current');
 const UPDATE =
-  'git -C ~/Open/apodict pull --ff-only && node ~/Open/apodict/service/snapshot.js --harvester';
+  'git -C ~/Work/apodictum/ctf pull --ff-only && node ~/Work/apodictum/ctf/service/snapshot.js --harvester';
 const pcPut = fileURLToPath(new URL('../pc-notes/pc-put.mjs', import.meta.url));
 
 const fail = (code, message) => {
@@ -106,7 +106,7 @@ const file = () => {
   if (!hand.length && !JSON.parse(readFileSync(batch, 'utf8')).length)
     return 'nothing was asked, so nothing is filed';
   const {repo} = JSON.parse(readFileSync(at('batch.sites.json'), 'utf8')).run;
-  if (repo === 'apodict') fail(2, 'apodict keeps its own records: bin/ledger.js record there');
+  if (repo === 'ctf') fail(2, 'apodict keeps its own records: bin/ledger.js record there');
   const store = at(`${repo}.json`);
   const day = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString();
   const note = `projects/apodict/corpus/${day.slice(0, 10)}-${repo}-${own.file}.md`;
@@ -136,7 +136,7 @@ const file = () => {
   run(pcPut, [note, '--fm', at('fm.json'), '--body', at('note.md')]);
   const sent = run(send, [
     'send',
-    join(homedir(), 'Open/apodict'),
+    join(homedir(), 'Work/apodictum/ctf'),
     ...['--kind', 'run-check', '--body-file', at('handoff.md'), '--json'],
     ...['--file', hand.length ? at('handoff.batch.json') : batch]
   ]);

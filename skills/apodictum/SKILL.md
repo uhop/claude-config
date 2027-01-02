@@ -13,9 +13,9 @@ description: >-
 
 # apodictum — fleet front end
 
-The oracle lives in the private checkout `~/Open/apodict` (repo
+The oracle lives in the private checkout `~/Work/apodictum/ctf` (repo
 `apodictum/ctf`). If the checkout is missing on this machine, report it and stop
-— Eugene distributes clones; `gh repo clone apodictum/ctf ~/Open/apodict` is the
+— Eugene distributes clones; `gh repo clone apodictum/ctf ~/Work/apodictum/ctf` is the
 fix he can run or approve.
 
 Everything the oracle answers is advisory: the final gate for effectful code
@@ -24,7 +24,7 @@ proposal; never present an unchecked claim as checked.
 
 ## 1. Load the judgment layer first
 
-Read `~/Open/apodict/skills/front-end/SKILL.md` **before the first query of a
+Read `~/Work/apodictum/ctf/skills/front-end/SKILL.md` **before the first query of a
 session** — it is the normative discipline: establishing boolean context (the
 §2 discriminator), carving atoms, occurrence-consistency, `depends`/`assume`/
 `declare`, the query cookbook, the verdict-interpretation decision table,
@@ -35,7 +35,7 @@ the oracle — the discipline is not optional, and no transport changes that.
 
 For anything wider than a single fragment — a file cleanup, an audit of
 someone else's code, a scheduled sweep — also read
-`~/Open/apodict/skills/analysis/SKILL.md`: density triage, batched queries,
+`~/Work/apodictum/ctf/skills/analysis/SKILL.md`: density triage, batched queries,
 the five-kind output taxonomy (proposal / finding / question / certification
 / decline), the noise discipline, and the report format.
 
@@ -49,7 +49,7 @@ shape below is identical either way; only the envelope around it differs.
 
 **One exception, and it lands on exactly this project's normal workflow.** The
 client launches `bin/mcp.js` at session start, so the process pins whatever
-`~/Open/apodict/src/` looked like *then*: a session that edits the oracle keeps
+`~/Work/apodictum/ctf/src/` looked like *then*: a session that edits the oracle keeps
 querying the old engine — no error, no warning, a plausible answer of the right
 shape. `/mcp` reconnect restarts a stdio server, so the remedy is one slash
 command — but nothing prompts you to reach for it. Treat MCP as stale after any
@@ -65,7 +65,7 @@ serves another engine than the checkout. **The service is a snapshot of
 apodict's last push**, so outside apodict its answer is the one to use, and
 inside it a checkout with work in progress differs by design. Never rebuild it
 from a working tree: apodict's lease holder runs
-`node ~/Open/apodict/service/snapshot.js` after a push, before the next arc's
+`node ~/Work/apodictum/ctf/service/snapshot.js` after a push, before the next arc's
 first edit. To ask the checkout's own engine, use the CLI, which answers
 in-process unless the same variables are set in your shell.
 
@@ -92,7 +92,7 @@ address and the key that `~/.env` sets:
 ```bash
 claude mcp add --scope user apodictum \
   -e APODICTUM_URL="${APODICTUM_API_URL:?}" -e APODICTUM_API_KEY="${APODICTUM_API_TOKEN:?}" \
-  -- node ~/Open/apodict/bin/mcp.js
+  -- node ~/Work/apodictum/ctf/bin/mcp.js
 ```
 
 Without `APODICTUM_URL` it would register process mode, which answers from the
@@ -175,11 +175,11 @@ and filed with `pc-put.mjs` and the plugin's `handoff.mjs send`, whose body is
 ## Consumption modes
 
 - **Constructive** — gate your own edit. **Run the gate from the pinned copy,
-  never from `~/Open/apodict`**: `~/.cache/apodict/pinned/current` is apodict's
+  never from `~/Work/apodictum/ctf`**: `~/.cache/apodict/pinned/current` is apodict's
   last push, the commit the service serves, while the checkout may carry an arc
   in progress. A host without it, or with one older than `check.mjs` needs,
-  publishes it with `node ~/Open/apodict/service/snapshot.js --harvester` (after
-  `git -C ~/Open/apodict pull --ff-only` if the clone has no
+  publishes it with `node ~/Work/apodictum/ctf/service/snapshot.js --harvester` (after
+  `git -C ~/Work/apodictum/ctf pull --ff-only` if the clone has no
   `service/snapshot.js` yet). For a diff, start mechanically: from the
   repository root, `node ~/.claude/skills/apodictum/check.mjs` runs the gate,
   answers it, and prints the lines that need you, a `fine` finding counted on
@@ -249,4 +249,4 @@ and filed with `pc-put.mjs` and the plugin's `handoff.mjs send`, whose body is
 - **Analysis** — sweep another project's conditions for findings and
   certifications; this mode exists to grow the corpus as much as to serve
   the target repo. Procedure and report format:
-  `~/Open/apodict/skills/analysis/SKILL.md`.
+  `~/Work/apodictum/ctf/skills/analysis/SKILL.md`.
